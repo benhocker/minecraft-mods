@@ -4,6 +4,8 @@ Run from the repo root:  python3 tools/make_props.py
 All art here is drawn by this script. Models may point at vanilla textures by name
 (minecraft:block/...), which the game supplies; nothing from Mojang is copied.
 """
+import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # paths below are relative to mods/tallman
 import json
 import math
 import os

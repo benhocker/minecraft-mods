@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build Tallman and install it into the Minecraft launcher on this computer (macOS or Linux).
+# Build every mod in mods/ (Tallman, Vein Miner) and install them into the Minecraft launcher
+# on this computer (macOS or Linux).
 # First run also installs Fabric Loader (adds a "fabric-loader-<version>" launcher profile)
 # and Fabric API. Re-run after every change.
 #
@@ -51,7 +52,7 @@ MC_VERSION=$(sed -n 's/^minecraft_version=//p' gradle.properties)
 LOADER=$(sed -n 's/^loader_version=//p' gradle.properties)
 FABRIC_API=$(sed -n 's/^fabric_api_version=//p' gradle.properties)
 INSTALLER=2.0.1
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tallman-install"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/minecraft-mods-install"
 
 # curl on macOS, curl or wget on Linux (fresh Ubuntu desktops often only have wget).
 download() {
@@ -85,10 +86,13 @@ if [ ! -f "$MC/mods/$API_JAR" ]; then
 		"https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FABRIC_API/$API_JAR"
 fi
 
-rm -f "$MC/mods"/tallman-*.jar
-for jar in build/libs/tallman-*.jar; do
-	case "$jar" in *-sources.jar) continue ;; esac
-	cp "$jar" "$MC/mods/"
+for mod in mods/*/; do
+	name=$(basename "$mod")
+	rm -f "$MC/mods/$name"-*.jar
+	for jar in "$mod"build/libs/"$name"-*.jar; do
+		case "$jar" in *-sources.jar) continue ;; esac
+		cp "$jar" "$MC/mods/"
+	done
 done
 echo "Installed into $MC/mods:"
 ls "$MC/mods"

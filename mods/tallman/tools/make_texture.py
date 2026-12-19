@@ -3,6 +3,8 @@
 Run from the repo root:  python3 tools/make_texture.py
 Box layout must match TallmanModel.createBodyLayer().
 """
+import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # paths below are relative to mods/tallman
 import random
 from PIL import Image
 

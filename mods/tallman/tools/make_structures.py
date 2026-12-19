@@ -10,6 +10,8 @@ Template y=0 is the ground layer for the small houses. For the mansion, y=GROUND
 ground floor and everything below it is the crypt.
 """
 import os
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # paths below are relative to mods/tallman
+import os
 import random
 
 import nbt
