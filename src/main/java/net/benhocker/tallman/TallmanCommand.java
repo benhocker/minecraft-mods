@@ -4,6 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.benhocker.tallman.entity.TallmanEntity;
+import net.benhocker.tallman.mansion.MansionLayout;
+import net.benhocker.tallman.mansion.MansionManager;
+import net.benhocker.tallman.mansion.MansionState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -39,6 +43,12 @@ public final class TallmanCommand {
 					.then(Commands.literal("wolf").executes(c -> spawn(c, 4.0, true, TallmanEntity.DISGUISE_WOLF))))
 				.then(Commands.literal("clear").executes(TallmanCommand::clear))
 				.then(Commands.literal("forget").executes(TallmanCommand::forget))
+				.then(Commands.literal("mansion")
+					.executes(TallmanCommand::mansionInfo)
+					.then(Commands.literal("tp").executes(TallmanCommand::mansionTp)))
+				.then(Commands.literal("home")
+					.then(Commands.literal("on").executes(c -> home(c, true)))
+					.then(Commands.literal("off").executes(c -> home(c, false))))
 		);
 	}
 
@@ -81,6 +91,44 @@ public final class TallmanCommand {
 		int count = removed;
 		c.getSource().sendSuccess(() -> Component.literal("Removed " + count + " Tallman."), false);
 		return removed;
+	}
+
+	private static int mansionInfo(CommandContext<CommandSourceStack> c) {
+		ServerLevel overworld = c.getSource().getServer().overworld();
+		MansionState state = MansionManager.state(overworld);
+		if (state == null) {
+			c.getSource().sendFailure(Component.literal("The mansion's spot hasn't been chosen yet. Try again in a second."));
+			return 0;
+		}
+		BlockPos at = state.center();
+		c.getSource().sendSuccess(() -> Component.literal("Tallman's mansion: x " + at.getX() + ", z " + at.getZ()
+			+ (state.placed() ? " (built" + (state.home() ? ", he's home)" : ", he's out)") : " (not built yet; it appears when you get within "
+			+ MansionManager.BUILD_RANGE + " blocks)") + ". /tallman mansion tp takes you to the gate."), false);
+		return 1;
+	}
+
+	private static int mansionTp(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		ServerLevel overworld = c.getSource().getServer().overworld();
+		MansionState state = MansionManager.state(overworld);
+		if (state == null) {
+			return 0;
+		}
+		if (!state.placed()) {
+			state = MansionManager.build(overworld, state);
+			if (state == null) {
+				return 0;
+			}
+		}
+		BlockPos gate = state.toWorld(MansionLayout.GATE);
+		player.teleportTo(overworld, gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, true);
+		return 1;
+	}
+
+	private static int home(CommandContext<CommandSourceStack> c, boolean home) {
+		boolean ok = MansionManager.forceHome(c.getSource().getServer().overworld(), home);
+		c.getSource().sendSuccess(() -> Component.literal(ok ? (home ? "Tallman is going home." : "Tallman is going out.") : "No mansion yet."), false);
+		return ok ? 1 : 0;
 	}
 
 	private static int forget(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

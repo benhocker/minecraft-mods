@@ -1,6 +1,8 @@
 package net.benhocker.tallman.test;
 
 import net.benhocker.tallman.Tallman;
+import net.benhocker.tallman.mansion.MansionManager;
+import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -59,6 +61,72 @@ public class TallmanClientTest implements FabricClientGameTest {
 			if (left != 0) {
 				throw new AssertionError("Tallman should have faded after being stared at, but " + left + " remain");
 			}
+
+			mansionTour(context, world);
+			smallPlaces(context, world);
+		}
+	}
+
+	/** Builds the mansion with /tallman mansion tp and photographs the grounds and the scariest rooms. */
+	private static void mansionTour(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		server.runCommand("gamemode spectator @a");
+		server.runCommand("effect give @a night_vision infinite 0 true");
+		server.runCommand("execute as @a run tallman mansion tp");
+		context.waitTicks(100);
+		BlockPos o = server.computeOnServer(s -> MansionManager.state(s.overworld()).origin());
+		// camera spots in template coordinates: x, y, z, yaw, pitch
+		shot(context, world, o, "mansion-front", 24, 24, -24, 8, 22);
+		server.runCommand(String.format("summon armor_stand %d %d %d {Rotation:[180f,0f],equipment:{head:{id:\"tallman:top_hat\",count:1}}}",
+			o.getX() + 26, o.getY() + 10, o.getZ() + 17));
+		shot(context, world, o, "mansion-foyer", 28, 12, 11, 0, 15);
+		shot(context, world, o, "mansion-bloody-bedroom", 19, 21, 12, 31, 28);
+		shot(context, world, o, "mansion-crypt", 12, 5, 22, -90, 15);
+		shot(context, world, o, "mansion-secret-passage", 46, 13, 26, 180, 20);
+		shot(context, world, o, "mansion-tower-study", 45, 38, 29, 31, 35);
+
+		// He's home: the candles light and he appears inside.
+		// spectators don't count as visitors, so stand at the gate in creative
+		server.runCommand("gamemode creative @a");
+		server.runCommand(String.format("tp @a %d %d %d 0 0", o.getX() + 28, o.getY() + 10, o.getZ() - 2));
+		server.runCommand("tallman home on");
+		context.waitTicks(60);
+		int home = server.computeOnServer(s -> (int) s.overworld().getEntities(Tallman.TALLMAN, e -> e.isHome()).size());
+		Tallman.LOGGER.info("[test] Tallmen at home: {}", home);
+		if (home != 1) {
+			throw new AssertionError("Expected Tallman at home, found " + home);
+		}
+		server.runCommand("time set 18000");
+		server.runCommand("effect clear @a night_vision");
+		server.runCommand("gamemode spectator @a");
+		shot(context, world, o, "mansion-home-at-night", 24, 20, -20, 8, 15);
+		server.runCommand("tallman home off");
+		context.waitTicks(60);
+		int left = server.computeOnServer(s -> (int) s.overworld().getEntities(Tallman.TALLMAN, e -> e.isAlive()).size());
+		Tallman.LOGGER.info("[test] Tallmen left after he went out: {}", left);
+		server.runCommand("time set 6000");
+	}
+
+	private static void shot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos o, String name,
+			int x, int y, int z, int yaw, int pitch) {
+		world.getServer().runCommand(String.format("tp @a %d %d %d %d %d", o.getX() + x, o.getY() + y, o.getZ() + z, yaw, pitch));
+		context.waitTicks(40);
+		context.takeScreenshot(name);
+	}
+
+	private static void smallPlaces(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		server.runCommand("effect give @a night_vision infinite 0 true");
+		String[][] places = {{"haunted_cottage", "6", "-10"}, {"ruined_chapel", "9", "-14"}, {"boarded_cabin", "5", "-10"}};
+		int x = -600;
+		for (String[] place : places) {
+			server.runCommand("tp @a " + x + " 140 0");
+			context.waitTicks(80);
+			server.runCommand("execute positioned " + x + " 0 0 positioned over world_surface run place template tallman:" + place[0] + " ~ ~-1 ~");
+			server.runCommand("execute positioned " + (x + Integer.parseInt(place[1])) + " 0 " + place[2] + " positioned over world_surface run tp @a ~ ~7 ~ 0 25");
+			context.waitTicks(60);
+			context.takeScreenshot(place[0]);
+			x -= 200;
 		}
 	}
 }

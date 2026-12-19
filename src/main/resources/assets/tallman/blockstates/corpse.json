@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "tallman:block/corpse",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "tallman:block/corpse",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "tallman:block/corpse",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "tallman:block/corpse",
+      "y": 270
+    }
+  }
+}

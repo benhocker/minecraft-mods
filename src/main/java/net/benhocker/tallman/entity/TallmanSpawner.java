@@ -1,6 +1,7 @@
 package net.benhocker.tallman.entity;
 
 import net.benhocker.tallman.Tallman;
+import net.benhocker.tallman.mansion.MansionManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,6 +41,9 @@ public final class TallmanSpawner {
 		for (ServerPlayer player : level.players()) {
 			if (player.isSpectator() || !player.isAlive()) {
 				continue;
+			}
+			if (MansionManager.inTerritory(level, player.blockPosition())) {
+				continue;   // near the mansion he's either home or out; he doesn't stalk here
 			}
 			if (level.getGameTime() < player.getAttachedOrCreate(Tallman.NEXT_VISIT)) {
 				continue;

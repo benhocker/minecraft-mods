@@ -1,3 +1,13 @@
 {
-  "entity.tallman.tallman": "Tallman"
+  "entity.tallman.tallman": "Tallman",
+  "itemGroup.tallman": "Tallman",
+  "block.tallman.blood": "Blood",
+  "block.tallman.wall_blood": "Blood Smear",
+  "block.tallman.corpse": "Body",
+  "block.tallman.bloody_sign": "Bloody Sign",
+  "block.tallman.bloody_wall_sign": "Bloody Wall Sign",
+  "block.tallman.hollow_bookshelf": "Bookshelf",
+  "item.tallman.top_hat": "Tallman's Top Hat",
+  "item.tallman.pocket_watch": "Pocket Watch",
+  "item.tallman.diary_page": "Torn Diary Page"
 }

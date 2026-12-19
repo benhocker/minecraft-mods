@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 666131313,
+    "spacing": 14,
+    "separation": 5,
+    "exclusion_zone": {
+      "chunk_count": 4,
+      "other_set": "minecraft:villages"
+    }
+  },
+  "structures": [
+    {
+      "structure": "tallman:haunted_cottage",
+      "weight": 3
+    },
+    {
+      "structure": "tallman:ruined_chapel",
+      "weight": 2
+    },
+    {
+      "structure": "tallman:boarded_cabin",
+      "weight": 3
+    }
+  ]
+}

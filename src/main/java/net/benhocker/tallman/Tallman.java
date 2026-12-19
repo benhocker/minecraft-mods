@@ -3,6 +3,8 @@ package net.benhocker.tallman;
 import com.mojang.serialization.Codec;
 import net.benhocker.tallman.entity.TallmanEntity;
 import net.benhocker.tallman.entity.TallmanSpawner;
+import net.benhocker.tallman.item.PocketWatchTicker;
+import net.benhocker.tallman.mansion.MansionManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -51,8 +53,12 @@ public class Tallman implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModContent.init();
+		MansionManager.init();
 		FabricDefaultAttributeRegistry.register(TALLMAN, TallmanEntity.createAttributes());
 		ServerTickEvents.END_LEVEL_TICK.register(TallmanSpawner::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(MansionManager::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(PocketWatchTicker::tick);
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> TallmanCommand.register(dispatcher));
 		LOGGER.info("Tallman is watching.");
 	}

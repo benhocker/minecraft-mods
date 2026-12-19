@@ -1,6 +1,9 @@
 package net.benhocker.tallman.entity;
 
 import net.benhocker.tallman.Tallman;
+import net.benhocker.tallman.mansion.MansionLayout;
+import net.benhocker.tallman.mansion.MansionManager;
+import net.benhocker.tallman.mansion.MansionState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -11,6 +14,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -66,6 +70,12 @@ public class TallmanEntity extends PathfinderMob {
 	/** Ticks since a player was last near enough to stalk; he leaves if he loses you. */
 	private int lonelyTicks;
 
+	/** He's at home in the mansion: wanders the halls instead of stalking. */
+	private boolean home;
+	/** At home, he's blinked in front of a player and won't move until stared down. */
+	private boolean blocking;
+	private int blinkCooldown;
+
 	/** Client-only stand-in animal used to draw the disguise. Never added to the level. */
 	public @Nullable LivingEntity disguiseBody;
 
@@ -115,6 +125,14 @@ public class TallmanEntity extends PathfinderMob {
 	public void forceDisguise(int disguise) {
 		this.entityData.set(DATA_DISGUISE, Math.clamp(disguise, DISGUISE_NONE, DISGUISE_WOLF));
 		this.formTicks = 0;
+	}
+
+	public boolean isHome() {
+		return this.home;
+	}
+
+	public void setHome(boolean home) {
+		this.home = home;
 	}
 
 	/** 0 when not fading, otherwise ticks left before he is gone. */
@@ -169,6 +187,11 @@ public class TallmanEntity extends PathfinderMob {
 			return;
 		}
 
+		if (this.home) {
+			tickHome(level);
+			return;
+		}
+
 		Player player = level.getNearestPlayer(this, 96.0);
 		if (player == null || player.isSpectator() || !player.isAlive()) {
 			if (++this.lonelyTicks > 600) {
@@ -200,6 +223,85 @@ public class TallmanEntity extends PathfinderMob {
 		tickForm(level, player, dist, caught, staring);
 		tickMovement(player, dist, caught, staring);
 		tickSounds(level, player, dist);
+	}
+
+	/**
+	 * At home he wanders the halls. If he spots you inside, he blinks into the way in front of
+	 * you and stays there until you stare him down.
+	 */
+	private void tickHome(ServerLevel level) {
+		Player player = level.getNearestPlayer(this, 48.0);
+		boolean inside = player != null && !player.isSpectator() && player.isAlive()
+			&& MansionManager.isInsideHouse(level, player.blockPosition());
+		if (this.blinkCooldown > 0) {
+			this.blinkCooldown--;
+		}
+		if (this.blocking) {
+			if (!inside || this.distanceTo(player) > 24.0) {
+				this.blocking = false;
+				this.staredTicks = 0;
+				return;
+			}
+			this.getNavigation().stop();
+			this.getLookControl().setLookAt(player, 30.0F, 30.0F);
+			if (this.isLookingAtMe(player, 0.04, true, false, this.getEyeY(), this.getY() + this.getBbHeight() * 0.5)) {
+				if (++this.staredTicks >= 70) {
+					fadeAway(level, player, true);
+					MansionManager.sendAway(level);
+				}
+			} else {
+				this.staredTicks = Math.max(0, this.staredTicks - 1);
+			}
+			return;
+		}
+		if (inside && this.blinkCooldown == 0 && this.distanceTo(player) < 24.0 && this.hasLineOfSight(player)) {
+			if (blinkInFrontOf(level, player)) {
+				return;
+			}
+			this.blinkCooldown = 40;
+		}
+		if (player != null) {
+			this.getLookControl().setLookAt(player, 10.0F, 10.0F);
+		}
+		if (this.getNavigation().isDone() && this.random.nextInt(80) == 0) {
+			MansionState state = MansionManager.state(level);
+			if (state != null) {
+				BlockPos spot = state.toWorld(MansionLayout.WANDER[this.random.nextInt(MansionLayout.WANDER.length)]);
+				this.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.6);
+			}
+		}
+	}
+
+	private boolean blinkInFrontOf(ServerLevel level, Player player) {
+		Vec3 look = player.getViewVector(1.0F);
+		Vec3 flat = new Vec3(look.x, 0.0, look.z);
+		if (flat.lengthSqr() < 1.0E-4) {
+			return false;
+		}
+		flat = flat.normalize();
+		for (double d : new double[] {4.0, 3.0, 5.0, 2.5}) {
+			Vec3 p = player.position().add(flat.scale(d));
+			for (int dy : new int[] {0, -1, 1}) {
+				BlockPos pos = BlockPos.containing(p.x, player.getY() + dy, p.z);
+				if (!MansionManager.isInsideHouse(level, pos)
+					|| level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty()
+					|| !level.noCollision(Tallman.TALLMAN.getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5))) {
+					continue;
+				}
+				this.getNavigation().stop();
+				this.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+				float yaw = (float) (Mth.atan2(player.getZ() - this.getZ(), player.getX() - this.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+				this.setYRot(yaw);
+				this.setYHeadRot(yaw);
+				this.yBodyRot = yaw;
+				level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDERMAN_STARE, SoundSource.HOSTILE, 1.0F, 0.5F);
+				level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.0F, 0.6F);
+				this.blocking = true;
+				this.staredTicks = 0;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Decide whether to be a gentleman or an animal right now. */
@@ -336,19 +438,21 @@ public class TallmanEntity extends PathfinderMob {
 
 	@Override
 	public boolean removeWhenFarAway(double distSqr) {
-		return distSqr > 128.0 * 128.0;
+		return !this.home && distSqr > 128.0 * 128.0;
 	}
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putInt("Disguise", getDisguise());
+		output.putBoolean("Home", this.home);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.entityData.set(DATA_DISGUISE, Math.clamp(input.getIntOr("Disguise", 0), 0, 3));
+		this.home = input.getBooleanOr("Home", false);
 	}
 
 	// ---------------------------------------------------------------- client: disguise body

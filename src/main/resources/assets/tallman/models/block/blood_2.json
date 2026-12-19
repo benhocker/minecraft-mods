@@ -1,0 +1,7 @@
+{
+  "parent": "tallman:block/blood_1",
+  "textures": {
+    "particle": "tallman:block/blood_2",
+    "blood": "tallman:block/blood_2"
+  }
+}
