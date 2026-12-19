@@ -69,6 +69,7 @@ public class TallmanClientTest implements FabricClientGameTest {
 			caughtInside(context, world);
 			hatAndMap(context, world);
 			smallPlaces(context, world);
+			signs(context, world);
 		}
 	}
 
@@ -165,6 +166,25 @@ public class TallmanClientTest implements FabricClientGameTest {
 		if (!shifted || !tracking) {
 			throw new AssertionError("Expected the hat to shapeshift and the map to track the mansion");
 		}
+	}
+
+	/** The bloody signs, from about where you'd first notice them. */
+	private static void signs(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		server.runCommand("tp @a 2000 100 2000 180 15");
+		context.waitTicks(60);
+		server.runCommand("fill 1990 99 1985 2010 99 2000 minecraft:grass_block");
+		server.runCommand("fill 1990 100 1985 2010 110 2000 minecraft:air");
+		server.runCommand("setblock 1994 100 1993 tallman:bloody_sign[facing=south,message=0]");
+		server.runCommand("setblock 1997 100 1993 tallman:bloody_sign[facing=south,message=1]");
+		server.runCommand("setblock 2000 100 1993 tallman:bloody_sign[facing=south,message=2]");
+		server.runCommand("setblock 2003 100 1993 tallman:bloody_sign[facing=south,message=3]");
+		server.runCommand("setblock 2006 100 1993 tallman:bloody_sign[facing=south,message=4]");
+		server.runCommand("fill 1993 100 1988 2007 103 1988 minecraft:stone_bricks");
+		server.runCommand("setblock 2000 101 1989 tallman:bloody_wall_sign[facing=south,message=5]");
+		server.runCommand("tp @a 2000 100 2000 180 5");
+		context.waitTicks(40);
+		context.takeScreenshot("bloody-signs");
 	}
 
 	private static void shot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos o, String name,

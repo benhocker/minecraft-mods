@@ -181,21 +181,21 @@ def wood_board(w, h):
     for y in range(h):
         for x in range(w):
             plank = y // plank_h
-            base = (104 - plank * 8, 78 - plank * 6, 50 - plank * 4)
-            grain = int(8 * math.sin(x * 0.35 + plank * 2.1 + math.sin(y * 0.8) * 0.6))
+            base = (186 - plank * 10, 168 - plank * 9, 136 - plank * 8)   # bleached, weathered wood
+            grain = int(7 * math.sin(x * 0.3 + plank * 2.1 + math.sin(y * 0.7) * 0.6))
             dd = rng.randint(-6, 6) + grain
             c = tuple(max(0, min(255, v + dd)) for v in base)
             if y % plank_h == 0:
-                c = (40, 30, 20)
+                c = (96, 82, 62)
             p[x, y] = c + (255,)
     d = ImageDraw.Draw(img)
-    for (x, y) in ((4, 4), (w - 7, 4), (4, h - 7), (w - 7, h - 7)):   # rusty nails
-        d.rectangle([x, y, x + 2, y + 2], fill=(70, 60, 56, 255))
-    # dark rot creeping in from the edges
-    for _ in range(18):
-        x = rng.choice([rng.uniform(0, 4), rng.uniform(w - 5, w - 1)])
+    for (x, y) in ((3, 3), (w - 6, 3), (3, h - 6), (w - 6, h - 6)):   # rusty nails
+        d.rectangle([x, y, x + 2, y + 2], fill=(90, 60, 44, 255))
+    # rot only at the very edges, away from the writing
+    for _ in range(14):
+        x = rng.choice([rng.uniform(0, 2), rng.uniform(w - 3, w - 1)])
         y = rng.uniform(0, h - 1)
-        d.ellipse([x, y, x + 3, y + 3], fill=(34, 26, 18, 255))
+        d.ellipse([x, y, x + 2, y + 2], fill=(110, 92, 68, 255))
     return img
 
 
@@ -206,38 +206,40 @@ def scrawl(img, text, seed):
     w, h = img.size
     words = text.split()
     lines = [text]
-    if len(text) > 9:
+    if len(text) > 7:
         best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(words[:k])) - len(" ".join(words[k:]))))
         lines = [" ".join(words[:best]), " ".join(words[best:])]
-    line_h = (h - 8) / len(lines)
+    line_h = (h - 6) / len(lines)
     for li, line in enumerate(lines):
         n = len(line)
-        cell = min((w - 10) / max(n, 1), line_h / 1.25)
-        sx = cell / 5.2
-        sy = line_h * 0.62 / 6.0
-        x0 = (w - n * cell) / 2
-        y0 = 4 + li * line_h + line_h * 0.12
-        slant = r.uniform(-0.05, 0.05) * cell
+        cell = min((w - 8) / max(n, 1), line_h * 0.95)
+        sx = cell / 5.0
+        sy = line_h * 0.72 / 6.0
+        x0 = (w - n * cell) / 2 + cell * 0.06
+        y0 = 3 + li * line_h + line_h * 0.1
+        slant = r.uniform(-0.03, 0.03) * cell
         for i, ch in enumerate(line):
             if ch == " ":
                 continue
-            ox = x0 + i * cell + r.uniform(-1, 1)
-            oy = y0 + r.uniform(-1.2, 1.2) + (i - n / 2) * slant
+            ox = x0 + i * cell + r.uniform(-0.8, 0.8)
+            oy = y0 + r.uniform(-1.0, 1.0) + (i - n / 2) * slant
+            width = max(3, int(cell / 3.6))
             for stroke in STROKES[ch]:
-                pts = [(ox + x * sx + r.uniform(-0.9, 0.9), oy + y * sy + r.uniform(-0.9, 0.9)) for x, y in stroke]
-                d.line(pts, fill=BLOOD + (255,), width=max(2, int(cell / 6)), joint="curve")
-                if r.random() < 0.35:   # a drip running off the bottom of a stroke
+                pts = [(ox + x * sx + r.uniform(-0.7, 0.7), oy + y * sy + r.uniform(-0.7, 0.7)) for x, y in stroke]
+                d.line(pts, fill=BLOOD_DARK + (255,), width=width + 2, joint="curve")   # soaked-in edge
+                d.line(pts, fill=BLOOD + (255,), width=width, joint="curve")
+                if r.random() < 0.25:   # a short drip off the bottom of a stroke
                     bx, by = max(pts, key=lambda p: p[1])
-                    length = r.uniform(3, 9)
-                    d.line([(bx, by), (bx, min(h - 2, by + length))], fill=BLOOD + (255,), width=1)
-                    d.ellipse([bx - 1, min(h - 3, by + length), bx + 1, min(h - 1, by + length + 2)], fill=BLOOD + (255,))
+                    length = r.uniform(2, line_h * 0.18)
+                    d.line([(bx, by), (bx, min(h - 2, by + length))], fill=BLOOD + (255,), width=2)
+                    d.ellipse([bx - 1.5, min(h - 3, by + length), bx + 1.5, min(h - 1, by + length + 3)], fill=BLOOD + (255,))
     return img
 
 
 MESSAGES = ["GET OUT", "TURN BACK", "HE SEES YOU", "RUN", "HE IS HOME", "DONT LOOK AT HIM"]
 for i, msg in enumerate(MESSAGES):
     rng = random.Random(100 + i)
-    save(scrawl(wood_board(96, 40), msg, 200 + i), f"{TEX}/block/bloody_sign_{i}.png")
+    save(scrawl(wood_board(128, 64), msg, 200 + i), f"{TEX}/block/bloody_sign_{i}.png")
 
 # ---------------------------------------------------------------- items
 rng = random.Random(7)
@@ -345,23 +347,23 @@ write_json("models/item/corpse.json", {"parent": "tallman:block/corpse", "displa
     "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
     "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.3, 0.3, 0.3]}}})
 
-# bloody signs: a board 24 px wide, either on a post or flat against a wall
+# bloody signs: a board 2 blocks wide and 1 high, either on a post or flat against a wall
 PLANK = "minecraft:block/dark_oak_planks"
 for i in range(len(MESSAGES)):
     board = lambda frm, to: {"from": frm, "to": to, "faces": {
-        "north": face("#front"), "south": face("#wood"), "east": face("#wood"), "west": face("#wood"),
+        "north": face("#front", uv=[0, 0, 16, 16]), "south": face("#wood"), "east": face("#wood"), "west": face("#wood"),
         "up": face("#wood"), "down": face("#wood")}}
     write_json(f"models/block/bloody_sign_{i}.json", {
         "parent": "minecraft:block/block",
         "textures": {"particle": PLANK, "wood": PLANK, "front": f"tallman:block/bloody_sign_{i}", "post": "minecraft:block/dark_oak_log"},
         "elements": [
-            {"from": [7, 0, 8.5], "to": [9, 15, 10.5], "faces": {d: face("#post") for d in ("north", "south", "east", "west", "up", "down")}},
-            board([-4, 9, 7.5], [20, 19, 8.5]),
+            {"from": [7, 0, 8.5], "to": [9, 16, 10.5], "faces": {d: face("#post") for d in ("north", "south", "east", "west", "up", "down")}},
+            board([-8, 10, 7.5], [24, 26, 8.5]),
         ]})
     write_json(f"models/block/bloody_wall_sign_{i}.json", {
         "parent": "minecraft:block/block",
         "textures": {"particle": PLANK, "wood": PLANK, "front": f"tallman:block/bloody_sign_{i}"},
-        "elements": [board([-4, 3, 14.75], [20, 13, 15.75])]})
+        "elements": [board([-8, 0, 14.75], [24, 16, 15.75])]})
 for kind in ("bloody_sign", "bloody_wall_sign"):
     write_json(f"blockstates/{kind}.json", {"variants": {
         f"facing={f},message={i}": {"model": f"tallman:block/{kind}_{i}", "y": r}
