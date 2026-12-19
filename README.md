@@ -23,16 +23,31 @@ with a red ribbon. Dark eyes, black hair, a big toothy grin.
 
 Not yet: attacking (he'll wound you, then retreat) and breaking doors, glass, torches and leaves.
 
-## Build and install
+## Build and install (macOS or Linux)
 
-Needs a JDK 25 (`brew install openjdk@25`).
+You need Minecraft Java 26.4.1 installed and launched at least once, plus a JDK 25:
+
+- **macOS:** `brew install openjdk@25`
+- **Ubuntu:** `sudo apt install openjdk-25-jdk git` (on 22.04/24.04 it's in the `universe`
+  repository; run `sudo add-apt-repository universe && sudo apt update` first if apt can't find it)
+
+Then:
 
 ```sh
+git clone https://github.com/benhocker/minecraft-horror-mod.git
+cd minecraft-horror-mod
 tools/install.sh
 ```
 
-This builds the mod and puts it in the launcher's `mods` folder. The first run also installs
-Fabric Loader (pick the **fabric-loader-26.4.1** profile in the launcher) and Fabric API.
+The script builds the mod and copies it into the launcher's `mods` folder
+(`~/Library/Application Support/minecraft` on macOS, `~/.minecraft` on Linux). The first run
+also installs Fabric Loader and Fabric API. Then open the launcher, go to **Installations**,
+and play the **fabric-loader-0.20.1-26.4.1** profile. Run `tools/install.sh` again after pulling
+new changes.
+
+If your Minecraft folder is somewhere else (for example a Flatpak or Snap launcher), point the
+script at it: `MINECRAFT_DIR=/path/to/.minecraft tools/install.sh`. If you have several Javas,
+set `JAVA_HOME` to the JDK 25 one.
 
 ## Testing commands (cheats on)
 

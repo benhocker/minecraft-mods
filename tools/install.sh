@@ -1,17 +1,69 @@
 #!/bin/sh
-# Build Tallman and install it into the Minecraft launcher on this Mac.
-# First run also installs Fabric Loader (adds a "fabric-loader-26.4.1" launcher profile)
+# Build Tallman and install it into the Minecraft launcher on this computer (macOS or Linux).
+# First run also installs Fabric Loader (adds a "fabric-loader-<version>" launcher profile)
 # and Fabric API. Re-run after every change.
+#
+# Override the Minecraft folder with MINECRAFT_DIR=/path/to/.minecraft if yours is elsewhere.
 set -eu
 cd "$(dirname "$0")/.."
 
-MC="$HOME/Library/Application Support/minecraft"
+case "$(uname -s)" in
+	Darwin) DEFAULT_MC="$HOME/Library/Application Support/minecraft" ;;
+	Linux) DEFAULT_MC="$HOME/.minecraft" ;;
+	*) echo "Unsupported system: $(uname -s)" >&2; exit 1 ;;
+esac
+MC="${MINECRAFT_DIR:-$DEFAULT_MC}"
+
+if [ ! -d "$MC" ]; then
+	echo "Minecraft folder not found at: $MC" >&2
+	echo "Start the Minecraft launcher once (and play the version once), or set MINECRAFT_DIR." >&2
+	exit 1
+fi
+
+# Find a JDK 25+: JAVA_HOME if set, then Homebrew's openjdk@25 on a Mac, then java on the PATH.
+if [ -z "${JAVA_HOME:-}" ]; then
+	for candidate in /opt/homebrew/opt/openjdk@25 /usr/local/opt/openjdk@25 /usr/lib/jvm/java-25-openjdk-amd64 /usr/lib/jvm/java-25-openjdk-arm64; do
+		if [ -x "$candidate/bin/javac" ]; then
+			JAVA_HOME="$candidate"
+			break
+		fi
+	done
+fi
+if [ -n "${JAVA_HOME:-}" ]; then
+	JAVA="$JAVA_HOME/bin/java"
+	export JAVA_HOME
+else
+	JAVA="$(command -v java || true)"
+fi
+if [ -z "$JAVA" ] || [ ! -x "$JAVA" ] || ! command -v "$(dirname "$JAVA")/javac" >/dev/null 2>&1; then
+	echo "A JDK 25 is needed to build. Install one:" >&2
+	echo "  macOS:  brew install openjdk@25" >&2
+	echo "  Ubuntu: sudo apt install openjdk-25-jdk" >&2
+	exit 1
+fi
+JAVA_MAJOR=$("$JAVA" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)
+if [ "${JAVA_MAJOR:-0}" -lt 25 ]; then
+	echo "Found Java $JAVA_MAJOR at $JAVA, but this needs 25 or newer. Set JAVA_HOME to a JDK 25." >&2
+	exit 1
+fi
+
 MC_VERSION=$(sed -n 's/^minecraft_version=//p' gradle.properties)
 LOADER=$(sed -n 's/^loader_version=//p' gradle.properties)
 FABRIC_API=$(sed -n 's/^fabric_api_version=//p' gradle.properties)
 INSTALLER=2.0.1
-CACHE="$HOME/.cache/tallman-install"
-export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@25}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tallman-install"
+
+# curl on macOS, curl or wget on Linux (fresh Ubuntu desktops often only have wget).
+download() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL -o "$1" "$2"
+	elif command -v wget >/dev/null 2>&1; then
+		wget -q -O "$1" "$2"
+	else
+		echo "Need curl or wget to download Fabric. Ubuntu: sudo apt install curl" >&2
+		exit 1
+	fi
+}
 
 ./gradlew build --console=plain -q
 
@@ -19,9 +71,9 @@ mkdir -p "$CACHE" "$MC/mods"
 
 if [ ! -d "$MC/versions/fabric-loader-$LOADER-$MC_VERSION" ]; then
 	echo "Installing Fabric Loader $LOADER for $MC_VERSION"
-	curl -fsSL -o "$CACHE/fabric-installer.jar" \
+	download "$CACHE/fabric-installer.jar" \
 		"https://maven.fabricmc.net/net/fabricmc/fabric-installer/$INSTALLER/fabric-installer-$INSTALLER.jar"
-	"$JAVA_HOME/bin/java" -jar "$CACHE/fabric-installer.jar" client \
+	"$JAVA" -jar "$CACHE/fabric-installer.jar" client \
 		-dir "$MC" -mcversion "$MC_VERSION" -loader "$LOADER"
 fi
 
@@ -29,10 +81,15 @@ API_JAR="fabric-api-$FABRIC_API.jar"
 if [ ! -f "$MC/mods/$API_JAR" ]; then
 	echo "Installing Fabric API $FABRIC_API"
 	rm -f "$MC/mods"/fabric-api-*.jar
-	curl -fsSL -o "$MC/mods/$API_JAR" \
+	download "$MC/mods/$API_JAR" \
 		"https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FABRIC_API/$API_JAR"
 fi
 
 rm -f "$MC/mods"/tallman-*.jar
-cp build/libs/tallman-*[0-9].jar "$MC/mods/"
-echo "Installed: $(ls "$MC/mods" | tr '\n' ' ')"
+for jar in build/libs/tallman-*.jar; do
+	case "$jar" in *-sources.jar) continue ;; esac
+	cp "$jar" "$MC/mods/"
+done
+echo "Installed into $MC/mods:"
+ls "$MC/mods"
+echo "In the launcher, pick the fabric-loader-$LOADER-$MC_VERSION profile (Installations tab)."
