@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "tallman:diary_page",
+    "tallman:diary_page",
+    "tallman:diary_page",
+    "tallman:diary_page"
+  ],
+  "result": {
+    "count": 1,
+    "id": "tallman:mansion_map"
+  }
+}

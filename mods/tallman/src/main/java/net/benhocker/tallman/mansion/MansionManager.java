@@ -3,7 +3,17 @@ package net.benhocker.tallman.mansion;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.mojang.serialization.Codec;
+import net.benhocker.tallman.ModContent;
 import net.benhocker.tallman.Tallman;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.benhocker.tallman.entity.TallmanEntity;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -34,7 +44,13 @@ import org.jspecify.annotations.Nullable;
 public final class MansionManager {
 	public static final AttachmentType<MansionState> STATE = AttachmentRegistry.create(
 		Tallman.id("mansion"), b -> b.persistent(MansionState.CODEC));
+	/** Set on a world's first tick: true if the world is new, so the mansion may be placed on its own. */
+	public static final AttachmentType<Boolean> AUTO_SITE = AttachmentRegistry.create(
+		Tallman.id("mansion_auto_site"), b -> b.persistent(Codec.BOOL));
 	private static final Identifier TEMPLATE = Tallman.id("mansion");
+	private static final ResourceKey<LootTable> REFILL_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Tallman.id("chests/mansion_refill"));
+	/** Refill check: about once an in-game day. */
+	private static final long REFILL_EVERY = 24000L;
 
 	public static final int BUILD_RANGE = 160;
 	/** Inside this range the mansion is his territory: no ordinary stalking here. */
@@ -90,7 +106,17 @@ public final class MansionManager {
 			return;
 		}
 		MansionState state = level.getAttached(STATE);
+		Boolean auto = level.getAttached(AUTO_SITE);
+		if (auto == null) {
+			// A world that has been played before the mod arrived already has its land explored;
+			// there the mansion only appears when someone runs /tallman mansion.
+			auto = level.getGameTime() < 6000L;
+			level.setAttached(AUTO_SITE, auto);
+		}
 		if (state == null) {
+			if (!auto) {
+				return;
+			}
 			state = new MansionState(chooseSite(level), false, false, 0L);
 			level.setAttached(STATE, state);
 			Tallman.LOGGER.info("Tallman's mansion will stand at {}, {}", state.center().getX(), state.center().getZ());
@@ -112,6 +138,104 @@ public final class MansionManager {
 			}
 		}
 		tickHome(level, state);
+		tickRefill(level, level.getAttached(STATE));
+	}
+
+	/** Build a mansion close to a player (for worlds that existed before the mod). */
+	public static @Nullable MansionState buildNear(ServerLevel level, ServerPlayer player) {
+		double yaw = Math.toRadians(player.getYRot());
+		int dist = 70;
+		int x = Mth.floor(player.getX() - Math.sin(yaw) * dist);
+		int z = Mth.floor(player.getZ() + Math.cos(yaw) * dist);
+		level.setAttached(AUTO_SITE, true);
+		return build(level, new MansionState(new BlockPos(x, 0, z), false, false, 0L));
+	}
+
+	/** Some containers slowly fill up again with lesser loot. The study and crypt never do. */
+	private static void tickRefill(ServerLevel level, @Nullable MansionState state) {
+		if (state == null || !state.placed()) {
+			return;
+		}
+		long now = level.getGameTime();
+		if (state.nextRefill() == 0L) {
+			level.setAttached(STATE, state.withNextRefill(now + REFILL_EVERY));
+			return;
+		}
+		if (now < state.nextRefill()) {
+			return;
+		}
+		for (BlockPos rel : MansionLayout.REFILL) {
+			BlockPos pos = state.toWorld(rel);
+			if (level.isLoaded(pos)
+				&& level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container
+				&& container.isEmpty() && container.getLootTable() == null
+				&& level.getRandom().nextFloat() < 0.6F) {
+				container.setLootTable(REFILL_LOOT, level.getRandom().nextLong());
+				container.setChanged();
+			}
+		}
+		level.setAttached(STATE, state.withNextRefill(now + REFILL_EVERY));
+	}
+
+	// ---------------------------------------------------------------- caught inside
+
+	/** He's caught someone: every doorway near them slams shut and locks, and the candles go out. */
+	public static void lockDown(ServerLevel level, ServerPlayer player) {
+		MansionState state = level.getAttached(STATE);
+		if (state == null || !state.placed() || !state.locked().isEmpty()) {
+			return;
+		}
+		List<BlockPos> locked = new ArrayList<>();
+		BlockState door = ModContent.LOCKED_DOOR.defaultBlockState();
+		AABB playerBox = player.getBoundingBox().inflate(0.3);
+		for (int[] d : MansionLayout.DOORWAYS) {
+			BlockPos a = state.toWorld(new BlockPos(d[0], d[1], d[2]));
+			BlockPos b = state.toWorld(new BlockPos(d[3], d[4], d[5]));
+			AABB box = new AABB(Vec3.atLowerCornerOf(a), Vec3.atLowerCornerOf(b).add(1, 1, 1));
+			if (box.getCenter().distanceTo(player.position()) > 24.0 || box.intersects(playerBox)) {
+				continue;
+			}
+			for (BlockPos pos : BlockPos.betweenClosed(a, b)) {
+				if (level.getBlockState(pos).isAir()) {
+					level.setBlock(pos, door, Block.UPDATE_ALL);
+					locked.add(pos.immutable());
+				}
+			}
+			Vec3 c = box.getCenter();
+			level.playSound(null, c.x, c.y, c.z, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 2.0F, 0.5F);
+			level.playSound(null, c.x, c.y, c.z, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.5F, 0.6F);
+		}
+		// every candle in reach goes out
+		BlockPos p = player.blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(p.offset(-20, -8, -20), p.offset(20, 12, 20))) {
+			BlockState here = level.getBlockState(pos);
+			if (here.getBlock() instanceof CandleBlock && here.getValue(CandleBlock.LIT)) {
+				level.setBlock(pos, here.setValue(CandleBlock.LIT, false), Block.UPDATE_ALL);
+			}
+		}
+		level.playSound(null, p, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 0.6F);
+		level.setAttached(STATE, state.withLocked(locked));
+	}
+
+	/** The doors open again. */
+	public static void unlock(ServerLevel level) {
+		MansionState state = level.getAttached(STATE);
+		if (state == null || state.locked().isEmpty()) {
+			return;
+		}
+		for (BlockPos pos : state.locked()) {
+			if (level.getBlockState(pos).is(ModContent.LOCKED_DOOR)) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		}
+		BlockPos first = state.locked().get(0);
+		level.playSound(null, first, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.5F);
+		level.setAttached(STATE, state.withLocked(List.of()));
+	}
+
+	public static boolean isLockedDown(ServerLevel level) {
+		MansionState state = level.getAttached(STATE);
+		return state != null && !state.locked().isEmpty();
 	}
 
 	/** Pick a dry, fairly flat spot 300 to 500 blocks from spawn. */
@@ -218,7 +342,9 @@ public final class MansionManager {
 			state = state.withHome(home, now + stay);
 			level.setAttached(STATE, state);
 		}
-		setCandles(level, state, state.home());
+		if (state.locked().isEmpty()) {
+			setCandles(level, state, state.home());
+		}
 
 		List<? extends TallmanEntity> all = level.getEntities(Tallman.TALLMAN, e -> e.isAlive() && !e.isFading());
 		List<TallmanEntity> atHome = new ArrayList<>();
@@ -247,6 +373,9 @@ public final class MansionManager {
 				t.fadeAway(level, null, false);
 			}
 		}
+		if (!state.locked().isEmpty() && atHome.stream().noneMatch(TallmanEntity::isBlocking)) {
+			unlock(level);  // he's gone, or let you go
+		}
 	}
 
 	private static void setCandles(ServerLevel level, MansionState state, boolean lit) {
@@ -268,6 +397,7 @@ public final class MansionManager {
 		if (state != null) {
 			level.setAttached(STATE, state.withHome(false, level.getGameTime() + 3600 + level.getRandom().nextInt(2400)));
 			setCandles(level, state, false);
+			unlock(level);
 		}
 	}
 

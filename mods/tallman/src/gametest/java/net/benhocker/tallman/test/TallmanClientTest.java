@@ -2,6 +2,9 @@ package net.benhocker.tallman.test;
 
 import net.benhocker.tallman.Tallman;
 import net.benhocker.tallman.mansion.MansionManager;
+import net.benhocker.tallman.shapeshift.Shapeshift;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -63,6 +66,8 @@ public class TallmanClientTest implements FabricClientGameTest {
 			}
 
 			mansionTour(context, world);
+			caughtInside(context, world);
+			hatAndMap(context, world);
 			smallPlaces(context, world);
 		}
 	}
@@ -105,6 +110,61 @@ public class TallmanClientTest implements FabricClientGameTest {
 		int left = server.computeOnServer(s -> (int) s.overworld().getEntities(Tallman.TALLMAN, e -> e.isAlive()).size());
 		Tallman.LOGGER.info("[test] Tallmen left after he went out: {}", left);
 		server.runCommand("time set 6000");
+	}
+
+	/** He catches you in the foyer: doors lock, candles die, and you have to stare him down. */
+	private static void caughtInside(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		BlockPos o = server.computeOnServer(s -> MansionManager.state(s.overworld()).origin());
+		server.runCommand("kill @e[type=tallman:tallman]");
+		server.runCommand("effect clear @a");
+		server.runCommand("gamemode survival @a");
+		server.runCommand(String.format("tp @a %d %d %d 0 0", o.getX() + 28, o.getY() + 10, o.getZ() + 13));
+		server.runCommand("tallman home on");
+		context.waitTicks(30);
+		server.runCommand(String.format("tp @e[type=tallman:tallman] %d %d %d", o.getX() + 31, o.getY() + 10, o.getZ() + 20));
+		context.waitTicks(30);
+		int locked = server.computeOnServer(s -> MansionManager.state(s.overworld()).locked().size());
+		Tallman.LOGGER.info("[test] Locked door blocks after he caught us: {}", locked);
+		if (locked == 0) {
+			throw new AssertionError("The doors should have slammed shut");
+		}
+		server.runCommand("execute as @a at @s anchored eyes facing entity @e[type=tallman:tallman,limit=1] eyes run tp @s ~ ~ ~ ~ ~");
+		context.waitTicks(10);
+		context.takeScreenshot("mansion-caught");
+		context.waitTicks(100);
+		int home = server.computeOnServer(s -> s.overworld().getEntities(Tallman.TALLMAN, e -> e.isHome() && !e.isFading()).size());
+		int stillLocked = server.computeOnServer(s -> MansionManager.state(s.overworld()).locked().size());
+		Tallman.LOGGER.info("[test] After the stare-down: {} at home, {} door blocks locked", home, stillLocked);
+		if (home != 0 || stillLocked != 0) {
+			throw new AssertionError("Staring him down should send him away and open the doors");
+		}
+		server.runCommand("effect clear @a");
+	}
+
+	/** Wear his hat and become a sheep; piece a map together and check it points home. */
+	private static void hatAndMap(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		server.runCommand("gamemode creative @a");
+		server.runCommand("item replace entity @a armor.head with tallman:top_hat");
+		server.runCommand("item replace entity @a hotbar.0 with tallman:mansion_map");
+		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 180 10");
+		context.waitTicks(5);
+		boolean shifted = server.computeOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().get(0);
+			Shapeshift.toggle(player);
+			return Shapeshift.state(player).active();
+		});
+		context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(40);
+		context.takeScreenshot("shapeshifted");
+		context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+		boolean tracking = server.computeOnServer(s -> s.getPlayerList().getPlayers().get(0).getInventory().getItem(0)
+			.has(DataComponents.LODESTONE_TRACKER));
+		Tallman.LOGGER.info("[test] Shapeshifted: {}, map points home: {}", shifted, tracking);
+		if (!shifted || !tracking) {
+			throw new AssertionError("Expected the hat to shapeshift and the map to track the mansion");
+		}
 	}
 
 	private static void shot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos o, String name,

@@ -2,6 +2,8 @@ package net.benhocker.tallman.entity;
 
 import net.benhocker.tallman.Tallman;
 import net.benhocker.tallman.mansion.MansionLayout;
+import net.benhocker.tallman.shapeshift.Shapeshift;
+import net.minecraft.server.level.ServerPlayer;
 import net.benhocker.tallman.mansion.MansionManager;
 import net.benhocker.tallman.mansion.MansionState;
 import net.minecraft.core.BlockPos;
@@ -127,6 +129,10 @@ public class TallmanEntity extends PathfinderMob {
 		this.formTicks = 0;
 	}
 
+	public boolean isBlocking() {
+		return this.blocking;
+	}
+
 	public boolean isHome() {
 		return this.home;
 	}
@@ -232,7 +238,9 @@ public class TallmanEntity extends PathfinderMob {
 	private void tickHome(ServerLevel level) {
 		Player player = level.getNearestPlayer(this, 48.0);
 		boolean inside = player != null && !player.isSpectator() && player.isAlive()
-			&& MansionManager.isInsideHouse(level, player.blockPosition());
+			&& MansionManager.isInsideHouse(level, player.blockPosition())
+			// in his hat, from a distance, he takes you for himself
+			&& !(!this.blocking && Shapeshift.wearsTopHat(player) && this.distanceTo(player) > 8.0);
 		if (this.blinkCooldown > 0) {
 			this.blinkCooldown--;
 		}
@@ -298,6 +306,9 @@ public class TallmanEntity extends PathfinderMob {
 				level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.0F, 0.6F);
 				this.blocking = true;
 				this.staredTicks = 0;
+				if (player instanceof ServerPlayer serverPlayer) {
+					MansionManager.lockDown(level, serverPlayer);
+				}
 				return true;
 			}
 		}

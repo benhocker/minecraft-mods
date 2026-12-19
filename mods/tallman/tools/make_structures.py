@@ -60,6 +60,10 @@ class Build:
         self.set(x, y, z, "chest", facing=facing, type="single", waterlogged="false")
         self.nbts[(x, y, z)] = {"id": "minecraft:chest", "LootTable": "tallman:chests/" + table}
 
+    def barrel(self, x, y, z, table):
+        self.set(x, y, z, "barrel", facing="up", open="false")
+        self.nbts[(x, y, z)] = {"id": "minecraft:barrel", "LootTable": "tallman:chests/" + table}
+
     def blood(self, x, y, z):
         """Blood on the floor at (x, y, z), if that spot is empty."""
         if self.get(x, y, z) in (None, "minecraft:air"):
@@ -292,6 +296,11 @@ def mansion():
     rng = b.rng
     candles = []
 
+    def door(x0, y0_, z0, x1, y1_, z1):
+        """A doorway: open now, but it slams shut and locks when he catches you."""
+        b.air(x0, y0_, z0, x1, y1_, z1)
+        DOORWAYS.append((x0, y0_, z0, x1, y1_, z1))
+
     # ---------------- grounds: fence with stone pillars, gate, path, dead trees, graves
     for x in range(0, W):
         for z in (0, D - 1):
@@ -376,7 +385,7 @@ def mansion():
             candles.append((x + d, F2 + 2, HZ0 + 1))
 
     # front door: tall open arch, porch with columns
-    b.air(27, F1 + 1, HZ0, 29, F1 + 7, HZ0)
+    door(27, F1 + 1, HZ0, 29, F1 + 7, HZ0)
     b.fill(22, F1, HZ0 - 4, 34, F1, HZ0 - 1, "dark_oak_planks")
     for x in (22, 26, 30, 34):
         b.fill(x, F1 + 1, HZ0 - 4, x, F1 + 7, HZ0 - 4, "dark_oak_log", axis="y")
@@ -390,11 +399,11 @@ def mansion():
     b.fill(35, y0, HZ0 + 1, 35, F2 - 1, HZ1 - 1, "dark_oak_planks")      # east wing (library)
     b.fill(HX0 + 1, y0, 23, 34, F2 - 1, 23, "dark_oak_planks")           # front/back split
     # doorways, 3 wide and 6 tall so he fits
-    b.air(21, y0, 15, 21, y0 + 5, 17)      # foyer - dining
-    b.air(35, y0, 15, 35, y0 + 5, 17)      # foyer - library
-    b.air(27, y0, 23, 29, y0 + 5, 23)      # foyer - stair hall
-    b.air(14, y0, 23, 16, y0 + 5, 23)      # dining - kitchen
-    b.air(21, y0, 28, 21, y0 + 5, 30)      # kitchen - stair hall
+    door(21, y0, 15, 21, y0 + 5, 17)      # foyer - dining
+    door(35, y0, 15, 35, y0 + 5, 17)      # foyer - library
+    door(27, y0, 23, 29, y0 + 5, 23)      # foyer - stair hall
+    door(14, y0, 23, 16, y0 + 5, 23)      # dining - kitchen
+    door(21, y0, 28, 21, y0 + 5, 30)      # kitchen - stair hall
 
     # foyer (x 22..34, z 11..22): open to the floor above, chandelier, blood trail
     b.air(24, F2, 12, 32, F2, 20)
@@ -432,6 +441,7 @@ def mansion():
         b.blood(rng.randint(10, 20), y0, rng.randint(24, 34))
     b.set(20, y0 + 2, 32, "tallman:wall_blood", facing="west")
     b.chest(10, y0, 34, "east", "mansion_kitchen")
+    REFILL.append((10, y0, 34))
 
     # stair hall (x 22..34, z 24..35): grand stairs up, narrow stairs down to the crypt
     for i in range(8):                       # up: x 26..30, rising toward the back
@@ -464,6 +474,7 @@ def mansion():
     b.blood(40, y0, 31)
     b.blood(38, y0, 29)
     b.chest(36, y0, 12, "south", "mansion_library")
+    REFILL.append((36, y0, 12))
     b.cobwebs(36, y0 + 3, 11, 43, F2 - 1, 35, 0.07)
     # the secret passage: behind the shelves at x=44, from the hollow shelf at z=20 down to z=11
     b.air(45, y0, HZ0 + 1, 47, y0 + 5, 27)
@@ -482,9 +493,9 @@ def mansion():
     b.fill(21, y1, HZ0 + 1, 21, ATTIC - 1, HZ1 - 1, "dark_oak_planks")
     b.fill(HX0 + 1, y1, 23, 20, ATTIC - 1, 23, "dark_oak_planks")
     b.fill(35, y1, HZ0 + 1, 35, ATTIC - 1, HZ1 - 1, "dark_oak_planks")
-    b.air(21, y1, 15, 21, y1 + 5, 17)        # landing - bloody bedroom
-    b.air(21, y1, 28, 21, y1 + 5, 30)        # landing - nursery
-    b.air(35, y1, 15, 35, y1 + 5, 17)        # landing - east hall
+    door(21, y1, 15, 21, y1 + 5, 17)        # landing - bloody bedroom
+    door(21, y1, 28, 21, y1 + 5, 30)        # landing - nursery
+    door(35, y1, 15, 35, y1 + 5, 17)        # landing - east hall
     # balcony railing around the foyer opening
     for x in range(24, 33):
         b.set(x, y1, 21, "dark_oak_fence")
@@ -560,8 +571,8 @@ def mansion():
                     b.set(x, y, z, "deepslate_bricks" if y % 6 else "polished_deepslate")
                 elif y > F2:
                     b.set(x, y, z, "air")
-    b.air(TX0, y1, 31, TX0, y1 + 5, 33)                      # doorway from the east hall
-    b.fill(45, y1, TZ0, 47, y1 + 5, TZ0, "air")
+    door(TX0, y1, 31, TX0, y1 + 5, 33)                      # doorway from the east hall
+    door(45, y1, TZ0, 47, y1 + 5, TZ0)
     for y in range(y1, STUDY + 1):
         b.set(TX1 - 1, y, 32, "ladder", facing="west", waterlogged="false")
     b.fill(TX0 + 1, STUDY, TZ0 + 1, TX1 - 1, STUDY, TZ1 - 1, "dark_oak_planks")
@@ -594,8 +605,33 @@ def mansion():
     b.set(44, ry + 5, 32, "deepslate_tile_wall")
     b.set(44, ry + 6, 32, "lightning_rod", facing="up", powered="false", waterlogged="false")
 
+    # ---------------- crawlspaces: 2 blocks high, so he can't follow. Small finds only.
+    # under the grand staircase, entered from the side of the stair hall
+    b.air(28, y0, 28, 28, y0 + 1, 32)
+    b.air(29, y0, 30, 30, y0 + 1, 30)
+    b.barrel(28, y0, 28, "mansion_refill")
+    b.blood(28, y0, 31)
+    # a cupboard in the corner of the dining hall
+    b.fill(9, y0, 19, 12, F2 - 1, 22, "dark_oak_planks")
+    b.air(9, y0, 20, 11, y0 + 1, 22)
+    b.air(12, y0, 21, 12, y0 + 1, 21)
+    b.barrel(9, y0, 22, "mansion_refill")
+    b.set(10, y0, 20, "candle", candles="1", lit="false", waterlogged="false")
+    # behind the nursery wall
+    b.fill(17, y1, 24, 20, ATTIC - 1, 27, "dark_oak_planks")
+    b.air(18, y1, 24, 20, y1 + 1, 26)
+    b.air(17, y1, 25, 17, y1 + 1, 25)
+    b.barrel(20, y1, 24, "haunted_house")
+    b.set(18, y1, 26, "tallman:blood")
+    for pos in ((28, y0, 28), (9, y0, 22), (20, y1, 24)):
+        REFILL.append(pos)
+
     b.save("mansion")
     return candles
+
+
+DOORWAYS = []   # boxes in template coordinates, filled in by mansion()
+REFILL = []     # containers that slowly refill with lesser loot
 
 
 WANDER = [  # standing spots with room for him (template coordinates, feet level)
@@ -611,6 +647,7 @@ def write_layout(candles):
     def arr(points):
         return ",\n\t\t".join(f"new BlockPos({x}, {y}, {z})" for x, y, z in points)
 
+    boxes = ",\n\t\t".join("{" + ", ".join(str(v) for v in d) + "}" for d in DOORWAYS)
     with open(path, "w") as f:
         f.write(f"""package net.benhocker.tallman.mansion;
 
@@ -634,6 +671,16 @@ public final class MansionLayout {{
 	/** Candles that are lit while he's home. */
 	public static final BlockPos[] CANDLES = {{
 		{arr(candles)}
+	}};
+
+	/** Doorways (x0, y0, z0, x1, y1, z1) that slam shut when he catches you inside. */
+	public static final int[][] DOORWAYS = {{
+		{boxes}
+	}};
+
+	/** Containers that slowly refill with lesser loot. The study and crypt never do. */
+	public static final BlockPos[] REFILL = {{
+		{arr(REFILL)}
 	}};
 
 	/** Places he wanders between while he's home. */

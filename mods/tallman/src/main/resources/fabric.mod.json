@@ -4,18 +4,30 @@
 	"version": "${version}",
 	"name": "Tallman",
 	"description": "A tall gentleman in a top hat follows you. He learns. He hides. Sometimes he's a sheep.",
-	"authors": ["Ben Hocker"],
+	"authors": [
+		"Ben Hocker"
+	],
 	"license": "CC0-1.0",
 	"icon": "assets/tallman/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["net.benhocker.tallman.Tallman"],
-		"client": ["net.benhocker.tallman.client.TallmanClient"]
+		"main": [
+			"net.benhocker.tallman.Tallman"
+		],
+		"client": [
+			"net.benhocker.tallman.client.TallmanClient"
+		]
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
-	}
+	},
+	"mixins": [
+		{
+			"config": "tallman.client.mixins.json",
+			"environment": "client"
+		}
+	]
 }

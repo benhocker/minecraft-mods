@@ -1,6 +1,9 @@
 package net.benhocker.tallman.entity;
 
 import net.benhocker.tallman.Tallman;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.benhocker.tallman.mansion.MansionManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -48,23 +51,54 @@ public final class TallmanSpawner {
 			if (level.getGameTime() < player.getAttachedOrCreate(Tallman.NEXT_VISIT)) {
 				continue;
 			}
+			if (isHauntedByHim(level, player.blockPosition())) {
+				// about 1 in 10 haunted places has him lurking close by, usually as an animal
+				TallmanEntity lurker = trySpawnNear(level, player, false, random, 16.0, 12.0, true);
+				if (lurker != null) {
+					if (random.nextFloat() < 0.7F) {
+						lurker.forceDisguise(1 + random.nextInt(3));
+					}
+					scheduleNextVisit(level, player);
+					return;
+				}
+			}
 			boolean underground = !level.canSeeSky(player.blockPosition());
 			float chance = level.isDarkOutside() || underground ? 0.25F : 0.06F;
 			if (random.nextFloat() >= chance) {
 				continue;
 			}
-			if (trySpawnNear(level, player, underground, random)) {
+			if (trySpawnNear(level, player, underground, random, 38.0, 18.0, false) != null) {
 				return;
 			}
 		}
 	}
 
-	private static boolean trySpawnNear(ServerLevel level, Player player, boolean underground, RandomSource random) {
+	private static final String[] HAUNTED_PLACES = {"haunted_cottage", "ruined_chapel", "boarded_cabin"};
+
+	/** Is this inside one of the small haunted places that he's chosen to haunt (about 1 in 10)? */
+	static boolean isHauntedByHim(ServerLevel level, BlockPos pos) {
+		var structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		for (String name : HAUNTED_PLACES) {
+			Structure structure = structures.getValue(Tallman.id(name));
+			if (structure == null) {
+				continue;
+			}
+			StructureStart start = level.structureManager().getStructureAt(pos, structure);
+			if (start != null) {
+				long seed = level.getSeed() ^ (start.getChunkPos().pack() * 0x9E3779B97F4A7C15L);
+				return RandomSource.create(seed).nextInt(10) == 0;
+			}
+		}
+		return false;
+	}
+
+	private static @Nullable TallmanEntity trySpawnNear(ServerLevel level, Player player, boolean underground, RandomSource random,
+			double minDist, double spread, boolean anyAngle) {
 		Vec3 look = player.getViewVector(1.0F);
 		double behind = Math.atan2(-look.z, -look.x);
 		for (int attempt = 0; attempt < 24; attempt++) {
-			double angle = behind + (random.nextDouble() - 0.5) * Math.PI * 1.2;
-			double dist = 38.0 + random.nextDouble() * 18.0;
+			double angle = anyAngle ? random.nextDouble() * Math.PI * 2.0 : behind + (random.nextDouble() - 0.5) * Math.PI * 1.2;
+			double dist = minDist + random.nextDouble() * spread;
 			int x = Mth.floor(player.getX() + Math.cos(angle) * dist);
 			int z = Mth.floor(player.getZ() + Math.sin(angle) * dist);
 			BlockPos pos = underground ? findCaveFloor(level, x, player.getBlockY(), z) : surface(level, x, z);
@@ -73,16 +107,16 @@ public final class TallmanSpawner {
 			}
 			TallmanEntity tallman = Tallman.TALLMAN.create(level, EntitySpawnReason.EVENT);
 			if (tallman == null) {
-				return false;
+				return null;
 			}
 			float yaw = (float) (Mth.atan2(player.getZ() - pos.getZ(), player.getX() - pos.getX()) * Mth.RAD_TO_DEG) - 90.0F;
 			tallman.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
 			tallman.setYHeadRot(yaw);
 			level.addFreshEntity(tallman);
 			Tallman.LOGGER.debug("Tallman arrived at {} for {}", pos, player.getName().getString());
-			return true;
+			return tallman;
 		}
-		return false;
+		return null;
 	}
 
 	private static BlockPos surface(ServerLevel level, int x, int z) {

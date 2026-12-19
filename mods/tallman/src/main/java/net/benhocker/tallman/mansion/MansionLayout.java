@@ -40,6 +40,30 @@ public final class MansionLayout {
 		new BlockPos(41, 36, 32)
 	};
 
+	/** Doorways (x0, y0, z0, x1, y1, z1) that slam shut when he catches you inside. */
+	public static final int[][] DOORWAYS = {
+		{27, 10, 10, 29, 16, 10},
+		{21, 10, 15, 21, 15, 17},
+		{35, 10, 15, 35, 15, 17},
+		{27, 10, 23, 29, 15, 23},
+		{14, 10, 23, 16, 15, 23},
+		{21, 10, 28, 21, 15, 30},
+		{21, 18, 15, 21, 23, 17},
+		{21, 18, 28, 21, 23, 30},
+		{35, 18, 15, 35, 23, 17},
+		{40, 18, 31, 40, 23, 33},
+		{45, 18, 28, 47, 23, 28}
+	};
+
+	/** Containers that slowly refill with lesser loot. The study and crypt never do. */
+	public static final BlockPos[] REFILL = {
+		new BlockPos(10, 10, 34),
+		new BlockPos(36, 10, 12),
+		new BlockPos(28, 10, 28),
+		new BlockPos(9, 10, 22),
+		new BlockPos(20, 18, 24)
+	};
+
 	/** Places he wanders between while he's home. */
 	public static final BlockPos[] WANDER = {
 		new BlockPos(28, 10, 15),

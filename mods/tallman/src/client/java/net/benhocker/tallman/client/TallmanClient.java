@@ -11,5 +11,6 @@ public class TallmanClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ModelLayerRegistry.registerModelLayer(TallmanRenderer.LAYER, TallmanModel::createBodyLayer);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Tallman.TALLMAN, TallmanRenderer::new);
+		ShapeshiftClient.init();
 	}
 }

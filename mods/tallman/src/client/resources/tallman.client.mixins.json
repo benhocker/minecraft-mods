@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "net.benhocker.tallman.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"EntityRenderDispatcherMixin",
+		"LevelExtractorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

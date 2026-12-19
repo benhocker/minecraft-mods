@@ -93,17 +93,29 @@ public final class TallmanCommand {
 		return removed;
 	}
 
-	private static int mansionInfo(CommandContext<CommandSourceStack> c) {
+	/** Where the mansion is; in a world that has none yet, build one near you. */
+	private static int mansionInfo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
 		ServerLevel overworld = c.getSource().getServer().overworld();
 		MansionState state = MansionManager.state(overworld);
-		if (state == null) {
-			c.getSource().sendFailure(Component.literal("The mansion's spot hasn't been chosen yet. Try again in a second."));
-			return 0;
+		if (state == null || !state.placed()) {
+			ServerPlayer player = c.getSource().getPlayerOrException();
+			if (player.level() != overworld) {
+				c.getSource().sendFailure(Component.literal("The mansion can only stand in the Overworld."));
+				return 0;
+			}
+			MansionState built = MansionManager.buildNear(overworld, player);
+			if (built == null) {
+				c.getSource().sendFailure(Component.literal("Couldn't build the mansion."));
+				return 0;
+			}
+			BlockPos at = built.center();
+			c.getSource().sendSuccess(() -> Component.literal("Tallman's mansion now stands at x " + at.getX() + ", z " + at.getZ()
+				+ ", just ahead of you."), false);
+			return 1;
 		}
 		BlockPos at = state.center();
 		c.getSource().sendSuccess(() -> Component.literal("Tallman's mansion: x " + at.getX() + ", z " + at.getZ()
-			+ (state.placed() ? " (built" + (state.home() ? ", he's home)" : ", he's out)") : " (not built yet; it appears when you get within "
-			+ MansionManager.BUILD_RANGE + " blocks)") + ". /tallman mansion tp takes you to the gate."), false);
+			+ (state.home() ? " (he's home)" : " (he's out)") + ". /tallman mansion tp takes you to the gate."), false);
 		return 1;
 	}
 

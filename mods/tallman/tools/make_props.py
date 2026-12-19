@@ -398,4 +398,60 @@ write_json("models/item/top_hat.json", {
         "thirdperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 1, 0], "scale": [0.5, 0.5, 0.5]},
         "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
     }})
+# ---------------------------------------------------------------- locked door (slams shut when he catches you)
+door = Image.new("RGBA", (16, 16))
+r = random.Random(7)
+for y in range(16):
+    for x in range(16):
+        v = 46 + r.randint(-6, 6) + (8 if x % 4 == 0 else 0) * -1
+        door.putpixel((x, y), (v, int(v * 0.68), int(v * 0.48), 255))
+d = ImageDraw.Draw(door)
+for y in (2, 13):
+    d.rectangle([0, y, 15, y + 1], fill=(48, 48, 52, 255))
+    for x in (2, 7, 12):
+        door.putpixel((x, y), (110, 110, 116, 255))
+d.rectangle([11, 7, 13, 9], fill=(30, 30, 32, 255))       # lock plate
+door.putpixel((12, 8), (0, 0, 0, 255))
+for (x, y) in ((4, 9), (5, 10), (4, 11), (6, 6)):
+    door.putpixel((x, y), BLOOD + (255,))
+save(door, f"{TEX}/block/locked_door.png")
+write_json("blockstates/locked_door.json", {"variants": {"": {"model": "tallman:block/locked_door"}}})
+write_json("models/block/locked_door.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "tallman:block/locked_door"}})
+write_json("items/locked_door.json", {"model": {"type": "minecraft:model", "model": "tallman:block/locked_door"}})
+
+# ---------------------------------------------------------------- the map four diary pages make
+# Parchment with a red needle: 16 frames, one per direction, like a compass.
+FRAMES = 16
+for i in range(FRAMES):
+    m = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(m)
+    d.polygon([(1, 2), (6, 1), (8, 2), (14, 1), (15, 8), (14, 14), (9, 15), (7, 14), (2, 15), (1, 9)],
+              fill=(206, 188, 144, 255), outline=(120, 98, 62, 255))
+    for (a, b2) in (((3, 4), (6, 6)), ((10, 11), (13, 12)), ((3, 12), (5, 10))):
+        d.line([a, b2], fill=(150, 128, 90, 255))
+    d.line([(8, 1), (8, 15)], fill=(176, 156, 112, 255))            # fold
+    d.line([(1, 8), (15, 8)], fill=(176, 156, 112, 255))
+    ang = i / FRAMES * 2 * math.pi                                   # 0 = straight up (ahead)
+    cx, cy = 7.5, 8.0
+    tip = (cx + math.sin(ang) * 5.5, cy - math.cos(ang) * 5.5)
+    tail = (cx - math.sin(ang) * 3.0, cy + math.cos(ang) * 3.0)
+    d.line([tail, (cx, cy)], fill=(40, 34, 30, 255), width=1)
+    d.line([(cx, cy), tip], fill=BLOOD_WET + (255,), width=2)
+    m.putpixel((round(tip[0]), round(tip[1])), BLOOD + (255,))
+    save(m, f"{TEX}/item/mansion_map_{i:02d}.png")
+    write_json(f"models/item/mansion_map_{i:02d}.json", {"parent": "minecraft:item/generated",
+                                                         "textures": {"layer0": f"tallman:item/mansion_map_{i:02d}"}})
+# Same shape as the vanilla compass: points at the lodestone target the mod sets on the map.
+entries = [{"threshold": 0.0, "model": {"type": "minecraft:model", "model": "tallman:item/mansion_map_00"}}]
+for i in range(1, FRAMES):
+    entries.append({"threshold": i - 0.5, "model": {"type": "minecraft:model", "model": f"tallman:item/mansion_map_{i:02d}"}})
+entries.append({"threshold": FRAMES - 0.5, "model": {"type": "minecraft:model", "model": "tallman:item/mansion_map_00"}})
+spin = {"type": "minecraft:range_dispatch", "property": "minecraft:compass", "target": "none", "scale": float(FRAMES),
+        "entries": entries}
+write_json("items/mansion_map.json", {"model": {
+    "type": "minecraft:condition", "property": "minecraft:has_component", "component": "minecraft:lodestone_tracker",
+    "on_true": {"type": "minecraft:range_dispatch", "property": "minecraft:compass", "target": "lodestone",
+                "scale": float(FRAMES), "entries": entries},
+    "on_false": spin}})
+
 print("props written")

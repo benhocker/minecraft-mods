@@ -7,6 +7,7 @@ import net.benhocker.tallman.block.FloorDecalBlock;
 import net.benhocker.tallman.block.HollowBookshelfBlock;
 import net.benhocker.tallman.block.WallDecalBlock;
 import net.benhocker.tallman.item.DiaryPageItem;
+import net.benhocker.tallman.item.MansionMapItem;
 import net.benhocker.tallman.item.PocketWatchItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -47,6 +48,10 @@ public final class ModContent {
 		.mapColor(MapColor.WOOD).noCollision().strength(1.5F).sound(BlockSoundSets.WOOD).ignitedByLava()
 		.isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p, box) -> false));
 
+	/** Slams into a doorway when he catches you in the mansion; gone again when he leaves. */
+	public static final Block LOCKED_DOOR = block("locked_door", Block::new, BlockBehaviour.Properties.of()
+		.mapColor(MapColor.COLOR_BROWN).strength(-1.0F, 3600000.0F).noLootTable().sound(BlockSoundSets.WOOD).pushReaction(PushReaction.IMMOVEABLE));
+
 	// ---------------------------------------------------------------- items
 
 	public static final Item TOP_HAT = item("top_hat", Item::new,
@@ -55,6 +60,8 @@ public final class ModContent {
 		new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item DIARY_PAGE = item("diary_page", DiaryPageItem::new,
 		new Item.Properties().stacksTo(16));
+	public static final Item MANSION_MAP = item("mansion_map", MansionMapItem::new,
+		new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
 	public static final CreativeModeTab TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Tallman.id("tallman"),
 		FabricCreativeModeTab.builder()
@@ -70,6 +77,7 @@ public final class ModContent {
 				output.accept(TOP_HAT);
 				output.accept(POCKET_WATCH);
 				output.accept(DIARY_PAGE);
+				output.accept(MANSION_MAP);
 			})
 			.build());
 

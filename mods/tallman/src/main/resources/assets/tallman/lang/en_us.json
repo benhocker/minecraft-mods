@@ -9,5 +9,8 @@
   "block.tallman.hollow_bookshelf": "Bookshelf",
   "item.tallman.top_hat": "Tallman's Top Hat",
   "item.tallman.pocket_watch": "Pocket Watch",
-  "item.tallman.diary_page": "Torn Diary Page"
+  "item.tallman.diary_page": "Torn Diary Page",
+  "block.tallman.locked_door": "Locked Door",
+  "item.tallman.mansion_map": "Pieced-Together Map",
+  "key.tallman.shapeshift": "Shapeshift (wearing Tallman's hat)"
 }
