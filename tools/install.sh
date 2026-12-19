@@ -114,6 +114,13 @@ fi
 
 FABRIC_VERSION="fabric-loader-$LOADER-$MC_VERSION"
 if [ ! -d "$MC/versions/$FABRIC_VERSION" ] || ! grep -q "\"$FABRIC_VERSION\"" "$PROFILES"; then
+	# A running launcher rewrites launcher_profiles.json when it quits, which wipes the profile
+	# we're about to add. So it has to be closed for this step.
+	if pgrep -fi "minecraft-launcher|Minecraft Launcher|mc-installer" >/dev/null 2>&1; then
+		echo "The Minecraft launcher is open. Close it (quit it fully), then run this again:" >&2
+		echo "it rewrites its profile list when it quits, and would drop the Fabric profile." >&2
+		exit 1
+	fi
 	echo "Installing Fabric Loader $LOADER for $MC_VERSION"
 	download "$CACHE/fabric-installer.jar" \
 		"https://maven.fabricmc.net/net/fabricmc/fabric-installer/$INSTALLER/fabric-installer-$INSTALLER.jar"
@@ -139,4 +146,9 @@ for mod in mods/*/; do
 done
 echo "Installed into $MC/mods:"
 ls "$MC/mods"
-echo "In the launcher, pick the fabric-loader-$LOADER-$MC_VERSION profile (Installations tab)."
+if grep -q "\"$FABRIC_VERSION\"" "$PROFILES"; then
+	echo "Fabric is set up in $PROFILES."
+	echo "Open the launcher, go to Installations, and play \"fabric-loader-$MC_VERSION\" (tick \"Modded\" if the list hides it)."
+else
+	echo "Warning: no Fabric profile in $PROFILES. Is this the folder your launcher uses?" >&2
+fi

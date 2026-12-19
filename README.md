@@ -31,7 +31,12 @@ new changes. To skip a mod, delete its jar from the `mods` folder after installi
 
 On Linux the script finds the game folder of a Snap launcher (`~/snap/<app>/<revision>/.minecraft`,
 e.g. mc-installer) or a Flatpak one by itself, and prints the folder it picked. If yours is
-somewhere else (Prism, MultiMC...), point the script at it: `MINECRAFT_DIR=/path/to/.minecraft tools/install.sh`. If you have several Javas,
+somewhere else (Prism, MultiMC...), point the script at it: `MINECRAFT_DIR=/path/to/.minecraft tools/install.sh`.
+
+If the launcher doesn't show a Fabric profile: quit the launcher completely, run the script again,
+then reopen the launcher. A running launcher rewrites its profile list when it quits, so the script
+won't add the profile while it's open. The profile is called `fabric-loader-<version>` on the
+Installations tab; tick "Modded" if the list hides it. If you have several Javas,
 set `JAVA_HOME` to the JDK 25 one.
 
 ## Develop
