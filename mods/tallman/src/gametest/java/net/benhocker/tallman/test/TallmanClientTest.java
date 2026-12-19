@@ -1,6 +1,16 @@
 package net.benhocker.tallman.test;
 
 import net.benhocker.tallman.Tallman;
+import net.benhocker.tallman.ModContent;
+import net.benhocker.tallman.mansion.TrophyLocator;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.benhocker.tallman.mansion.MansionManager;
 import net.benhocker.tallman.shapeshift.Shapeshift;
 import net.minecraft.client.CameraType;
@@ -14,6 +24,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 public class TallmanClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		noTreesInside(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			var server = world.getServer();
 			context.waitTicks(100);
@@ -66,6 +77,11 @@ public class TallmanClientTest implements FabricClientGameTest {
 			}
 
 			mansionTour(context, world);
+			String hat = server.computeOnServer(s -> TrophyLocator.locate(s.overworld(), ModContent.TOP_HAT, "top hat").getString());
+			Tallman.LOGGER.info("[test] /tallman locate hat: {}", hat);
+			if (!hat.contains("study")) {
+				throw new AssertionError("Expected the hat in the study chest, got: " + hat);
+			}
 			caughtInside(context, world);
 			hatAndMap(context, world);
 			smallPlaces(context, world);
@@ -165,6 +181,62 @@ public class TallmanClientTest implements FabricClientGameTest {
 		Tallman.LOGGER.info("[test] Shapeshifted: {}, map points home: {}", shifted, tracking);
 		if (!shifted || !tracking) {
 			throw new AssertionError("Expected the hat to shapeshift and the map to track the mansion");
+		}
+	}
+
+	/** In a normal world, trees must never grow inside the haunted places. */
+	private static void noTreesInside(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
+				.adjustSettings(settings -> settings.setSeed("tallman-forest")).create()) {
+			var server = world.getServer();
+			context.waitTicks(60);
+			server.runCommand("gamemode spectator @a");
+			server.runCommand("gamerule advance_time false");
+			server.runCommand("time set 6000");
+			for (String name : new String[] {"haunted_cottage", "ruined_chapel", "boarded_cabin"}) {
+				BlockPos found = server.computeOnServer(s -> {
+					ServerLevel level = s.overworld();
+					var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(
+						ResourceKey.create(Registries.STRUCTURE, Tallman.id(name)));
+					var hit = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure),
+						BlockPos.ZERO, 100, false);
+					return hit == null ? null : hit.getFirst();
+				});
+				if (found == null) {
+					Tallman.LOGGER.info("[test] no {} within range", name);
+					continue;
+				}
+				server.runCommand("tp @a " + found.getX() + " 200 " + found.getZ());
+				context.waitTicks(100);
+				int leaves = server.computeOnServer(s -> {
+					ServerLevel level = s.overworld();
+					var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Tallman.id(name));
+					StructureStart start = level.structureManager().getStructureAt(
+						level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, found).below(), structure);
+					if (start == null) {
+						return -1;
+					}
+					// the building itself, not the wider area the structure reserves around it
+					BoundingBox box = start.getPieces().get(0).getBoundingBox();
+					int count = 0;
+					for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY() + 1, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+						// the houses use logs themselves, but never leaves
+						if (level.getBlockState(pos).is(BlockTags.LEAVES)) {
+							count++;
+							Tallman.LOGGER.info("[test]   {} at {} (box {})", level.getBlockState(pos), pos.immutable(), box);
+						}
+					}
+					return count;
+				});
+				Tallman.LOGGER.info("[test] {} at {}: {} leaf blocks inside", name, found, leaves);
+				server.runCommand("execute positioned " + found.getX() + " 0 " + found.getZ()
+					+ " positioned over world_surface run tp @a ~-4 ~10 ~-14 -15 30");
+				context.waitTicks(40);
+				context.takeScreenshot("worldgen-" + name);
+				if (leaves > 0) {
+					throw new AssertionError(name + " has " + leaves + " leaf blocks inside");
+				}
+			}
 		}
 	}
 

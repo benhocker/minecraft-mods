@@ -90,7 +90,16 @@ class Build:
                         self.set(x, y, z, "cobweb")
 
     # -- writing
-    def save(self, name):
+    def save(self, name, clear_above_ground=True):
+        # Everything above the ground layer that the house doesn't use becomes air, so placing
+        # it clears whatever grew there first (trees, leaves, tall grass). The mansion skips
+        # this: MansionManager clears its whole site before building it.
+        sx, sy, sz = self.size
+        for x in range(sx):
+            for z in range(sz):
+                for y in range(1, sy) if clear_above_ground else ():
+                    if (x, y, z) not in self.blocks:
+                        self.blocks[(x, y, z)] = ("minecraft:air", ())
         palette, index = [], {}
         blocks = []
         for pos, (block, props) in sorted(self.blocks.items()):
@@ -245,7 +254,7 @@ def chapel():
 
 # ====================================================================== boarded-up cabin
 def cabin():
-    b = Build(11, 9, 11, 13)
+    b = Build(11, 11, 11, 13)
     b.fill(1, 0, 1, 9, 0, 9, "cobblestone")
     b.fill(2, 0, 2, 8, 0, 8, "dark_oak_planks")
     for y in range(1, 5):
@@ -592,6 +601,8 @@ def mansion():
     b.fill(42, sy, 30, 44, sy, 30, "dark_oak_slab", type="top")
     b.set(43, sy, 31, "dark_oak_stairs", facing="north", half="bottom", shape="straight")
     b.chest(42, sy, 34, "east", "mansion_study")
+    global STUDY_CHEST
+    STUDY_CHEST = (42, sy, 34)
     for _ in range(6):
         b.blood(rng.randint(41, 46), sy, rng.randint(29, 35))
     b.sign(46, sy + 2, TZ1 - 1, "north", 4, wall=True)   # HE IS HOME
@@ -626,10 +637,11 @@ def mansion():
     for pos in ((28, y0, 28), (9, y0, 22), (20, y1, 24)):
         REFILL.append(pos)
 
-    b.save("mansion")
+    b.save("mansion", clear_above_ground=False)
     return candles
 
 
+STUDY_CHEST = None
 DOORWAYS = []   # boxes in template coordinates, filled in by mansion()
 REFILL = []     # containers that slowly refill with lesser loot
 
@@ -683,6 +695,9 @@ public final class MansionLayout {{
 		{arr(REFILL)}
 	}};
 
+	/** The chest in his tower study: the only place the top hat and pocket watch are found. */
+	public static final BlockPos STUDY_CHEST = new BlockPos({STUDY_CHEST[0]}, {STUDY_CHEST[1]}, {STUDY_CHEST[2]});
+
 	/** Places he wanders between while he's home. */
 	public static final BlockPos[] WANDER = {{
 		{arr(WANDER)}
@@ -717,7 +732,7 @@ def write_worldgen():
             "type": "minecraft:jigsaw", "biomes": "#tallman:has_haunted_places",
             "max_distance_from_center": 32, "project_start_to_heightmap": "WORLD_SURFACE_WG", "size": 1,
             "spawn_overrides": {}, "start_height": {"absolute": -1}, "start_pool": f"tallman:{n}",
-            "step": "surface_structures", "terrain_adaptation": "beard_thin", "use_expansion_hack": False})
+            "step": "top_layer_modification", "terrain_adaptation": "beard_thin", "use_expansion_hack": False})
     # Pillager outposts: a try every 32 chunks that works 1 time in 5. These: every 14 chunks, every time.
     w("worldgen/structure_set/haunted_places.json", {
         "placement": {"type": "minecraft:random_spread", "salt": 666131313, "spacing": 14, "separation": 5,

@@ -9,7 +9,7 @@
     "absolute": -1
   },
   "start_pool": "tallman:haunted_cottage",
-  "step": "surface_structures",
+  "step": "top_layer_modification",
   "terrain_adaptation": "beard_thin",
   "use_expansion_hack": false
 }

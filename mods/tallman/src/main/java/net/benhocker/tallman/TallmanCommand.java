@@ -8,6 +8,8 @@ import net.benhocker.tallman.entity.TallmanEntity;
 import net.benhocker.tallman.mansion.MansionLayout;
 import net.benhocker.tallman.mansion.MansionManager;
 import net.benhocker.tallman.mansion.MansionState;
+import net.benhocker.tallman.mansion.TrophyLocator;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.BlockPos;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -52,6 +54,10 @@ public final class TallmanCommand {
 				.then(Commands.literal("mansion")
 					.executes(TallmanCommand::mansionInfo)
 					.then(Commands.literal("tp").executes(TallmanCommand::mansionTp)))
+				// cheat and testing helper: where are his top hat and pocket watch right now?
+				.then(Commands.literal("locate")
+					.then(Commands.literal("hat").executes(c -> locate(c, ModContent.TOP_HAT, "top hat")))
+					.then(Commands.literal("watch").executes(c -> locate(c, ModContent.POCKET_WATCH, "pocket watch"))))
 				.then(Commands.literal("home")
 					.then(Commands.literal("on").executes(c -> home(c, true)))
 					.then(Commands.literal("off").executes(c -> home(c, false))))
@@ -140,6 +146,12 @@ public final class TallmanCommand {
 		}
 		BlockPos gate = state.toWorld(MansionLayout.GATE);
 		player.teleportTo(overworld, gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, true);
+		return 1;
+	}
+
+	private static int locate(CommandContext<CommandSourceStack> c, Item item, String name) {
+		Component answer = TrophyLocator.locate(c.getSource().getServer().overworld(), item, name);
+		c.getSource().sendSuccess(() -> answer, false);
 		return 1;
 	}
 

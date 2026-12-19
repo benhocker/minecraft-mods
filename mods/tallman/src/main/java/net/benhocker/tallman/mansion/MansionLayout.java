@@ -64,6 +64,9 @@ public final class MansionLayout {
 		new BlockPos(20, 18, 24)
 	};
 
+	/** The chest in his tower study: the only place the top hat and pocket watch are found. */
+	public static final BlockPos STUDY_CHEST = new BlockPos(42, 35, 34);
+
 	/** Places he wanders between while he's home. */
 	public static final BlockPos[] WANDER = {
 		new BlockPos(28, 10, 15),

@@ -33,7 +33,8 @@ Not yet: attacking (he'll wound you, then retreat) and breaking doors, glass, to
 - **Small haunted places**: cottages, ruined chapels with graveyards, and boarded-up cabins, more common than pillager outposts. About 1 in 10 has him lurking nearby, often as an animal.
 - **Diary pages**: each page gives one hint (which way, how far, when he's out, where he can't follow). Craft four together into a map whose needle points to the mansion.
 - **Props**: blood, wall smears, bodies, and signs scrawled in blood (right-click a sign to change what it says). All in the Tallman creative tab.
-- **Pocket watch**: ticks faster the closer Tallman is.
+- **Pocket watch**: hold it in either hand (offhand works well) and listen. About every 2 seconds means he's far or gone; the faster and higher it ticks, the closer he is, up to 5 ticks a second when he's right next to you. In a bag it stays silent.
+- **Finding the trophies**: `/tallman locate hat` and `/tallman locate watch` (cheats on) say where they are right now, with a click-to-teleport link.
 
 | | |
 |---|---|

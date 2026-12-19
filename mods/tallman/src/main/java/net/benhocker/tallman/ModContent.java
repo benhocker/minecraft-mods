@@ -1,6 +1,10 @@
 package net.benhocker.tallman;
 
+import java.util.Arrays;
 import java.util.function.Function;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.ItemLore;
 import net.benhocker.tallman.block.BloodySignBlock;
 import net.benhocker.tallman.block.CorpseBlock;
 import net.benhocker.tallman.block.FloorDecalBlock;
@@ -55,9 +59,11 @@ public final class ModContent {
 	// ---------------------------------------------------------------- items
 
 	public static final Item TOP_HAT = item("top_hat", Item::new,
-		new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).equippable(EquipmentSlot.HEAD));
+		new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).equippable(EquipmentSlot.HEAD)
+			.component(DataComponents.LORE, lore("Wear it: in his house he takes you for himself.", "Press H to borrow one of his shapes.")));
 	public static final Item POCKET_WATCH = item("pocket_watch", PocketWatchItem::new,
-		new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+		new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+			.component(DataComponents.LORE, lore("Hold it in either hand to hear it tick.", "The closer he is, the faster it ticks.")));
 	public static final Item DIARY_PAGE = item("diary_page", DiaryPageItem::new,
 		new Item.Properties().stacksTo(16));
 	public static final Item MANSION_MAP = item("mansion_map", MansionMapItem::new,
@@ -80,6 +86,12 @@ public final class ModContent {
 				output.accept(MANSION_MAP);
 			})
 			.build());
+
+	private static ItemLore lore(String... lines) {
+		return new ItemLore(Arrays.stream(lines)
+			.map(line -> (Component) Component.literal(line).withStyle(style -> style.withItalic(false).withColor(ChatFormatting.GRAY)))
+			.toList());
+	}
 
 	/** Touch the class so the static fields register. */
 	public static void init() {

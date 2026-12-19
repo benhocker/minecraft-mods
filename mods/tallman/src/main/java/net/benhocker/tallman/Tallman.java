@@ -7,6 +7,7 @@ import net.benhocker.tallman.entity.TallmanSpawner;
 import net.benhocker.tallman.item.PocketWatchTicker;
 import net.benhocker.tallman.mansion.MansionManager;
 import net.benhocker.tallman.shapeshift.Shapeshift;
+import net.benhocker.tallman.world.HauntedPlaceCleanup;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -58,6 +59,7 @@ public class Tallman implements ModInitializer {
 		ModContent.init();
 		MansionManager.init();
 		Shapeshift.init();
+		HauntedPlaceCleanup.init();
 		TallmanChat.init();
 		FabricDefaultAttributeRegistry.register(TALLMAN, TallmanEntity.createAttributes());
 		ServerTickEvents.END_LEVEL_TICK.register(TallmanSpawner::tick);
