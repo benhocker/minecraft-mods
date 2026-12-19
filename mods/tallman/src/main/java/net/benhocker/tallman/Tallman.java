@@ -1,6 +1,7 @@
 package net.benhocker.tallman;
 
 import com.mojang.serialization.Codec;
+import net.benhocker.tallman.chat.TallmanChat;
 import net.benhocker.tallman.entity.TallmanEntity;
 import net.benhocker.tallman.entity.TallmanSpawner;
 import net.benhocker.tallman.item.PocketWatchTicker;
@@ -57,6 +58,7 @@ public class Tallman implements ModInitializer {
 		ModContent.init();
 		MansionManager.init();
 		Shapeshift.init();
+		TallmanChat.init();
 		FabricDefaultAttributeRegistry.register(TALLMAN, TallmanEntity.createAttributes());
 		ServerTickEvents.END_LEVEL_TICK.register(TallmanSpawner::tick);
 		ServerTickEvents.END_LEVEL_TICK.register(MansionManager::tick);

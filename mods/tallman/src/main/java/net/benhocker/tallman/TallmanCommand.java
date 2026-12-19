@@ -3,6 +3,7 @@ package net.benhocker.tallman;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.benhocker.tallman.chat.TallmanChat;
 import net.benhocker.tallman.entity.TallmanEntity;
 import net.benhocker.tallman.mansion.MansionLayout;
 import net.benhocker.tallman.mansion.MansionManager;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@code /tallman pose [sheep|cow|wolf]} - a frozen Tallman 5 blocks away that won't fade, to look at</li>
  *   <li>{@code /tallman clear} - remove every Tallman</li>
  *   <li>{@code /tallman forget} - wipe what he has learned about you</li>
+ *   <li>{@code /tallman whisper} - make him whisper something above your hotbar now</li>
  * </ul>
  */
 public final class TallmanCommand {
@@ -43,6 +45,10 @@ public final class TallmanCommand {
 					.then(Commands.literal("wolf").executes(c -> spawn(c, 4.0, true, TallmanEntity.DISGUISE_WOLF))))
 				.then(Commands.literal("clear").executes(TallmanCommand::clear))
 				.then(Commands.literal("forget").executes(TallmanCommand::forget))
+				.then(Commands.literal("whisper").executes(c -> {
+					TallmanChat.whisper(c.getSource().getPlayerOrException());
+					return 1;
+				}))
 				.then(Commands.literal("mansion")
 					.executes(TallmanCommand::mansionInfo)
 					.then(Commands.literal("tp").executes(TallmanCommand::mansionTp)))
