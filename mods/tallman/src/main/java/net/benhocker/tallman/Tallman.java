@@ -62,8 +62,13 @@ public class Tallman implements ModInitializer {
 		HauntedPlaceCleanup.init();
 		TallmanChat.init();
 		FabricDefaultAttributeRegistry.register(TALLMAN, TallmanEntity.createAttributes());
-		ServerTickEvents.END_LEVEL_TICK.register(TallmanSpawner::tick);
-		ServerTickEvents.END_LEVEL_TICK.register(MansionManager::tick);
+		// switched off (/tallman disable), he doesn't come, and the mansion isn't built or run
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			if (ModSwitch.enabled()) {
+				TallmanSpawner.tick(level);
+				MansionManager.tick(level);
+			}
+		});
 		ServerTickEvents.END_LEVEL_TICK.register(PocketWatchTicker::tick);
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> TallmanCommand.register(dispatcher));
 		LOGGER.info("Tallman is watching.");

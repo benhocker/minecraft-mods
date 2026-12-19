@@ -1,5 +1,6 @@
 package net.benhocker.tallman.entity;
 
+import net.benhocker.tallman.ModSwitch;
 import net.benhocker.tallman.Tallman;
 import net.benhocker.tallman.mansion.MansionLayout;
 import net.benhocker.tallman.shapeshift.Shapeshift;
@@ -181,6 +182,10 @@ public class TallmanEntity extends PathfinderMob {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
+		if (!ModSwitch.enabled()) {
+			this.discard();   // switched off while he was in an unloaded chunk
+			return;
+		}
 		this.formTicks++;
 
 		if (isFading()) {

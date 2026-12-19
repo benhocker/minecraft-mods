@@ -48,12 +48,40 @@ won't add the profile while it's open. The profile is called `fabric-loader-<ver
 Installations tab; tick "Modded" if the list hides it. If you have several Javas,
 set `JAVA_HOME` to the JDK 25 one.
 
+## Turning mods on and off
+
+Minecraft and Fabric have no built-in switch: Fabric loads every jar in the `mods` folder, and
+jars can't be unloaded while the game runs. So there are two ways.
+
+**In game, no restart (Tallman and Vein Miner):** press Esc. The top-left corner of the pause
+menu has a **Tallman: On/Off** and a **Vein Miner: On/Off** button (single-player). Or type
+`/tallman disable`, `/tallman enable`, `/tallman status`, and the same with `/veinminer`. These
+work without cheats in your own world. Switched off, Tallman leaves at once and stops spawning,
+talking, whispering and running his mansion; Vein Miner breaks one block at a time. The choice
+is saved as `"enabled"` in `config/tallman.json` and `config/veinminer.json` in the game folder.
+
+**Whole mods, any mod, needs a game restart:** the install script can turn a mod's jar off
+(renamed to `.jar.disabled`, which Fabric skips) and back on. Same commands on macOS and Ubuntu:
+
+```sh
+tools/install.sh --list
+tools/install.sh --disable lambdynamiclights
+tools/install.sh --enable lambdynamiclights
+```
+
+The names are the jar names without the version: `tallman`, `veinminer`, `lambdynamiclights`,
+`fabric-api`. The choice is kept in `config/minecraft-mods.conf` in the game folder (one
+`name = on|off` line each; edit it by hand and run `--list` to apply), so reinstalls keep it.
+Fabric API stays on while a mod that needs it is on. Mod settings in `config/` are never touched.
+On Ubuntu with a Snap or Flatpak launcher the script finds that game folder by itself.
+
 ## Develop
 
 - `./gradlew build` builds every mod; `./gradlew :veinminer:build` builds one.
 - `./gradlew :tallman:runClient` starts a dev game with that mod.
 - `./gradlew :tallman:runClientGameTest` (or `:veinminer:`) runs a mod's automated in-game
   test; screenshots land in `mods/<mod>/build/run/clientGameTest/screenshots`.
+- `python3 -m unittest discover -s tools -p 'test_*.py'` tests the install script's mod switch.
 - Shared versions (Minecraft, Fabric Loader, Fabric API, Loom) are in `gradle.properties`;
   each mod's own version is in `mods/<mod>/gradle.properties`.
 - To add a mod: make `mods/<id>/` with a `build.gradle` and `gradle.properties` like the

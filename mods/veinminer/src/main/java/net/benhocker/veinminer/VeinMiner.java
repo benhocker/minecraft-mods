@@ -10,6 +10,11 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -59,14 +64,50 @@ public class VeinMiner implements ModInitializer {
 		PlayerBlockBreakEvents.AFTER.register(VeinMiner::afterBreak);
 		ServerTickEvents.END_SERVER_TICK.register(VeinMiner::tick);
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> JOBS.clear());
+		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
+			Commands.literal("veinminer")
+				.then(Commands.literal("enable").executes(c -> switchCommand(c.getSource(), true)))
+				.then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
+				.then(Commands.literal("status").executes(c -> {
+					c.getSource().sendSuccess(() -> Component.literal("Vein Miner is " + (VeinSwitch.enabled() ? "on." : "off.")
+						+ " Switch with /veinminer enable or /veinminer disable, or the button in the pause menu."), false);
+					return 1;
+				}))));
 		LOGGER.info("Vein Miner ready: up to {} blocks per break.", MAX_BLOCKS);
+	}
+
+	/** Turn vein mining on or off, now and on later launches. Call on the server thread. */
+	public static void setEnabled(boolean on) {
+		VeinSwitch.set(on);
+		if (!on) {
+			JOBS.clear();   // stop chains that are halfway through
+		}
+	}
+
+	/** Works without cheats in your own single-player world, or for ops. */
+	private static boolean canSwitch(CommandSourceStack source) {
+		if (Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)) {
+			return true;
+		}
+		ServerPlayer player = source.getPlayer();
+		return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
+	}
+
+	private static int switchCommand(CommandSourceStack source, boolean on) {
+		if (!canSwitch(source)) {
+			source.sendFailure(Component.literal("Only the world's owner or an op can switch Vein Miner on or off."));
+			return 0;
+		}
+		setEnabled(on);
+		source.sendSuccess(() -> Component.literal(on ? "Vein Miner is on." : "Vein Miner is off: blocks break one at a time."), true);
+		return 1;
 	}
 
 	private static void afterBreak(Level level, Player player, BlockPos origin, BlockState state, BlockEntity blockEntity) {
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return;
 		}
-		if (JOBS.containsKey(player.getUUID())) {
+		if (!VeinSwitch.enabled() || JOBS.containsKey(player.getUUID())) {
 			return;
 		}
 		Predicate<BlockState> sameKind = sameKind(state);

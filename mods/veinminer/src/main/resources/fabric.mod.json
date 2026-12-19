@@ -8,7 +8,8 @@
 	"license": "CC0-1.0",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["net.benhocker.veinminer.VeinMiner"]
+		"main": ["net.benhocker.veinminer.VeinMiner"],
+		"client": ["net.benhocker.veinminer.VeinMinerClient"]
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",

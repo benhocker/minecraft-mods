@@ -76,6 +76,7 @@ public class TallmanClientTest implements FabricClientGameTest {
 				throw new AssertionError("Tallman should have faded after being stared at, but " + left + " remain");
 			}
 
+			onOffSwitch(context, world);
 			mansionTour(context, world);
 			String hat = server.computeOnServer(s -> TrophyLocator.locate(s.overworld(), ModContent.TOP_HAT, "top hat").getString());
 			Tallman.LOGGER.info("[test] /tallman locate hat: {}", hat);
@@ -257,6 +258,36 @@ public class TallmanClientTest implements FabricClientGameTest {
 		server.runCommand("tp @a 2000 100 2000 180 5");
 		context.waitTicks(40);
 		context.takeScreenshot("bloody-signs");
+	}
+
+	/** /tallman disable sends him away and keeps him away; the pause menu shows the switch. */
+	private static void onOffSwitch(ClientGameTestContext context, TestSingleplayerContext world) {
+		var server = world.getServer();
+		java.util.function.IntSupplier count = () -> server.computeOnServer(s -> s.overworld().getEntities(Tallman.TALLMAN, e -> true).size());
+		server.runCommand("execute as @a at @s run summon tallman:tallman ^ ^ ^10");
+		context.waitTicks(5);
+		server.runCommand("tallman disable");
+		context.waitTicks(5);
+		if (count.getAsInt() != 0) {
+			throw new AssertionError("/tallman disable should remove Tallman");
+		}
+		server.runCommand("execute as @a at @s run summon tallman:tallman ^ ^ ^10");
+		context.waitTicks(5);
+		if (count.getAsInt() != 0) {
+			throw new AssertionError("Tallman shouldn't stay while switched off");
+		}
+		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+		context.waitTicks(5);
+		context.takeScreenshot("pause-menu-switches");
+		context.setScreen(() -> null);
+		server.runCommand("tallman enable");
+		server.runCommand("execute as @a at @s run summon tallman:tallman ^ ^ ^10");
+		context.waitTicks(5);
+		if (count.getAsInt() != 1) {
+			throw new AssertionError("/tallman enable should let him back");
+		}
+		server.runCommand("kill @e[type=tallman:tallman]");
+		Tallman.LOGGER.info("[test] on/off switch works");
 	}
 
 	private static void shot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos o, String name,

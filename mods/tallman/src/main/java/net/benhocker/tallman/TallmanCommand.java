@@ -22,7 +22,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Testing helpers (cheats/op only):
+ * {@code /tallman enable}, {@code /tallman disable} and {@code /tallman status} switch him on and off
+ * (no cheats needed in your own world). Testing helpers (cheats/op only):
  * <ul>
  *   <li>{@code /tallman spawn} - a normal Tallman 12 blocks in front of you</li>
  *   <li>{@code /tallman pose [sheep|cow|wolf]} - a frozen Tallman 5 blocks away that won't fade, to look at</li>
@@ -38,30 +39,64 @@ public final class TallmanCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
 			Commands.literal("tallman")
-				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-				.then(Commands.literal("spawn").executes(c -> spawn(c, 12.0, false, TallmanEntity.DISGUISE_NONE)))
-				.then(Commands.literal("pose")
+				.then(Commands.literal("enable").executes(c -> setEnabled(c, true)))
+				.then(Commands.literal("disable").executes(c -> setEnabled(c, false)))
+				.then(Commands.literal("status").executes(TallmanCommand::status))
+				.then(cheat("spawn").executes(c -> spawn(c, 12.0, false, TallmanEntity.DISGUISE_NONE)))
+				.then(cheat("pose")
 					.executes(c -> spawn(c, 5.0, true, TallmanEntity.DISGUISE_NONE))
 					.then(Commands.literal("sheep").executes(c -> spawn(c, 4.0, true, TallmanEntity.DISGUISE_SHEEP)))
 					.then(Commands.literal("cow").executes(c -> spawn(c, 4.0, true, TallmanEntity.DISGUISE_COW)))
 					.then(Commands.literal("wolf").executes(c -> spawn(c, 4.0, true, TallmanEntity.DISGUISE_WOLF))))
-				.then(Commands.literal("clear").executes(TallmanCommand::clear))
-				.then(Commands.literal("forget").executes(TallmanCommand::forget))
-				.then(Commands.literal("whisper").executes(c -> {
+				.then(cheat("clear").executes(TallmanCommand::clear))
+				.then(cheat("forget").executes(TallmanCommand::forget))
+				.then(cheat("whisper").executes(c -> {
 					TallmanChat.whisper(c.getSource().getPlayerOrException());
 					return 1;
 				}))
-				.then(Commands.literal("mansion")
+				.then(cheat("mansion")
 					.executes(TallmanCommand::mansionInfo)
 					.then(Commands.literal("tp").executes(TallmanCommand::mansionTp)))
 				// cheat and testing helper: where are his top hat and pocket watch right now?
-				.then(Commands.literal("locate")
+				.then(cheat("locate")
 					.then(Commands.literal("hat").executes(c -> locate(c, ModContent.TOP_HAT, "top hat")))
 					.then(Commands.literal("watch").executes(c -> locate(c, ModContent.POCKET_WATCH, "pocket watch"))))
-				.then(Commands.literal("home")
+				.then(cheat("home")
 					.then(Commands.literal("on").executes(c -> home(c, true)))
 					.then(Commands.literal("off").executes(c -> home(c, false))))
 		);
+	}
+
+	/** Cheat and testing subcommands need cheats (op). */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> cheat(String name) {
+		return Commands.literal(name).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
+	}
+
+	/** Checked when run (not with requires(), which must be a vanilla permission check). Turning him on and off works without cheats in your own single-player world, or for ops. */
+	private static boolean canSwitch(CommandSourceStack source) {
+		if (Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)) {
+			return true;
+		}
+		ServerPlayer player = source.getPlayer();
+		return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
+	}
+
+	private static int setEnabled(CommandContext<CommandSourceStack> c, boolean on) {
+		if (!canSwitch(c.getSource())) {
+			c.getSource().sendFailure(Component.literal("Only the world's owner or an op can switch Tallman on or off."));
+			return 0;
+		}
+		ModSwitch.set(c.getSource().getServer(), on);
+		c.getSource().sendSuccess(() -> Component.literal(on
+			? "Tallman is on. He'll find you."
+			: "Tallman is off. He's gone, and won't spawn, talk or build until you turn him back on."), true);
+		return 1;
+	}
+
+	private static int status(CommandContext<CommandSourceStack> c) {
+		c.getSource().sendSuccess(() -> Component.literal("Tallman is " + (ModSwitch.enabled() ? "on." : "off.")
+			+ " Switch with /tallman enable or /tallman disable, or the button in the pause menu."), false);
+		return 1;
 	}
 
 	private static int spawn(CommandContext<CommandSourceStack> c, double distance, boolean frozen, int disguise) throws CommandSyntaxException {

@@ -1,5 +1,6 @@
 package net.benhocker.tallman.chat;
 
+import net.benhocker.tallman.ModSwitch;
 import net.benhocker.tallman.Tallman;
 import net.benhocker.tallman.entity.TallmanEntity;
 import net.benhocker.tallman.entity.TallmanSpawner;
@@ -57,7 +58,7 @@ public final class TallmanChat {
 	// ------------------------------------------------------------------ replies
 
 	private static void onChat(ServerPlayer player, String text) {
-		if (text.isBlank() || player.isSpectator()) {
+		if (text.isBlank() || player.isSpectator() || !ModSwitch.enabled()) {
 			return;
 		}
 		ServerLevel level = player.level();
@@ -138,7 +139,7 @@ public final class TallmanChat {
 	// ------------------------------------------------------------------ whispers
 
 	private static void tickWhispers(ServerLevel level) {
-		if (level.getGameTime() % 20 != 0) {
+		if (level.getGameTime() % 20 != 0 || !ModSwitch.enabled()) {
 			return;
 		}
 		long now = level.getGameTime();
