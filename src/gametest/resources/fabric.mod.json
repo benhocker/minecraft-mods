@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "tallman-test",
+	"version": "0.0.0",
+	"name": "Tallman tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["net.benhocker.tallman.test.TallmanClientTest"]
+	},
+	"depends": {"tallman": "*"}
+}
