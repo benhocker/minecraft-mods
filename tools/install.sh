@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build every mod in mods/ (Tallman, Vein Miner) and install them into the Minecraft launcher
+# Build every mod in mods/ (Tallman, Vein Miner), add the third-party mods in
+# tools/modrinth-mods.txt (LambDynamicLights), and install them into the Minecraft launcher
 # on this computer (macOS or Linux).
 # First run also installs Fabric Loader (adds a "fabric-loader-<version>" launcher profile)
 # and Fabric API. Re-run after every change.
@@ -134,6 +135,15 @@ if [ ! -f "$MC/mods/$API_JAR" ]; then
 	rm -f "$MC/mods"/fabric-api-*.jar
 	download "$MC/mods/$API_JAR" \
 		"https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$FABRIC_API/$API_JAR"
+fi
+
+# Third-party mods listed in tools/modrinth-mods.txt (e.g. LambDynamicLights), from Modrinth.
+if command -v python3 >/dev/null 2>&1; then
+	python3 tools/modrinth.py "$MC/mods" "$MC_VERSION" tools/modrinth-mods.txt ||
+		echo "Warning: some Modrinth mods weren't installed (see above). The rest of the install carried on." >&2
+else
+	echo "Warning: python3 not found, so Modrinth mods (tools/modrinth-mods.txt) were skipped." >&2
+	echo "  Ubuntu: sudo apt install python3" >&2
 fi
 
 for mod in mods/*/; do

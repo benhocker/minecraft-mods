@@ -1,0 +1,8 @@
+# Third-party mods that tools/install.sh downloads from Modrinth (https://modrinth.com).
+# One Modrinth project slug per line. The newest *release* (not beta) for this repo's
+# minecraft_version and Fabric is used, and each file is checked against Modrinth's SHA-512.
+# Their own required dependencies (other than Fabric API, which install.sh handles) must be
+# listed here too.
+
+# Held torches and lanterns light up the area around you (issue benhocker/minecraft-resource-packs#1).
+lambdynamiclights

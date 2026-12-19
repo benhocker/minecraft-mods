@@ -7,6 +7,13 @@ Fabric mods for Minecraft Java 26.4.1, one folder per mod under `mods/`. Each bu
 | [Tallman](mods/tallman/README.md) | Horror: a six-block-tall gentleman stalks you, hides as animals, and haunts a mansion. |
 | [Vein Miner](mods/veinminer/README.md) | Break one ore or log and the connected ones of the same kind come with it. |
 
+`tools/install.sh` also installs these third-party mods from [Modrinth](https://modrinth.com), listed in
+`tools/modrinth-mods.txt`:
+
+| Mod | What it does |
+|---|---|
+| [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) | Held torches, lanterns and other light sources light up the area around you (about 13 blocks for a torch). Settings are under Options → Video Settings. |
+
 ## Build and install (macOS or Linux)
 
 You need Minecraft Java 26.4.1 installed and launched at least once, plus a JDK 25:
@@ -25,7 +32,9 @@ tools/install.sh
 
 The script builds every mod and copies the jars into the launcher's `mods` folder
 (`~/Library/Application Support/minecraft` on macOS, `~/.minecraft` on Linux). The first run
-also installs Fabric Loader and Fabric API. Then open the launcher, go to **Installations**,
+also installs Fabric Loader and Fabric API. Every run also fetches the newest release of each mod in
+`tools/modrinth-mods.txt` for this Minecraft version (checked against Modrinth's SHA-512; needs
+`python3`, which macOS and Ubuntu include). The jars are downloaded at install time, never committed. Then open the launcher, go to **Installations**,
 and play the **fabric-loader-0.20.1-26.4.1** profile. Run `tools/install.sh` again after pulling
 new changes. To skip a mod, delete its jar from the `mods` folder after installing.
 
