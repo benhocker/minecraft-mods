@@ -8,16 +8,51 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-case "$(uname -s)" in
-	Darwin) DEFAULT_MC="$HOME/Library/Application Support/minecraft" ;;
-	Linux) DEFAULT_MC="$HOME/.minecraft" ;;
-	*) echo "Unsupported system: $(uname -s)" >&2; exit 1 ;;
-esac
-MC="${MINECRAFT_DIR:-$DEFAULT_MC}"
+# How sure are we that a folder is a launcher's game folder? 2: the game has been downloaded
+# there; 1: the launcher has at least run there; 0: neither.
+score() {
+	for jar in "$1"/versions/*/*.jar; do
+		case "$jar" in */fabric-loader-*) ;; *) [ -f "$jar" ] && { echo 2; return; } ;; esac
+	done
+	if [ -f "$1/launcher_profiles.json" ] || [ -f "$1/launcher_accounts.json" ] || [ -f "$1/launcher_accounts_microsoft_store.json" ]; then
+		echo 1
+	else
+		echo 0
+	fi
+}
+
+# Pick the game folder: MINECRAFT_DIR if set; otherwise the best of the usual places, where
+# Snap (~/snap/<app>/<revision>/.minecraft, e.g. mc-installer) and Flatpak keep their own copies.
+pick_minecraft_dir() {
+	case "$(uname -s)" in
+		Darwin) echo "$HOME/Library/Application Support/minecraft"; return ;;
+		Linux) ;;
+		*) echo "Unsupported system: $(uname -s)" >&2; exit 1 ;;
+	esac
+	best=""
+	best_score=-1
+	# newest Snap revisions first (ls -t), then "current", then Flatpak, then the plain folder
+	for dir in $(ls -td "$HOME"/snap/*/*/.minecraft 2>/dev/null) "$HOME"/snap/*/current/.minecraft "$HOME"/.var/app/*/.minecraft "$HOME/.minecraft"; do
+		[ -d "$dir" ] || continue
+		s=$(score "$dir")
+		if [ "$s" -gt "$best_score" ]; then
+			best="$dir"
+			best_score=$s
+		fi
+	done
+	echo "${best:-$HOME/.minecraft}"
+}
+
+if [ -n "${MINECRAFT_DIR:-}" ]; then
+	MC="$MINECRAFT_DIR"
+else
+	MC="$(pick_minecraft_dir)"
+fi
+echo "Minecraft folder: $MC"
 
 if [ ! -d "$MC" ]; then
 	echo "No Minecraft folder at $MC yet (the launcher hasn't been started here); creating it."
-	echo "If your launcher keeps its files elsewhere (Snap, Flatpak, Prism...), re-run with MINECRAFT_DIR=/that/folder."
+	echo "If your launcher keeps its files elsewhere (Prism, MultiMC...), re-run with MINECRAFT_DIR=/that/folder."
 	mkdir -p "$MC"
 fi
 

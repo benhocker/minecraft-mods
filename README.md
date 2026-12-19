@@ -29,8 +29,9 @@ also installs Fabric Loader and Fabric API. Then open the launcher, go to **Inst
 and play the **fabric-loader-0.20.1-26.4.1** profile. Run `tools/install.sh` again after pulling
 new changes. To skip a mod, delete its jar from the `mods` folder after installing.
 
-If your Minecraft folder is somewhere else (for example a Flatpak or Snap launcher), point the
-script at it: `MINECRAFT_DIR=/path/to/.minecraft tools/install.sh`. If you have several Javas,
+On Linux the script finds the game folder of a Snap launcher (`~/snap/<app>/<revision>/.minecraft`,
+e.g. mc-installer) or a Flatpak one by itself, and prints the folder it picked. If yours is
+somewhere else (Prism, MultiMC...), point the script at it: `MINECRAFT_DIR=/path/to/.minecraft tools/install.sh`. If you have several Javas,
 set `JAVA_HOME` to the JDK 25 one.
 
 ## Develop
