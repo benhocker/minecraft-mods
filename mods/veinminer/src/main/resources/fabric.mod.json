@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "veinminer",
+	"version": "${version}",
+	"name": "Vein Miner",
+	"description": "Break one ore or log and the connected ones of the same kind go with it. Trees take their leaves too.",
+	"authors": ["Ben Hocker"],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["net.benhocker.veinminer.VeinMiner"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

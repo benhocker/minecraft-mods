@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "veinminer-test",
+	"version": "0.0.0",
+	"name": "Vein Miner tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["net.benhocker.veinminer.test.VeinMinerClientTest"]
+	},
+	"depends": {"veinminer": "*"}
+}
