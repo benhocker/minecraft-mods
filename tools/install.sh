@@ -16,9 +16,9 @@ esac
 MC="${MINECRAFT_DIR:-$DEFAULT_MC}"
 
 if [ ! -d "$MC" ]; then
-	echo "Minecraft folder not found at: $MC" >&2
-	echo "Start the Minecraft launcher once (and play the version once), or set MINECRAFT_DIR." >&2
-	exit 1
+	echo "No Minecraft folder at $MC yet (the launcher hasn't been started here); creating it."
+	echo "If your launcher keeps its files elsewhere (Snap, Flatpak, Prism...), re-run with MINECRAFT_DIR=/that/folder."
+	mkdir -p "$MC"
 fi
 
 # Find a JDK 25+: JAVA_HOME if set, then Homebrew's openjdk@25 on a Mac, then java on the PATH.
@@ -70,7 +70,15 @@ download() {
 
 mkdir -p "$CACHE" "$MC/mods"
 
-if [ ! -d "$MC/versions/fabric-loader-$LOADER-$MC_VERSION" ]; then
+# The Fabric installer adds its profile to launcher_profiles.json and stops if that file is missing,
+# which it is until the launcher has run once. Start one the launcher can read and fill in.
+PROFILES="$MC/launcher_profiles.json"
+if [ ! -s "$PROFILES" ]; then
+	printf '%s\n' '{"profiles": {}, "settings": {}, "version": 3}' > "$PROFILES"
+fi
+
+FABRIC_VERSION="fabric-loader-$LOADER-$MC_VERSION"
+if [ ! -d "$MC/versions/$FABRIC_VERSION" ] || ! grep -q "\"$FABRIC_VERSION\"" "$PROFILES"; then
 	echo "Installing Fabric Loader $LOADER for $MC_VERSION"
 	download "$CACHE/fabric-installer.jar" \
 		"https://maven.fabricmc.net/net/fabricmc/fabric-installer/$INSTALLER/fabric-installer-$INSTALLER.jar"
