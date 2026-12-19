@@ -6,6 +6,13 @@
 # and Fabric API. Re-run after every change.
 #
 # Override the Minecraft folder with MINECRAFT_DIR=/path/to/.minecraft if yours is elsewhere.
+#
+# Turn installed mods on or off without building (restart the game afterwards):
+#   tools/install.sh --list
+#   tools/install.sh --disable tallman [more...]
+#   tools/install.sh --enable tallman [more...]
+# The choice is kept in <game folder>/config/minecraft-mods.conf and survives reinstalls.
+# Tallman and Vein Miner can also be switched off inside the game, without a restart.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -57,6 +64,22 @@ if [ ! -d "$MC" ]; then
 	mkdir -p "$MC"
 fi
 
+need_python() {
+	command -v python3 >/dev/null 2>&1 && return
+	echo "python3 is needed to turn mods on and off. Ubuntu: sudo apt install python3" >&2
+	exit 1
+}
+case "${1:-}" in
+	--list) need_python; exec python3 tools/modtoggle.py "$MC" list ;;
+	--enable|--disable)
+		need_python
+		cmd=${1#--}
+		shift
+		exec python3 tools/modtoggle.py "$MC" "$cmd" "$@" ;;
+	"") ;;
+	*) echo "Unknown option: $1 (use --list, --enable NAME or --disable NAME)" >&2; exit 2 ;;
+esac
+
 # Find a JDK 25+: JAVA_HOME if set, then Homebrew's openjdk@25 on a Mac, then java on the PATH.
 if [ -z "${JAVA_HOME:-}" ]; then
 	for candidate in /opt/homebrew/opt/openjdk@25 /usr/local/opt/openjdk@25 /usr/lib/jvm/java-25-openjdk-amd64 /usr/lib/jvm/java-25-openjdk-arm64; do
@@ -106,6 +129,14 @@ download() {
 
 mkdir -p "$CACHE" "$MC/mods"
 
+# Mods that are off are kept as .jar.disabled. Put them back for the install, then switch
+# them off again at the end from config/minecraft-mods.conf.
+HAVE_PYTHON=0
+command -v python3 >/dev/null 2>&1 && HAVE_PYTHON=1
+if [ "$HAVE_PYTHON" = 1 ]; then
+	python3 tools/modtoggle.py "$MC" unhide
+fi
+
 # The Fabric installer adds its profile to launcher_profiles.json and stops if that file is missing,
 # which it is until the launcher has run once. Start one the launcher can read and fill in.
 PROFILES="$MC/launcher_profiles.json"
@@ -148,14 +179,18 @@ fi
 
 for mod in mods/*/; do
 	name=$(basename "$mod")
-	rm -f "$MC/mods/$name"-*.jar
+	rm -f "$MC/mods/$name"-*.jar "$MC/mods/$name"-*.jar.disabled
 	for jar in "$mod"build/libs/"$name"-*.jar; do
 		case "$jar" in *-sources.jar) continue ;; esac
 		cp "$jar" "$MC/mods/"
 	done
 done
-echo "Installed into $MC/mods:"
-ls "$MC/mods"
+if [ "$HAVE_PYTHON" = 1 ]; then
+	python3 tools/modtoggle.py "$MC" list
+else
+	echo "Installed into $MC/mods:"
+	ls "$MC/mods"
+fi
 if grep -q "\"$FABRIC_VERSION\"" "$PROFILES"; then
 	echo "Fabric is set up in $PROFILES."
 	echo "Open the launcher, go to Installations, and play \"fabric-loader-$MC_VERSION\" (tick \"Modded\" if the list hides it)."
