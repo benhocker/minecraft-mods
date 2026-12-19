@@ -6,6 +6,7 @@ import net.benhocker.tallman.entity.TallmanSpawner;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -52,6 +53,7 @@ public class Tallman implements ModInitializer {
 	public void onInitialize() {
 		FabricDefaultAttributeRegistry.register(TALLMAN, TallmanEntity.createAttributes());
 		ServerTickEvents.END_LEVEL_TICK.register(TallmanSpawner::tick);
+		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> TallmanCommand.register(dispatcher));
 		LOGGER.info("Tallman is watching.");
 	}
 

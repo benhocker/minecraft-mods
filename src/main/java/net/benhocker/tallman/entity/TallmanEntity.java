@@ -111,6 +111,12 @@ public class TallmanEntity extends PathfinderMob {
 		}
 	}
 
+	/** For the /tallman command: put him in a form right away. */
+	public void forceDisguise(int disguise) {
+		this.entityData.set(DATA_DISGUISE, Math.clamp(disguise, DISGUISE_NONE, DISGUISE_WOLF));
+		this.formTicks = 0;
+	}
+
 	/** 0 when not fading, otherwise ticks left before he is gone. */
 	public int getFade() {
 		return this.entityData.get(DATA_FADE);

@@ -27,6 +27,16 @@ public class TallmanClientTest implements FabricClientGameTest {
 			server.runCommand("execute as @a at @s rotated 0 0 run summon minecraft:zombie ^2 ^-2 ^8 {NoAI:1b,Rotation:[180f,0f]}");
 			context.waitTicks(40);
 			context.takeScreenshot("tallman-closeup");
+
+			// Face to face, using the /tallman pose command.
+			server.runCommand("kill @e[type=tallman:tallman]");
+			server.runCommand("execute as @a at @s run tp @s ~ ~2 ~ 0 -8");
+			context.waitTicks(5);
+			server.runCommand("execute as @a at @s run tallman pose");
+			context.waitTicks(30);
+			context.takeScreenshot("tallman-face");
+			server.runCommand("tallman clear");
+			server.runCommand("execute as @a at @s run tp @s ~ ~-2 ~ 0 5");
 			server.runCommand("kill @e[type=zombie]");
 			server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 5");
 

@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 /**
  * A thin gentleman: long legs, long arms, frock coat and a tall top hat.
  * 58 pixels tall before scaling; the renderer scales him up to about 5.8 blocks.
- * UV layout matches tools/make_texture.py.
+ * UV layout matches tools/make_texture.py (the image is 4x the UV size for a detailed face).
  */
 public class TallmanModel extends HumanoidModel<TallmanRenderState> {
 	public TallmanModel(ModelPart root) {
@@ -34,6 +34,10 @@ public class TallmanModel extends HumanoidModel<TallmanRenderState> {
 				.texOffs(48, 32).addBox(-3.5F, -18.0F, -3.5F, 7.0F, 9.0F, 7.0F)
 				.texOffs(80, 32).addBox(-3.5F, -11.0F, -3.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.15F)),
 			PartPose.ZERO
+		);
+		// The dropped jaw: hangs open below his chin, lower teeth pointing up.
+		head.addOrReplaceChild(
+			"jaw", CubeListBuilder.create().texOffs(0, 48).addBox(-3.5F, -0.5F, -4.3F, 7.0F, 5.0F, 1.0F), PartPose.ZERO
 		);
 		root.addOrReplaceChild(
 			"body", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 16.0F, 4.0F), PartPose.offset(0.0F, -16.0F, 0.0F)
