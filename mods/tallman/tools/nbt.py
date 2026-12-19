@@ -68,7 +68,8 @@ def write(path, root):
     out += struct.pack(">b", COMPOUND)
     _w_str(out, "")
     _w_payload(out, COMPOUND, root)
-    with gzip.open(path, "wb") as f:
+    # mtime=0 keeps the file identical from run to run
+    with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0, filename="") as f:
         f.write(bytes(out))
 
 
