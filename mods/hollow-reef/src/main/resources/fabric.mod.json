@@ -22,5 +22,8 @@
 		"minecraft": "~26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
-	}
+	},
+	"mixins": [
+		"hollowreef.mixins.json"
+	]
 }

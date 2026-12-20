@@ -197,8 +197,9 @@ public class HollowReefClientTest implements FabricClientGameTest {
             // The spatula cave: chest at the bottom, two Drifters.
             String cave = server.computeOnServer(s -> {
                 ServerLevel reef = reef(s);
-                AABB area = new AABB(StructureBuilder.CAVE_X - 5, -64, StructureBuilder.CAVE_Z - 8,
-                        StructureBuilder.CAVE_X + 20, 320, StructureBuilder.CAVE_Z + 8);
+                // Roomy: the guardians stroll, and one sometimes wanders up the tunnel.
+                AABB area = new AABB(StructureBuilder.CAVE_X - 20, -64, StructureBuilder.CAVE_Z - 20,
+                        StructureBuilder.CAVE_X + 30, 320, StructureBuilder.CAVE_Z + 20);
                 List<DrifterEntity> drifters = reef.getEntitiesOfClass(DrifterEntity.class, area);
                 String chest = "no chest";
                 for (var pos : net.minecraft.core.BlockPos.betweenClosed(
@@ -216,6 +217,9 @@ public class HollowReefClientTest implements FabricClientGameTest {
                 return "drifters=" + drifters.size() + " " + chest;
             });
             log("cave: " + cave);
+            log("all drifters: " + server.computeOnServer(s -> reef(s).getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(DrifterEntity.class), e -> true)
+                    .stream().map(e -> e.blockPosition().toShortString()).toList()));
             check(cave.startsWith("drifters=2") && cave.contains("heirloom_spatula"), "cave should have 2 Drifters and the spatula: " + cave);
             context.waitTicks(20);
             context.takeScreenshot("cave-drifters");
@@ -376,6 +380,31 @@ public class HollowReefClientTest implements FabricClientGameTest {
             log("hollow shell: " + surfaced);
             check(surfaced.equals("minecraft:overworld"), "the shell should surface you in the Overworld: " + surfaced);
             context.waitTicks(40);
+
+            // With Hollow Reef on, the Overworld is generated underwater up to y=128.
+            String flooded = server.computeOnServer(s -> {
+                ServerLevel ow = s.overworld();
+                ServerPlayer p = player(s);
+                int wet = 0, total = 0;
+                for (int dx = -64; dx <= 64; dx += 16) {
+                    for (int dz = -64; dz <= 64; dz += 16) {
+                        int x = p.getBlockX() + dx, z = p.getBlockZ() + dz;
+                        ow.getChunk(x >> 4, z >> 4);
+                        total++;
+                        if (ow.getBlockState(new net.minecraft.core.BlockPos(x, 127, z)).is(net.minecraft.world.level.block.Blocks.WATER)) wet++;
+                    }
+                }
+                return wet + "/" + total + " columns have water at y=127, you're at y=" + p.getBlockY();
+            });
+            log("overworld: " + flooded);
+            check(Integer.parseInt(flooded.split("/")[0]) * 2 > Integer.parseInt(flooded.split("/")[1].split(" ")[0]),
+                    "most of the Overworld should be underwater: " + flooded);
+            server.runOnServer(s -> {
+                ServerPlayer p = player(s);
+                p.teleportTo(s.overworld(), p.getX(), 110, p.getZ(), java.util.Set.of(), 0f, 20f, true);
+            });
+            context.waitTicks(40);
+            context.takeScreenshot("overworld-underwater");
         }
     }
 

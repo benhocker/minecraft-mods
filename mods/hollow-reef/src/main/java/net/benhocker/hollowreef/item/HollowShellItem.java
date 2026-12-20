@@ -52,6 +52,8 @@ public class HollowShellItem extends Item {
         int x = player.getBlockX();
         int z = player.getBlockZ();
         Heightmap.Types map = inReef ? Heightmap.Types.MOTION_BLOCKING_NO_LEAVES : Heightmap.Types.OCEAN_FLOOR;
+        // Load the chunk first: an unloaded chunk reports the bottom of the world, and you'd fall into the void.
+        target.getChunk(x >> 4, z >> 4);
         int y = target.getHeight(map, x, z);
 
         player.teleportTo(target, x + 0.5, y, z + 0.5, Set.of(), player.getYRot(), player.getXRot(), true);

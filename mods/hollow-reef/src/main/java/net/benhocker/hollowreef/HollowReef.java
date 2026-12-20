@@ -149,6 +149,7 @@ public class HollowReef implements ModInitializer {
         if (overworld != null && reef != null) {
             for (ServerPlayer p : java.util.List.copyOf(reef.players())) {
                 int x = p.getBlockX(), z = p.getBlockZ();
+                overworld.getChunk(x >> 4, z >> 4);
                 int y = overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 p.teleportTo(overworld, x + 0.5, y, z + 0.5, Set.of(), p.getYRot(), p.getXRot(), true);
                 p.sendSystemMessage(Component.literal("The water lets go of you. Hollow Reef is off."));
