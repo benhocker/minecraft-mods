@@ -9,6 +9,7 @@ import net.benhocker.hollowreef.entity.ModEntities;
 import net.benhocker.hollowreef.entity.ReefFolkEntity;
 import net.benhocker.hollowreef.entity.TalkingFishEntity;
 import net.benhocker.hollowreef.item.HollowShellItem;
+import net.benhocker.hollowreef.item.ReefCompassItem;
 import net.benhocker.hollowreef.world.DinerManager;
 import net.benhocker.hollowreef.world.Story;
 import net.fabricmc.api.ModInitializer;
@@ -34,6 +35,10 @@ public class HollowReef implements ModInitializer {
     public static final String MOD_ID = "hollowreef";
 
     public static final Item HOLLOW_SHELL = item("hollow_shell", HollowShellItem::new,
+            new Item.Properties().stacksTo(1));
+
+    /** Points at the reef's landmarks so nobody has to give directions. */
+    public static final Item REEF_COMPASS = item("reef_compass", ReefCompassItem::new,
             new Item.Properties().stacksTo(1));
 
     public static final Item RAW_PATTY = item("raw_patty", Item::new, new Item.Properties());
@@ -68,7 +73,10 @@ public class HollowReef implements ModInitializer {
         FabricDefaultAttributeRegistry.register(ModEntities.TALKING_FISH, TalkingFishEntity.createFishAttributes());
         FabricDefaultAttributeRegistry.register(ModEntities.DINER_CUSTOMER, DinerCustomerEntity.createCustomerAttributes());
 
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(e -> e.accept(HOLLOW_SHELL));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(e -> {
+            e.accept(HOLLOW_SHELL);
+            e.accept(REEF_COMPASS);
+        });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(e -> e.accept(SPATULA));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(e -> {
             e.accept(RAW_PATTY);

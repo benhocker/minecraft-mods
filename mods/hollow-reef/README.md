@@ -18,6 +18,12 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   you look away, 6 damage a hit, and if you stay turned away long enough while far off it
   reappears behind you. Spawn egg in the Spawn Eggs tab.
 - **Head Cook** (boss, 300 HP): normal weapons pass straight through him.
+- **Reef Compass**: in the starter kit (and given on your first Hollow Shell trip). Its needle
+  points at a landmark: Pineapple House, The Diner, Fish Tank or Old Cave. Right-click to switch,
+  sneak + right-click for the map (every landmark with its distance and which way to turn). While
+  you hold it, the action bar says where it points, e.g. "The Diner: 42 blocks, ahead on your
+  right". Outside the reef the needle spins. Recipe: compass + kelp. The locals now say "check
+  your compass" instead of giving north/south/east/west.
 
 ## How to play
 
@@ -26,10 +32,10 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
    respawn there too.
    **A world you've already played:** nothing happens on join. Craft a Hollow Shell and use it;
    your first trip down puts you at the pineapple house (no starter kit).
-2. The diner is 30 blocks east. Chests hold cod, kelp, bread and coal. Cod + kelp makes 2 raw
+2. Follow the Reef Compass to the diner. Chests hold cod, kelp, bread and coal. Cod + kelp makes 2 raw
    patties, cook them in a smoker, then patty + bread + dried kelp makes a Reef Burger.
-3. Eat or serve 5 Reef Burgers and the Head Cook appears. A chat message points to a lantern on
-   the seabed near x=-40, z=36: the Heirloom Spatula is in a chest at the bottom of the cave,
+3. Eat or serve 5 Reef Burgers and the Head Cook appears. A chat message tells you to point the compass at
+   the Old Cave and find a lantern on the seabed (x=-40, z=36): the Heirloom Spatula is in a chest at the bottom of the cave,
    guarded by two Drifters. Only the spatula hurts him.
 
 ## Talking to locals and fish

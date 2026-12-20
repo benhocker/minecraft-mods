@@ -11,6 +11,7 @@ import net.benhocker.hollowreef.dialogue.Talker;
 import net.benhocker.hollowreef.entity.HeadCookEntity;
 import net.benhocker.hollowreef.entity.ModEntities;
 import net.benhocker.hollowreef.item.HollowShellItem;
+import net.benhocker.hollowreef.item.ReefCompassItem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -116,8 +117,10 @@ public final class Story {
         BlockPos spawn = StructureBuilder.buildAll(reef);
         player.teleportTo(reef, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), 0f, 0f, true);
         player.addTag(STARTED);
+        giveCompass(player);
         player.sendSystemMessage(Component.literal("You sink into a hollow shell of a house. The water outside is very still."));
-        player.sendSystemMessage(Component.literal("There's a diner to the east. Cook something. Someone will be hungry."));
+        player.sendSystemMessage(Component.literal("There's a diner nearby. Cook something. Someone will be hungry."));
+        player.sendSystemMessage(Component.literal("Your Reef Compass points the way: right-click it to pick a place, sneak and right-click for the map."));
         player.sendSystemMessage(Component.literal("Locals and fish will talk if you right-click them, or just type in chat while you're near."));
     }
 
@@ -138,6 +141,7 @@ public final class Story {
         give(player, new ItemStack(Items.IRON_HOE));
         give(player, new ItemStack(Items.IRON_BLOCK, 32));
         give(player, new ItemStack(Items.OAK_PLANKS, 64));
+        giveCompass(player);
 
         player.teleportTo(reef, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), 0f, 0f, true);
         player.setRespawnPosition(new ServerPlayer.RespawnConfig(
@@ -145,8 +149,14 @@ public final class Story {
         player.addTag(STARTED);
 
         player.sendSystemMessage(Component.literal("You wake in a hollow shell of a house. The water outside is very still."));
-        player.sendSystemMessage(Component.literal("There's a diner to the east. Cook something. Someone will be hungry."));
+        player.sendSystemMessage(Component.literal("There's a diner nearby. Cook something. Someone will be hungry."));
+        player.sendSystemMessage(Component.literal("Your Reef Compass points the way: right-click it to pick a place, sneak and right-click for the map."));
         player.sendSystemMessage(Component.literal("Locals and fish will talk if you right-click them, or just type in chat while you're near."));
+    }
+
+    private static void giveCompass(ServerPlayer player) {
+        if (player.getInventory().contains(stack -> stack.is(HollowReef.REEF_COMPASS))) return;
+        give(player, ReefCompassItem.pointingAt(HollowReef.REEF_COMPASS, 1));
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {
@@ -169,8 +179,7 @@ public final class Story {
         player.addTag(BOSS_SPAWNED);
 
         player.sendSystemMessage(Component.literal("Every burger you served fed it. The Head Cook wants his kitchen back."));
-        player.sendSystemMessage(Component.literal("Steel won't touch him. Search the seabed near x="
-                + StructureBuilder.CAVE_X + ", z=" + StructureBuilder.CAVE_Z
-                + " for a lone lantern. Something heirloom is buried below."));
+        player.sendSystemMessage(Component.literal("Steel won't touch him. Point your Reef Compass at the Old Cave"
+                + " and look for a lone lantern. Something heirloom is buried below."));
     }
 }

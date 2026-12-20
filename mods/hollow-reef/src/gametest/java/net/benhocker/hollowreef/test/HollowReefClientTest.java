@@ -43,11 +43,12 @@ public class HollowReefClientTest implements FabricClientGameTest {
                 ServerPlayer p = player(s);
                 return p.level().dimension().identifier() + " tags=" + p.entityTags()
                         + " ironBlocks=" + p.getInventory().countItem(Items.IRON_BLOCK)
-                        + " helmet=" + p.getItemBySlot(EquipmentSlot.HEAD).getItem();
+                        + " helmet=" + p.getItemBySlot(EquipmentSlot.HEAD).getItem()
+                        + " compass=" + p.getInventory().countItem(HollowReef.REEF_COMPASS);
             });
             log("first join: " + where);
             check(where.startsWith("hollowreef:hollow_reef") && where.contains("hollowreef_started")
-                    && where.contains("ironBlocks=32"), "first join should put you in the reef with the kit: " + where);
+                    && where.contains("ironBlocks=32") && where.contains("compass=1"), "first join should put you in the reef with the kit: " + where);
 
             server.runCommand("gamemode creative @a");
             server.runCommand("gamerule spawn_mobs false");
@@ -62,6 +63,22 @@ public class HollowReefClientTest implements FabricClientGameTest {
             });
             context.waitTicks(60);
             context.takeScreenshot("house-outside");
+
+            // The Reef Compass: starts on the diner; right-click moves it to the next landmark.
+            String compass = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                ItemStack c = net.benhocker.hollowreef.item.ReefCompassItem.pointingAt(HollowReef.REEF_COMPASS, 1);
+                p.setItemInHand(InteractionHand.MAIN_HAND, c);
+                int before = net.benhocker.hollowreef.item.ReefCompassItem.target(c);
+                HollowReef.REEF_COMPASS.use(p.level(), p, InteractionHand.MAIN_HAND);
+                int after = net.benhocker.hollowreef.item.ReefCompassItem.target(p.getMainHandItem());
+                net.benhocker.hollowreef.item.ReefCompassItem.setTarget(p.getMainHandItem(), 1);
+                return before + "->" + after;
+            });
+            log("compass: " + compass);
+            check(compass.equals("1->2"), "compass should step from the diner to the fish tank: " + compass);
+            context.waitTicks(30);
+            context.takeScreenshot("reef-compass");
 
             // The diner: customers should come in while we stand nearby.
             int floor = server.computeOnServer(s -> StructureBuilder.dinerFloorY(reef(s)));

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:compass",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "hollowreef:reef_compass",
+    "count": 1
+  }
+}
