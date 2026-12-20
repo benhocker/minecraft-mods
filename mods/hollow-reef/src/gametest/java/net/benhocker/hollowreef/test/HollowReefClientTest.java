@@ -1,0 +1,237 @@
+package net.benhocker.hollowreef.test;
+
+import java.util.List;
+
+import net.benhocker.hollowreef.HollowReef;
+import net.benhocker.hollowreef.entity.DinerCustomerEntity;
+import net.benhocker.hollowreef.entity.DrifterEntity;
+import net.benhocker.hollowreef.entity.HeadCookEntity;
+import net.benhocker.hollowreef.entity.ReefFolkEntity;
+import net.benhocker.hollowreef.entity.TalkingFishEntity;
+import net.benhocker.hollowreef.item.HollowShellItem;
+import net.benhocker.hollowreef.world.StructureBuilder;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Plays through Hollow Reef in a real client: first join, house, diner and customers, aquarium,
+ * the Head Cook and the spatula cave, then the Hollow Shell home. Screenshots go to
+ * build/run/clientGameTest/screenshots.
+ */
+public class HollowReefClientTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            TestServerContext server = world.getServer();
+            context.waitTicks(100);
+
+            String where = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                return p.level().dimension().identifier() + " tags=" + p.entityTags()
+                        + " ironBlocks=" + p.getInventory().countItem(Items.IRON_BLOCK)
+                        + " helmet=" + p.getItemBySlot(EquipmentSlot.HEAD).getItem();
+            });
+            log("first join: " + where);
+            check(where.startsWith("hollowreef:hollow_reef") && where.contains("hollowreef_started")
+                    && where.contains("ironBlocks=32"), "first join should put you in the reef with the kit: " + where);
+
+            server.runCommand("gamemode creative @a");
+            server.runCommand("gamerule spawn_mobs false");
+            context.waitTicks(40);
+            context.takeScreenshot("house-inside");
+
+            // Outside the pineapple house.
+            server.runOnServer(s -> {
+                ServerLevel reef = reef(s);
+                int y = reef.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, 0, 22);
+                player(s).teleportTo(reef, 0.5, y + 1, 22.5, java.util.Set.of(), 180f, 10f, true);
+            });
+            context.waitTicks(60);
+            context.takeScreenshot("house-outside");
+
+            // The diner: customers should come in while we stand nearby.
+            int floor = server.computeOnServer(s -> StructureBuilder.dinerFloorY(reef(s)));
+            check(floor != Integer.MIN_VALUE, "diner floor not found");
+            server.runCommand("execute in hollowreef:hollow_reef run tp @a " + (StructureBuilder.DINER_X + 8) + " " + (floor + 1)
+                    + " " + (StructureBuilder.DINER_Z + 7) + " 180 15");
+            context.waitTicks(700);
+            String diner = server.computeOnServer(s -> {
+                ServerLevel reef = reef(s);
+                AABB area = new AABB(StructureBuilder.DINER_X - 4, floor - 3, StructureBuilder.DINER_Z - 4,
+                        StructureBuilder.DINER_X + 22, floor + 8, StructureBuilder.DINER_Z + 16);
+                return "customers=" + reef.getEntitiesOfClass(DinerCustomerEntity.class, area).size()
+                        + " locals=" + reef.getEntitiesOfClass(ReefFolkEntity.class, area).size();
+            });
+            log("diner: " + diner);
+            check(!diner.startsWith("customers=0"), "no customers came to the diner: " + diner);
+            server.runCommand("execute in hollowreef:hollow_reef run tp @a " + (StructureBuilder.DINER_X + 8) + " " + (floor + 1)
+                    + " " + (StructureBuilder.DINER_Z + 3) + " 0 10");
+            context.waitTicks(20);
+            context.takeScreenshot("diner-customers");
+
+            // Serve one: hold the dish, right-click.
+            String served = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                List<DinerCustomerEntity> all = reef(s).getEntitiesOfClass(DinerCustomerEntity.class, p.getBoundingBox().inflate(30));
+                for (DinerCustomerEntity c : all) {
+                    String name = c.getCustomName() == null ? "" : c.getCustomName().getString();
+                    if (!name.startsWith("Wants:")) continue;
+                    ItemStack dish = new ItemStack(name.contains("Burger") ? HollowReef.REEF_BURGER : HollowReef.COOKED_PATTY);
+                    p.setItemInHand(InteractionHand.MAIN_HAND, dish);
+                    int before = p.getInventory().countItem(Items.EMERALD);
+                    p.interactOn(c, InteractionHand.MAIN_HAND, c.position());
+                    return name + " -> emeralds=" + (p.getInventory().countItem(Items.EMERALD) - before)
+                            + " now=" + c.getCustomName().getString();
+                }
+                return "nobody seated yet (" + all.size() + " customers)";
+            });
+            log("serve: " + served);
+            check(served.contains("emeralds=") && !served.contains("emeralds=0"), "serving should pay emeralds: " + served);
+
+            // Aquarium with three talking fish.
+            int fish = server.computeOnServer(s -> reef(s).getEntitiesOfClass(TalkingFishEntity.class,
+                    new AABB(StructureBuilder.DINER_X - 2, -64, StructureBuilder.DINER_Z + 12,
+                            StructureBuilder.DINER_X + 12, 320, StructureBuilder.DINER_Z + 24)).size());
+            log("fish in the aquarium: " + fish);
+            log("all fish: " + server.computeOnServer(s -> reef(s).getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(TalkingFishEntity.class), e -> true)
+                    .stream().map(e -> e.getName().getString() + "@" + e.blockPosition().toShortString() + (e.isAlive() ? "" : " dead")).toList()));
+            check(fish == 3, "expected 3 fish, found " + fish);
+            server.runOnServer(s -> {
+                TalkingFishEntity f = reef(s).getEntities(
+                        net.minecraft.world.level.entity.EntityTypeTest.forClass(TalkingFishEntity.class), e -> true).getFirst();
+                // Stand just south of the tank's glass, looking in.
+                player(s).teleportTo(reef(s), StructureBuilder.DINER_X + 4.5, f.getY(), StructureBuilder.DINER_Z + 24.5,
+                        java.util.Set.of(), 180f, 10f, true);
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("aquarium");
+
+            // Chat to the fish.
+            log("before chat: " + server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                return p.blockPosition().toShortString() + " talkers in reach: " + reef(s).getEntitiesOfClass(
+                        net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(8.0),
+                        e -> e instanceof net.benhocker.hollowreef.dialogue.Talker).stream().map(e -> e.getName().getString()).toList();
+            }));
+            context.runOnClient(c -> c.player.connection.sendChat("hello, where is the spatula?"));
+            context.waitTicks(20);
+            context.takeScreenshot("fish-chat");
+
+            // Five burgers wake the Head Cook.
+            server.runOnServer(s -> player(s).awardStat(Stats.ITEM_USED.get(HollowReef.REEF_BURGER), 5));
+            context.waitTicks(60);
+            String boss = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                List<HeadCookEntity> cooks = reef(s).getEntitiesOfClass(HeadCookEntity.class, p.getBoundingBox().inflate(40));
+                if (cooks.isEmpty()) return "no boss";
+                HeadCookEntity cook = cooks.getFirst();
+                cook.setNoAi(true);
+                float start = cook.getHealth();
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+                p.attack(cook);
+                float afterSword = cook.getHealth();
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HollowReef.SPATULA));
+                p.resetAttackStrengthTicker();
+                p.attack(cook);
+                float afterSpatula = cook.getHealth();
+                return "start=" + start + " sword=" + afterSword + " spatula=" + afterSpatula;
+            });
+            log("boss: " + boss);
+            check(boss.startsWith("start=300.0 sword=300.0") && !boss.endsWith("spatula=300.0"),
+                    "only the spatula should hurt the Head Cook: " + boss);
+            server.runOnServer(s -> {
+                ServerPlayer p = player(s);
+                HeadCookEntity cook = reef(s).getEntitiesOfClass(HeadCookEntity.class, p.getBoundingBox().inflate(40)).getFirst();
+                p.teleportTo(cook.getX() - 6, cook.getY() + 1, cook.getZ());
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, cook.getEyePosition());
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("head-cook");
+            server.runCommand("kill @e[type=hollowreef:head_cook]");
+
+            // Portraits in the lit diner: Head Cook, Drifter, a local.
+            int px = StructureBuilder.DINER_X + 8, pz = StructureBuilder.DINER_Z + 3;
+            server.runCommand("kill @e[type=hollowreef:diner_customer]");
+            server.runCommand("execute in hollowreef:hollow_reef run summon hollowreef:head_cook " + (px - 2) + " " + (floor + 1) + " " + pz + " {NoAI:1b,Rotation:[180f,0f]}");
+            server.runCommand("execute in hollowreef:hollow_reef run summon hollowreef:drifter " + (px + 2) + " " + (floor + 1) + " " + pz + " {NoAI:1b,Rotation:[180f,0f]}");
+            server.runCommand("execute in hollowreef:hollow_reef run tp @a " + (px + 0.5) + " " + (floor + 1.5) + " " + (pz + 5.5) + " 180 5");
+            context.waitTicks(40);
+            context.takeScreenshot("portraits");
+            server.runCommand("kill @e[type=hollowreef:head_cook]");
+            server.runCommand("kill @e[type=hollowreef:drifter,distance=..20]");
+
+            // The spatula cave: chest at the bottom, two Drifters.
+            String cave = server.computeOnServer(s -> {
+                ServerLevel reef = reef(s);
+                AABB area = new AABB(StructureBuilder.CAVE_X - 5, -64, StructureBuilder.CAVE_Z - 8,
+                        StructureBuilder.CAVE_X + 20, 320, StructureBuilder.CAVE_Z + 8);
+                List<DrifterEntity> drifters = reef.getEntitiesOfClass(DrifterEntity.class, area);
+                String chest = "no chest";
+                for (var pos : net.minecraft.core.BlockPos.betweenClosed(
+                        StructureBuilder.CAVE_X + 9, -64, StructureBuilder.CAVE_Z - 1,
+                        StructureBuilder.CAVE_X + 17, 200, StructureBuilder.CAVE_Z + 1)) {
+                    if (reef.getBlockEntity(pos) instanceof ChestBlockEntity c) {
+                        chest = "chest@" + pos.toShortString() + " holds " + c.getItem(0).getItem();
+                        if (!drifters.isEmpty()) {
+                            DrifterEntity d = drifters.getFirst();
+                            player(s).teleportTo(reef, d.getX() - 4, d.getY() + 0.5, d.getZ(), java.util.Set.of(), -90f, 10f, true);
+                        }
+                        break;
+                    }
+                }
+                return "drifters=" + drifters.size() + " " + chest;
+            });
+            log("cave: " + cave);
+            check(cave.startsWith("drifters=2") && cave.contains("heirloom_spatula"), "cave should have 2 Drifters and the spatula: " + cave);
+            context.waitTicks(20);
+            context.takeScreenshot("cave-drifters");
+
+            // The Hollow Shell takes you back up.
+            String surfaced = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(HollowReef.HOLLOW_SHELL));
+                HollowReef.HOLLOW_SHELL.use(p.level(), p, InteractionHand.MAIN_HAND);
+                return p.level().dimension().identifier().toString();
+            });
+            log("hollow shell: " + surfaced);
+            check(surfaced.equals("minecraft:overworld"), "the shell should surface you in the Overworld: " + surfaced);
+            context.waitTicks(40);
+        }
+    }
+
+    private static ServerPlayer player(MinecraftServer s) {
+        return s.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static ServerLevel reef(MinecraftServer s) {
+        return s.getLevel(HollowShellItem.REEF);
+    }
+
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new AssertionError(message);
+    }
+
+    private static void log(String line) {
+        System.out.println("[hollowreef-test] " + line);
+    }
+
+    @SuppressWarnings("unused")
+    private static boolean in(Entity e, net.minecraft.resources.ResourceKey<Level> dim) {
+        return e.level().dimension().equals(dim);
+    }
+}

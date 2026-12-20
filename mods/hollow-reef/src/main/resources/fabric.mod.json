@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "hollowreef",
+	"version": "${version}",
+	"name": "Hollow Reef",
+	"description": "A drowned, cartoon-gone-wrong dimension: a diner to run, locals and fish to talk to, and something that watches you from the dark.",
+	"authors": [
+		"Ben Hocker"
+	],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.benhocker.hollowreef.HollowReef"
+		],
+		"client": [
+			"net.benhocker.hollowreef.client.HollowReefClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

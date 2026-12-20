@@ -1,0 +1,13 @@
+{
+  "entity.hollowreef.drifter": "Drifter",
+  "entity.hollowreef.head_cook": "The Head Cook",
+  "item.hollowreef.hollow_shell": "Hollow Shell",
+  "item.hollowreef.drifter_spawn_egg": "Drifter Spawn Egg",
+  "item.hollowreef.raw_patty": "Raw Patty",
+  "item.hollowreef.cooked_patty": "Cooked Patty",
+  "item.hollowreef.reef_burger": "Reef Burger",
+  "item.hollowreef.heirloom_spatula": "Heirloom Spatula",
+  "entity.hollowreef.reef_folk": "Reef Local",
+  "entity.hollowreef.talking_fish": "Talking Fish",
+  "entity.hollowreef.diner_customer": "Diner Customer"
+}

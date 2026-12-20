@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "hollowreef-test",
+	"version": "0.0.0",
+	"name": "Hollow Reef tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["net.benhocker.hollowreef.test.HollowReefClientTest"]
+	},
+	"depends": {"hollowreef": "*"}
+}

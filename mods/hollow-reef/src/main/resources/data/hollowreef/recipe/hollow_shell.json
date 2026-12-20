@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:nautilus_shell",
+    "minecraft:ink_sac",
+    "minecraft:ink_sac"
+  ],
+  "result": {
+    "id": "hollowreef:hollow_shell",
+    "count": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hollowreef:raw_patty",
+  "result": {
+    "id": "hollowreef:cooked_patty"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:cod",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "hollowreef:raw_patty",
+    "count": 2
+  }
+}

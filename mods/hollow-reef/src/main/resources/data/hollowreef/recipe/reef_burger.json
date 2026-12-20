@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hollowreef:cooked_patty",
+    "minecraft:bread",
+    "minecraft:dried_kelp"
+  ],
+  "result": {
+    "id": "hollowreef:reef_burger",
+    "count": 1
+  }
+}
