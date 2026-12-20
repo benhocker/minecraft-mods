@@ -220,6 +220,31 @@ public class HollowReefClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             context.takeScreenshot("cave-drifters");
 
+            // Drifters are slow and stay on the seabed: one right under you can't swim up after you.
+            server.runCommand("kill @e[type=hollowreef:drifter]");
+            server.runCommand("gamemode survival @a");
+            String drifter = server.computeOnServer(s -> {
+                ServerLevel reef = reef(s);
+                int y = reef.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, 12, 40);
+                DrifterEntity d = net.benhocker.hollowreef.entity.ModEntities.DRIFTER.create(reef,
+                        net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                d.snapTo(12.5, y, 40.5, 0f, 0f);
+                reef.addFreshEntity(d);
+                player(s).teleportTo(reef, 12.5, y + 6, 40.5, java.util.Set.of(), 0f, -90f, true);
+                return y + " speed=" + d.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            });
+            context.waitTicks(160);
+            String rose = server.computeOnServer(s -> {
+                DrifterEntity d = reef(s).getEntitiesOfClass(DrifterEntity.class, player(s).getBoundingBox().inflate(20)).getFirst();
+                return "drifter y " + drifter + " -> " + String.format("%.1f", d.getY()) + " target=" + (d.getTarget() != null);
+            });
+            log(rose);
+            double startY = Double.parseDouble(drifter.split(" ")[0]);
+            double endY = Double.parseDouble(rose.split(" -> ")[1].split(" ")[0]);
+            check(drifter.contains("speed=0.2") && endY < startY + 1.5, "the Drifter should be slow and stay on the seabed: " + rose);
+            server.runCommand("kill @e[type=hollowreef:drifter]");
+            server.runCommand("gamemode creative @a");
+
             // The three map sites each hold a piece and good loot. A piece in your inventory is pasted
             // into the Spatula Map; with all three it points at the cave mouth, then at the chest once
             // you're underground.

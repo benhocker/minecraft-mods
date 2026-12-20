@@ -14,9 +14,10 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   overworld-style terrain under the sea, cave ambience. Beds don't work there.
 - **Hollow Shell**: right-click to sink into the reef, right-click again to surface (5 s cooldown).
   Shapeless recipe: nautilus shell + 2 ink sacs.
-- **Drifter**: stalks the nearest player. It freezes while you look at it and closes in fast when
-  you look away, 6 damage a hit, and if you stay turned away long enough while far off it
-  reappears behind you. Spawn egg in the Spawn Eggs tab.
+- **Drifter**: stalks the nearest player it can see within 16 blocks. It freezes while you look
+  at it, and a second and a half after you look away it shuffles toward you (slower than you
+  walk), 6 damage a hit. It stays on the seabed: it can't swim up, won't follow you onto a roof
+  or ledge, and doesn't teleport behind you. Spawn egg in the Spawn Eggs tab.
 - **Head Cook** (boss, 300 HP): normal weapons pass straight through him.
 - **Spatula Map**: a compass map, torn in three. It's in the starter kit (and given on your
   first Hollow Shell trip; craft another from compass + paper, it remembers your pieces). One
@@ -91,12 +92,13 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
 
 - `./gradlew :hollow-reef:runClientGameTest` plays through it in a real client: first join and
   kit, the Spatula Map, customers arriving and paying, the three fish, a fish answering chat, the Head
-  Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, the three map
+  Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, a Drifter staying on the seabed under you, the three map
   sites and their loot, the kit coming back repaired after a death, the map's needle, the on/off switch, and the Hollow Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.
 
 ## Tuning
 
-- Stalker: `DrifterEntity.StalkGoal` (the watch cone is the `0.75` in `isWatchedBy`).
+- Stalker: `DrifterEntity.StalkGoal` (the watch cone is the `0.6` in `isWatchedBy`, the delay
+  before it moves is `REACTION_TICKS`; speed and sight range are in `createDrifterAttributes`).
 - Drifter spawn rate: `weight` in `data/hollowreef/worldgen/biome/hollow_reef.json`.
 - Looks: the entity textures in `assets/hollowreef/textures/entity` (64x64 player-skin layout).
   The talking fish use the vanilla cod model and texture from the game.

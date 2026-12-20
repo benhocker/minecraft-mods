@@ -10,7 +10,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -19,14 +18,14 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The Drifter: an original stalker. It only closes the distance while you are not looking at it,
- * freezes when you are, and hits hard once it reaches you. If you stay turned away for a long
- * while it will slip out of sight and reappear behind you.
+ * freezes when you are, and hits hard once it reaches you. Toned down on Ben's ask: slow, short
+ * sighted, slow to react, and it stays on the seabed: it can't swim up, won't chase you up onto
+ * a roof, and no longer teleports behind you.
  */
 public class DrifterEntity extends Monster {
 
@@ -39,19 +38,24 @@ public class DrifterEntity extends Monster {
     public static AttributeSupplier.Builder createDrifterAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 40.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.34)
+                .add(Attributes.MOVEMENT_SPEED, 0.2)
                 .add(Attributes.ATTACK_DAMAGE, 6.0)
-                .add(Attributes.FOLLOW_RANGE, 48.0);
+                .add(Attributes.FOLLOW_RANGE, 16.0);
     }
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new StalkGoal(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
         this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        // Has to actually see you, and only looks around every few seconds.
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 60, true, false, null));
+    }
+
+    /** Never swims upward, so it can't rise out of the water onto roofs. It walks the seabed. */
+    @Override
+    protected void jumpInLiquid(java.util.List<net.minecraft.core.Holder<net.minecraft.world.level.material.Fluid>> fluids) {
     }
 
     @Override
@@ -66,7 +70,7 @@ public class DrifterEntity extends Monster {
                 this.getX() - player.getX(),
                 this.getEyeY() - player.getEyeY(),
                 this.getZ() - player.getZ()).normalize();
-        return look.dot(toMe) > 0.75 && player.hasLineOfSight(this);
+        return look.dot(toMe) > 0.6 && player.hasLineOfSight(this);
     }
 
     @Override
@@ -91,6 +95,7 @@ public class DrifterEntity extends Monster {
 
     /** Moves toward the target only while unobserved, attacks in melee range. */
     static class StalkGoal extends Goal {
+        static final int REACTION_TICKS = 30;
         private final DrifterEntity mob;
         private int attackCooldown;
         private int unseenTicks;
@@ -138,28 +143,22 @@ public class DrifterEntity extends Monster {
                 return;
             }
 
+            // Slow on the uptake: a second and a half after you look away before it moves.
             unseenTicks++;
-            mob.getNavigation().moveTo(target, 1.25);
+            if (unseenTicks < REACTION_TICKS) return;
+
+            // You're up on a roof or a ledge: it waits below instead of climbing after you.
+            if (target.getY() > mob.getY() + 2.0) {
+                mob.getNavigation().stop();
+                return;
+            }
+            mob.getNavigation().moveTo(target, 1.0);
 
             if (distSq <= 4.0 && attackCooldown <= 0 && mob.level() instanceof ServerLevel level) {
-                attackCooldown = 20;
+                attackCooldown = 30;
                 mob.swingForAttack(InteractionHand.MAIN_HAND);
                 mob.doHurtTarget(level, target);
             }
-
-            // Long stretch unseen and far away: relocate behind the player.
-            if (unseenTicks > 200 && distSq > 400.0 && !mob.level().isClientSide()) {
-                relocateBehind(target);
-                unseenTicks = 0;
-            }
-        }
-
-        private void relocateBehind(Player target) {
-            Vec3 behind = target.getViewVector(1.0f).multiply(-1, 0, -1).normalize().scale(14);
-            double x = target.getX() + behind.x;
-            double z = target.getZ() + behind.z;
-            double y = mob.level().getHeight(Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(x), (int) Math.floor(z));
-            mob.teleportTo(x, y, z);
         }
     }
 }
