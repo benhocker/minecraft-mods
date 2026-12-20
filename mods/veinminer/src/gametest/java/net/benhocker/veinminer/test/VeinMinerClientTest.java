@@ -33,6 +33,15 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 			server.runCommand("tp @a 1 " + (Y + 1) + " -6 0 20");
 			server.runCommand("fill -5 " + (Y - 1) + " -8 40 " + (Y - 1) + " 8 glass");
 
+			// Standing up: only the block you hit breaks, like vanilla.
+			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 iron_ore");
+			hold(server, "iron_pickaxe");
+			mine(server, new BlockPos(0, Y, 0), false);
+			context.waitTicks(20);
+			check(server, "standing: iron ore left of 3", count(server, new BlockPos(0, Y, 0), new BlockPos(2, Y, 0), Blocks.IRON_ORE), 2);
+			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 air");
+			server.runCommand("kill @e[type=item]");
+
 			// Ore vein: a 3x3x3 cube of iron ore, one deepslate iron ore touching only at a corner,
 			// and one iron ore two blocks away that must stay.
 			server.runCommand("fill 0 " + Y + " 0 2 " + (Y + 2) + " 2 iron_ore");
@@ -96,8 +105,18 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 		server.runCommand("item replace entity @a weapon.mainhand with " + item);
 	}
 
+	/** Breaks a block while crouching, which is what turns vein mining on. */
 	private static void mine(TestServerContext server, BlockPos pos) {
-		server.runOnServer(s -> player(s).gameMode.destroyBlock(pos));
+		mine(server, pos, true);
+	}
+
+	private static void mine(TestServerContext server, BlockPos pos, boolean crouching) {
+		server.runOnServer(s -> {
+			ServerPlayer player = player(s);
+			player.setShiftKeyDown(crouching);
+			player.gameMode.destroyBlock(pos);
+			player.setShiftKeyDown(false);
+		});
 	}
 
 	private static ServerPlayer player(MinecraftServer s) {

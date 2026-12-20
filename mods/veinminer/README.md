@@ -1,10 +1,11 @@
 # Vein Miner
 
-Break one ore or log and every connected block of the same kind breaks too, a few per tick.
+Crouch and break one ore or log, and every connected block of the same kind breaks too, a few per tick.
 
 ![Cutting a tree](docs/screenshots/tree-falling.png)
 
-- **Always on.** No key or sneaking needed.
+- **Only while crouching.** Hold sneak (Shift) while you break the block. Standing up, blocks
+  break one at a time like normal.
 - **Ores and logs.** Any block in the `c:ores` tag (all vanilla ores, ancient debris, and modded
   ores that use the tag) and any log or stem in `minecraft:logs`. Iron ore and deepslate iron ore
   count as the same resource. Blocks that touch only at an edge or corner count as connected.

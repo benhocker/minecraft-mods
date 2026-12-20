@@ -39,7 +39,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Break an ore or a log with the right tool and every connected block of the same kind
+ * Crouch and break an ore or a log with the right tool, and every connected block of the same kind
  * (corners count) breaks too, a few per tick. Trees also lose their connected leaves.
  * All drops land where the first block was. Each extra ore or log costs one point of tool
  * durability; the chain stops before the tool would break. No extra hunger.
@@ -107,7 +107,8 @@ public class VeinMiner implements ModInitializer {
 		if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
 			return;
 		}
-		if (!VeinSwitch.enabled() || JOBS.containsKey(player.getUUID())) {
+		// Only while crouching (holding sneak). Standing up, blocks break one at a time like vanilla.
+		if (!VeinSwitch.enabled() || !player.isShiftKeyDown() || JOBS.containsKey(player.getUUID())) {
 			return;
 		}
 		Predicate<BlockState> sameKind = sameKind(state);
