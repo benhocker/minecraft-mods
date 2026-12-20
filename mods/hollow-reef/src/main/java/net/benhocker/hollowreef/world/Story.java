@@ -1,6 +1,7 @@
 package net.benhocker.hollowreef.world;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import net.benhocker.hollowreef.entity.HeadCookEntity;
 import net.benhocker.hollowreef.entity.ModEntities;
 import net.benhocker.hollowreef.item.HollowShellItem;
 import net.benhocker.hollowreef.HollowSwitch;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -34,6 +37,8 @@ import net.minecraft.world.level.storage.LevelData;
 /** First-join setup and the "serve enough burgers and the Head Cook shows up" trigger. */
 public final class Story {
     private static final String STARTED = "hollowreef_started";
+    /** Got the starter kit (a new world that began in the reef), so they get it back after dying. */
+    private static final String KIT = "hollowreef_kit";
     private static final String BOSS_SPAWNED = "hollowreef_boss";
     public static final String WON = "hollowreef_won";
     private static final int BURGERS_TO_TRIGGER = 5;
@@ -69,6 +74,10 @@ public final class Story {
             Talker talker = (Talker) nearest;
             level.getServer().execute(() -> sender.sendSystemMessage(Dialogue.format(talker.persona(),
                     Dialogue.reply(talker.persona(), sender, text, talker.talkRandom()))));
+        });
+
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            if (!alive) afterDeath(newPlayer);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -132,16 +141,8 @@ public final class Story {
 
         BlockPos spawn = StructureBuilder.buildAll(reef);
 
-        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        give(player, new ItemStack(Items.IRON_PICKAXE));
-        give(player, new ItemStack(Items.IRON_AXE));
-        give(player, new ItemStack(Items.IRON_SHOVEL));
-        give(player, new ItemStack(Items.IRON_BLOCK, 32));
-        give(player, new ItemStack(Items.GOLDEN_CARROT, 64));
-        give(player, new ItemStack(Items.OAK_PLANKS, 64));
+        giveKit(player);
+        player.addTag(KIT);
         giveMap(player);
 
         player.teleportTo(reef, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), 0f, 0f, true);
@@ -153,6 +154,62 @@ public final class Story {
         player.sendSystemMessage(Component.literal("There's a diner nearby. Cook something. Someone will be hungry."));
         player.sendSystemMessage(Component.literal("Your Spatula Map is torn in three. Its needle points at the nearest missing piece; right-click it to see which you have."));
         player.sendSystemMessage(Component.literal("Locals and fish will talk if you right-click them, or just type in chat while you're near."));
+    }
+
+    /** The armor slots of the starter kit, and the rest of it. */
+    private static final Object[][] KIT_ARMOR = {
+            {EquipmentSlot.HEAD, Items.IRON_HELMET}, {EquipmentSlot.CHEST, Items.IRON_CHESTPLATE},
+            {EquipmentSlot.LEGS, Items.IRON_LEGGINGS}, {EquipmentSlot.FEET, Items.IRON_BOOTS}};
+
+    private static List<ItemStack> kitItems() {
+        return List.of(
+                new ItemStack(Items.IRON_PICKAXE),
+                new ItemStack(Items.IRON_AXE),
+                new ItemStack(Items.IRON_SHOVEL),
+                new ItemStack(Items.IRON_BLOCK, 32),
+                new ItemStack(Items.GOLDEN_CARROT, 64),
+                new ItemStack(Items.OAK_PLANKS, 64));
+    }
+
+    /**
+     * Gives whatever part of the starter kit the player is missing: armor goes on if the slot is
+     * empty, and every other item is topped up to its kit amount. Plus the Spatula Map.
+     */
+    private static void giveKit(ServerPlayer player) {
+        for (Object[] a : KIT_ARMOR) {
+            EquipmentSlot slot = (EquipmentSlot) a[0];
+            Item item = (Item) a[1];
+            if (player.getItemBySlot(slot).isEmpty()) player.setItemSlot(slot, new ItemStack(item));
+            else if (!player.getItemBySlot(slot).is(item) && player.getInventory().countItem(item) == 0) give(player, new ItemStack(item));
+        }
+        for (ItemStack stack : kitItems()) {
+            int missing = stack.getCount() - player.getInventory().countItem(stack.getItem());
+            if (missing > 0) give(player, stack.copyWithCount(missing));
+        }
+        giveMap(player);
+    }
+
+    /**
+     * After a death: everything the player still has (with keepInventory) is fully repaired, and
+     * the starter kit comes back, fresh. Shell visitors, who never got the kit, get the map back.
+     */
+    private static void afterDeath(ServerPlayer player) {
+        if (!HollowSwitch.enabled() || !started(player)) return;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.isDamaged()) stack.setDamageValue(0);
+        }
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.isDamaged()) stack.setDamageValue(0);
+        }
+        if (player.entityTags().contains(KIT)) {
+            giveKit(player);
+            player.sendSystemMessage(Component.literal("You wake with your kit again, everything good as new.")
+                    .withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        } else {
+            giveMap(player);
+        }
     }
 
     private static void giveMap(ServerPlayer player) {

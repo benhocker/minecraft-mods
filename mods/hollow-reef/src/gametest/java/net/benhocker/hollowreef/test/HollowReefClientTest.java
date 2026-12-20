@@ -304,6 +304,43 @@ public class HollowReefClientTest implements FabricClientGameTest {
             server.runCommand("execute in hollowreef:hollow_reef run tp @a 0 100 30");
             context.waitTicks(20);
 
+            // Dying gives the starter kit back, everything at full durability, and keeps the map pieces.
+            server.runCommand("gamemode survival @a");
+            server.runCommand("gamerule keep_inventory true");
+            server.runOnServer(s -> {
+                ServerPlayer p = player(s);
+                p.getInventory().clearContent();
+                ItemStack worn = new ItemStack(Items.IRON_HELMET);
+                worn.setDamageValue(100);
+                p.setItemSlot(EquipmentSlot.HEAD, worn);
+                ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+                pick.setDamageValue(900);
+                p.getInventory().add(pick);
+            });
+            server.runCommand("kill @a");
+            context.waitTicks(20);
+            context.runOnClient(c -> c.player.respawn());
+            context.waitTicks(40);
+            String respawn = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                ItemStack pick = ItemStack.EMPTY;
+                for (int k = 0; k < p.getInventory().getContainerSize(); k++) {
+                    if (p.getInventory().getItem(k).is(Items.DIAMOND_PICKAXE)) pick = p.getInventory().getItem(k);
+                }
+                return "helmetDamage=" + p.getItemBySlot(EquipmentSlot.HEAD).getDamageValue()
+                        + " pickDamage=" + pick.getDamageValue()
+                        + " chest=" + p.getItemBySlot(EquipmentSlot.CHEST).getItem()
+                        + " carrots=" + p.getInventory().countItem(Items.GOLDEN_CARROT)
+                        + " ironBlocks=" + p.getInventory().countItem(Items.IRON_BLOCK)
+                        + " map=" + p.getInventory().countItem(HollowReef.SPATULA_MAP)
+                        + " pieces=" + SpatulaMapItem.pieces(p);
+            });
+            log("after death: " + respawn);
+            check(respawn.equals("helmetDamage=0 pickDamage=0 chest=minecraft:iron_chestplate carrots=64 ironBlocks=32 map=1 pieces=3"),
+                    "dying should give the kit back, repaired: " + respawn);
+            server.runCommand("gamerule keep_inventory false");
+            server.runCommand("gamemode creative @a");
+
             // The Hollow Shell takes you back up.
             String surfaced = server.computeOnServer(s -> {
                 ServerPlayer p = player(s);

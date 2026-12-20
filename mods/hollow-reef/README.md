@@ -32,6 +32,11 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   turn; right-click lists which pieces you've found. Outside the reef the needle spins.
   It replaces the old Reef Compass. Reefs made before this update get the three places built the
   next time you're in the reef.
+- **Dying**: when you respawn, the starter kit comes back (armor goes on, tools, iron blocks,
+  planks and golden carrots are topped up to their kit amounts, plus the Spatula Map), and
+  everything you still have (with keepInventory) is repaired to full durability. The map pieces
+  you've found are kept. Only for players who started with the kit; Hollow Shell visitors get the
+  map back. Off when the mod is switched off.
 - **On/off switch**: "Hollow Reef: On/Off" button in the pause menu (single-player), or
   `/hollowreef enable|disable|status`. Off sends anyone in the reef up to the Overworld, the
   Hollow Shell stops working and new worlds don't start in the reef. The reef is kept for when
@@ -87,7 +92,7 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
 - `./gradlew :hollow-reef:runClientGameTest` plays through it in a real client: first join and
   kit, the Spatula Map, customers arriving and paying, the three fish, a fish answering chat, the Head
   Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, the three map
-  sites and their loot, the map's needle, the on/off switch, and the Hollow Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.
+  sites and their loot, the kit coming back repaired after a death, the map's needle, the on/off switch, and the Hollow Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.
 
 ## Tuning
 
