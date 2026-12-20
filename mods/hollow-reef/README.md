@@ -19,11 +19,22 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   reappears behind you. Spawn egg in the Spawn Eggs tab.
 - **Head Cook** (boss, 300 HP): normal weapons pass straight through him.
 - **Reef Compass**: in the starter kit (and given on your first Hollow Shell trip). Its needle
-  points at a landmark: Pineapple House, The Diner, Fish Tank or Old Cave. Right-click to switch,
+  points at a landmark: Pineapple House, The Diner, Fish Tank, Sunken Ship, Coral Ruins or
+  Broken Lighthouse. Right-click to switch,
   sneak + right-click for the map (every landmark with its distance and which way to turn). While
   you hold it, the action bar says where it points, e.g. "The Diner: 42 blocks, ahead on your
   right". Outside the reef the needle spins. Recipe: compass + kelp. The locals now say "check
   your compass" instead of giving north/south/east/west.
+
+- **Spatula Map**: the map to the Heirloom Spatula was torn in three. One **Spatula Map Piece**
+  is in a chest at each of three new places: the **Sunken Ship** (a wrecked hull, chest in the
+  hold, swim in through the hole in the side), the **Coral Ruins** (a ring of prismarine pillars,
+  chest on the altar) and the **Broken Lighthouse** (climb the ladder inside, chest at the top).
+  All three are on the Reef Compass. Carry all three and they join into the Spatula Map, a
+  compass map: on the seabed its needle points at the cave entrance (a lantern on a cobblestone
+  cairn), and once you're down the hole it points at the chest. While you hold it the action bar
+  reads out the distance and which way to turn. Reefs made before this update get the three
+  places built the next time you're in the reef.
 
 ## How to play
 
@@ -34,9 +45,10 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
    your first trip down puts you at the pineapple house (no starter kit).
 2. Follow the Reef Compass to the diner. Chests hold cod, kelp, bread and coal. Cod + kelp makes 2 raw
    patties, cook them in a smoker, then patty + bread + dried kelp makes a Reef Burger.
-3. Eat or serve 5 Reef Burgers and the Head Cook appears. A chat message tells you to point the compass at
-   the Old Cave and find a lantern on the seabed (x=-40, z=36): the Heirloom Spatula is in a chest at the bottom of the cave,
-   guarded by two Drifters. Only the spatula hurts him.
+3. Eat or serve 5 Reef Burgers and the Head Cook appears. Only the Heirloom Spatula hurts him.
+   Use the Reef Compass to visit the Sunken Ship, Coral Ruins and Broken Lighthouse, take the map
+   piece from each, and follow the Spatula Map to the cave: the spatula is in a chest at the
+   bottom, guarded by two Drifters. (You can collect the pieces before the boss shows up too.)
 
 ## Talking to locals and fish
 
@@ -73,8 +85,8 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
 
 - `./gradlew :hollow-reef:runClientGameTest` plays through it in a real client: first join and
   kit, the house, customers arriving and paying, the three fish, a fish answering chat, the Head
-  Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, and the Hollow
-  Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.
+  Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, the three map
+  pieces joining into the Spatula Map and its needle, and the Hollow Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.
 
 ## Tuning
 

@@ -10,5 +10,9 @@
   "entity.hollowreef.reef_folk": "Reef Local",
   "entity.hollowreef.talking_fish": "Talking Fish",
   "entity.hollowreef.diner_customer": "Diner Customer",
-  "item.hollowreef.reef_compass": "Reef Compass"
+  "item.hollowreef.reef_compass": "Reef Compass",
+  "item.hollowreef.spatula_map_piece_1": "Spatula Map Piece (1 of 3)",
+  "item.hollowreef.spatula_map_piece_2": "Spatula Map Piece (2 of 3)",
+  "item.hollowreef.spatula_map_piece_3": "Spatula Map Piece (3 of 3)",
+  "item.hollowreef.spatula_map": "Spatula Map"
 }

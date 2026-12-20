@@ -29,6 +29,17 @@ public final class StructureBuilder {
     public static final int DINER_Z = -6;
     public static final int CAVE_X = -40;
     public static final int CAVE_Z = 36;
+    /** The spatula's chest sits in the chamber at the bottom of the cave, this far east of the entrance. */
+    public static final int SPATULA_X = CAVE_X + 13;
+    public static final int SPATULA_Z = CAVE_Z;
+
+    // The three places holding a piece of the spatula map.
+    public static final int SHIP_X = -52;
+    public static final int SHIP_Z = -30;
+    public static final int RUINS_X = 62;
+    public static final int RUINS_Z = 42;
+    public static final int LIGHTHOUSE_X = 8;
+    public static final int LIGHTHOUSE_Z = -64;
 
     private static final int FLAGS = Block.UPDATE_CLIENTS;
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
@@ -47,7 +58,21 @@ public final class StructureBuilder {
             spawnFolk(w, 2, CAVE_X - 2.5, surface(w, CAVE_X - 3, CAVE_Z + 3) + 1, CAVE_Z + 3.5);
             w.setBlock(marker, Blocks.REINFORCED_DEEPSLATE.defaultBlockState(), FLAGS);
         }
+        buildMapSites(w);
         return new BlockPos(0, findHouseFloor(w) + 1, 0);
+    }
+
+    /**
+     * Builds the shipwreck, the coral ruins and the lighthouse once, each with a piece of the
+     * spatula map. Has its own marker so reefs built before the map existed get them too.
+     */
+    public static void buildMapSites(ServerLevel w) {
+        BlockPos marker = new BlockPos(0, -58, 1);
+        if (w.getBlockState(marker).is(Blocks.REINFORCED_DEEPSLATE)) return;
+        buildShipwreck(w, SHIP_X, SHIP_Z, surface(w, SHIP_X, SHIP_Z));
+        buildRuins(w, RUINS_X, RUINS_Z, surface(w, RUINS_X, RUINS_Z));
+        buildLighthouse(w, LIGHTHOUSE_X, LIGHTHOUSE_Z, surface(w, LIGHTHOUSE_X, LIGHTHOUSE_Z));
+        w.setBlock(marker, Blocks.REINFORCED_DEEPSLATE.defaultBlockState(), FLAGS);
     }
 
     /** Y of the diner's checkered floor, or Integer.MIN_VALUE if it hasn't been built. */
@@ -292,16 +317,17 @@ public final class StructureBuilder {
     // ----------------------------------------------------------------- cave
 
     private static void buildCave(ServerLevel w, int cx, int cz, int base) {
-        // Entrance marker: a lone sea lantern on a cobblestone cairn.
-        set(w, cx, base + 1, cz, Blocks.COBBLESTONE.defaultBlockState());
-        set(w, cx, base + 2, cz, Blocks.SEA_LANTERN.defaultBlockState());
-
         // Diagonal tunnel heading +x and down.
         for (int i = 0; i <= 12; i++) {
             for (int dz = -1; dz <= 1; dz++) {
                 for (int dy = -1; dy <= 2; dy++) set(w, cx + i, base - i + dy, cz + dz, AIR);
             }
         }
+
+        // Entrance marker: a lone sea lantern on a cobblestone cairn, just west of the tunnel
+        // mouth (the tunnel used to carve it away).
+        set(w, cx - 2, base + 1, cz, Blocks.COBBLESTONE.defaultBlockState());
+        set(w, cx - 2, base + 2, cz, Blocks.SEA_LANTERN.defaultBlockState());
 
         // Round chamber at the end.
         int rx = cx + 13, ry = base - 12, rz = cz;
@@ -326,5 +352,121 @@ public final class StructureBuilder {
             d.setPersistenceRequired();
             w.addFreshEntity(d);
         }
+    }
+
+    // ------------------------------------------------------------ map sites
+
+    private static void mapChest(ServerLevel w, BlockPos p, Direction facing, ItemStack... stacks) {
+        w.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing), FLAGS);
+        fillChest(w, p, stacks);
+    }
+
+    /** A dark oak hull lying on the seabed, tilted mast, the chest in the hold. Map piece 1. */
+    private static void buildShipwreck(ServerLevel w, int cx, int cz, int base) {
+        BlockState hull = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState rail = Blocks.DARK_OAK_FENCE.defaultBlockState();
+        BlockState mast = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+        // Hull along x: 13 long, 5 wide at the middle, narrowing to a point at the bow (+x).
+        for (int dx = -6; dx <= 6; dx++) {
+            int half = dx >= 4 ? 6 - dx : 2;
+            for (int dz = -half; dz <= half; dz++) {
+                boolean side = Math.abs(dz) == half || dx == -6;
+                set(w, cx + dx, base + 1, cz + dz, hull);
+                for (int dy = 2; dy <= 3; dy++) {
+                    // A broken gap in the port side so you can swim in.
+                    boolean hole = dz == -half && (dx == -1 || dx == 0);
+                    set(w, cx + dx, base + dy, cz + dz, side && !hole ? hull : AIR);
+                }
+                if (side && Math.floorMod(dx, 2) == 0) set(w, cx + dx, base + 4, cz + dz, rail);
+            }
+        }
+        // Half a deck at the stern.
+        for (int dx = -5; dx <= -3; dx++) {
+            for (int dz = -1; dz <= 1; dz++) set(w, cx + dx, base + 4, cz + dz, Blocks.DARK_OAK_SLAB.defaultBlockState());
+        }
+        // Snapped mast leaning toward the bow.
+        for (int i = 0; i < 7; i++) set(w, cx + 1 + i / 2, base + 2 + i, cz, mast);
+        set(w, cx + 4, base + 9, cz + 1, Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState());
+        set(w, cx + 4, base + 8, cz + 1, Blocks.WOOL.pick(DyeColor.WHITE).defaultBlockState());
+        set(w, cx - 4, base + 2, cz + 1, Blocks.SEA_LANTERN.defaultBlockState());
+        set(w, cx + 2, base + 2, cz + 1, Blocks.BARREL.defaultBlockState());
+        mapChest(w, new BlockPos(cx - 2, base + 2, cz + 1), Direction.NORTH,
+                new ItemStack(HollowReef.MAP_PIECES[0]),
+                new ItemStack(Items.GOLD_NUGGET, 7),
+                new ItemStack(Items.COD, 4));
+    }
+
+    /** A ring of broken prismarine pillars around a coral bed, chest on an altar. Map piece 2. */
+    private static void buildRuins(ServerLevel w, int cx, int cz, int base) {
+        BlockState floor = Blocks.PRISMARINE_BRICKS.defaultBlockState();
+        BlockState pillar = Blocks.PRISMARINE.defaultBlockState();
+        BlockState top = Blocks.DARK_PRISMARINE.defaultBlockState();
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                int r2 = dx * dx + dz * dz;
+                if (r2 <= 36) set(w, cx + dx, base, cz + dz, floor);
+                if (r2 <= 36) for (int dy = 1; dy <= 6; dy++) set(w, cx + dx, base + dy, cz + dz, AIR);
+            }
+        }
+        // Eight pillars of different heights, some fallen short.
+        int[] heights = {5, 2, 4, 6, 3, 5, 1, 4};
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            int px = cx + (int) Math.round(Math.cos(a) * 5), pz = cz + (int) Math.round(Math.sin(a) * 5);
+            for (int dy = 1; dy <= heights[i]; dy++) set(w, px, base + dy, pz, pillar);
+            if (heights[i] >= 4) set(w, px, base + heights[i] + 1, pz, top);
+        }
+        // Coral garden.
+        BlockState[] coral = {Blocks.BRAIN_CORAL_BLOCK.defaultBlockState(), Blocks.TUBE_CORAL_BLOCK.defaultBlockState(),
+                Blocks.FIRE_CORAL_BLOCK.defaultBlockState(), Blocks.HORN_CORAL_BLOCK.defaultBlockState()};
+        int[][] spots = {{-3, 1}, {2, -3}, {3, 2}, {-2, -2}, {0, 3}, {-3, -1}};
+        for (int i = 0; i < spots.length; i++) set(w, cx + spots[i][0], base + 1, cz + spots[i][1], coral[i % 4]);
+        // Altar.
+        set(w, cx, base + 1, cz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        set(w, cx + 1, base + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
+        set(w, cx - 1, base + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
+        mapChest(w, new BlockPos(cx, base + 2, cz), Direction.SOUTH,
+                new ItemStack(HollowReef.MAP_PIECES[1]),
+                new ItemStack(Items.PRISMARINE_SHARD, 5),
+                new ItemStack(Items.EMERALD, 2));
+    }
+
+    /** A drowned lighthouse with its top broken off; the chest is at the top. Map piece 3. */
+    private static void buildLighthouse(ServerLevel w, int cx, int cz, int base) {
+        BlockState white = Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState();
+        BlockState red = Blocks.CONCRETE.pick(DyeColor.RED).defaultBlockState();
+        BlockState stone = Blocks.STONE_BRICKS.defaultBlockState();
+        final int H = 18;
+        for (int dy = 0; dy <= H; dy++) {
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    int r2 = dx * dx + dz * dz;
+                    if (r2 > 10) continue;
+                    BlockState s;
+                    if (dy == 0 || dy == H) s = stone;
+                    else if (r2 >= 7) {
+                        // The broken top: the wall is missing on one side.
+                        if (dy > H - 4 && dx > 0) s = AIR;
+                        else s = (dy / 3) % 2 == 0 ? white : red;
+                    } else s = AIR;
+                    set(w, cx + dx, base + dy, cz + dz, s);
+                }
+            }
+        }
+        // Doorway on the south side, and a ladder up the north wall.
+        set(w, cx, base + 1, cz + 3, AIR);
+        set(w, cx, base + 2, cz + 3, AIR);
+        BlockState ladder = Blocks.LADDER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LadderBlock.FACING, Direction.SOUTH);
+        for (int dy = 1; dy < H; dy++) set(w, cx, base + dy, cz - 2, ladder);
+        set(w, cx, base + H, cz - 2, AIR);
+        // The lamp room: a dead lantern and the chest.
+        set(w, cx + 1, base + H + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
+        set(w, cx - 1, base + H + 1, cz + 1, Blocks.COBBLESTONE_WALL.defaultBlockState());
+        set(w, cx - 1, base + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
+        mapChest(w, new BlockPos(cx - 1, base + H + 1, cz - 1), Direction.EAST,
+                new ItemStack(HollowReef.MAP_PIECES[2]),
+                new ItemStack(Items.GLOWSTONE_DUST, 8),
+                new ItemStack(Items.BREAD, 4));
     }
 }

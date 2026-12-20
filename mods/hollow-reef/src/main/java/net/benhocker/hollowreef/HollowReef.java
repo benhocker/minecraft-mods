@@ -9,7 +9,9 @@ import net.benhocker.hollowreef.entity.ModEntities;
 import net.benhocker.hollowreef.entity.ReefFolkEntity;
 import net.benhocker.hollowreef.entity.TalkingFishEntity;
 import net.benhocker.hollowreef.item.HollowShellItem;
+import net.benhocker.hollowreef.item.MapPieceItem;
 import net.benhocker.hollowreef.item.ReefCompassItem;
+import net.benhocker.hollowreef.item.SpatulaMapItem;
 import net.benhocker.hollowreef.world.DinerManager;
 import net.benhocker.hollowreef.world.Story;
 import net.fabricmc.api.ModInitializer;
@@ -53,6 +55,17 @@ public class HollowReef implements ModInitializer {
     public static final Item SPATULA = item("heirloom_spatula", Item::new, new Item.Properties()
             .sword(ToolMaterial.DIAMOND, 3, -2.2f).stacksTo(1).rarity(Rarity.EPIC));
 
+    /** Three torn pieces, one at each map site. Carry all three and they join into the Spatula Map. */
+    public static final Item[] MAP_PIECES = {
+            item("spatula_map_piece_1", p -> new MapPieceItem(p, 0), new Item.Properties().stacksTo(1)),
+            item("spatula_map_piece_2", p -> new MapPieceItem(p, 1), new Item.Properties().stacksTo(1)),
+            item("spatula_map_piece_3", p -> new MapPieceItem(p, 2), new Item.Properties().stacksTo(1)),
+    };
+
+    /** A compass map whose needle points at the Heirloom Spatula. */
+    public static final Item SPATULA_MAP = item("spatula_map", SpatulaMapItem::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
     public static final Item DRIFTER_SPAWN_EGG = item("drifter_spawn_egg", SpawnEggItem::new,
             new Item.Properties().spawns(ModEntities.DRIFTER));
 
@@ -76,6 +89,8 @@ public class HollowReef implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(e -> {
             e.accept(HOLLOW_SHELL);
             e.accept(REEF_COMPASS);
+            for (Item piece : MAP_PIECES) e.accept(piece);
+            e.accept(SPATULA_MAP);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(e -> e.accept(SPATULA));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(e -> {

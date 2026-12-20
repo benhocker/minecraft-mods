@@ -94,6 +94,8 @@ public final class Story {
             if (server.getTickCount() % 40 != 0) return;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!player.entityTags().contains(STARTED)) continue;
+                // Reefs built before the map pieces existed get the three map sites now.
+                if (player.level().dimension().equals(HollowShellItem.REEF)) StructureBuilder.buildMapSites(player.level());
                 if (player.entityTags().contains(BOSS_SPAWNED)) continue;
                 int eaten = player.getStats().getValue(Stats.ITEM_USED, HollowReef.REEF_BURGER);
                 if (eaten >= BURGERS_TO_TRIGGER) summonBoss(player);
@@ -179,7 +181,9 @@ public final class Story {
         player.addTag(BOSS_SPAWNED);
 
         player.sendSystemMessage(Component.literal("Every burger you served fed it. The Head Cook wants his kitchen back."));
-        player.sendSystemMessage(Component.literal("Steel won't touch him. Point your Reef Compass at the Old Cave"
-                + " and look for a lone lantern. Something heirloom is buried below."));
+        player.sendSystemMessage(Component.literal("Steel won't touch him. Only the Heirloom Spatula can, and nobody"
+                + " remembers where it's buried."));
+        player.sendSystemMessage(Component.literal("An old map of the way was torn in three: one piece each at the Sunken Ship,"
+                + " the Coral Ruins and the Broken Lighthouse. They're on your Reef Compass. Find all three."));
     }
 }

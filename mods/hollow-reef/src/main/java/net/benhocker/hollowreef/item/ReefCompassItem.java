@@ -39,7 +39,11 @@ public class ReefCompassItem extends Item {
             new Landmark("Pineapple House", 0, 0),
             new Landmark("The Diner", StructureBuilder.DINER_X + 8, StructureBuilder.DINER_Z + 5),
             new Landmark("Fish Tank", StructureBuilder.DINER_X + 4, StructureBuilder.DINER_Z + 17),
-            new Landmark("Old Cave", StructureBuilder.CAVE_X, StructureBuilder.CAVE_Z),
+            // Each holds a piece of the Spatula Map. (The Old Cave used to be here: now the map
+            // is what leads you to it.)
+            new Landmark("Sunken Ship", StructureBuilder.SHIP_X, StructureBuilder.SHIP_Z),
+            new Landmark("Coral Ruins", StructureBuilder.RUINS_X, StructureBuilder.RUINS_Z),
+            new Landmark("Broken Lighthouse", StructureBuilder.LIGHTHOUSE_X, StructureBuilder.LIGHTHOUSE_Z),
     };
 
     public ReefCompassItem(Properties properties) {
@@ -122,11 +126,15 @@ public class ReefCompassItem extends Item {
     /** "The Diner: 42 blocks, to your right". */
     private static MutableComponent describe(Player player, int landmark) {
         Landmark l = LANDMARKS[Math.floorMod(landmark, LANDMARKS.length)];
-        double dx = l.x() + 0.5 - player.getX();
-        double dz = l.z() + 0.5 - player.getZ();
+        return describe(player, l.name(), l.x(), l.z());
+    }
+
+    public static MutableComponent describe(Player player, String name, int x, int z) {
+        double dx = x + 0.5 - player.getX();
+        double dz = z + 0.5 - player.getZ();
         int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        if (dist < 6) return Component.literal(l.name() + ": you're here");
-        return Component.literal(l.name() + ": " + dist + " blocks, " + way(player, dx, dz));
+        if (dist < 6) return Component.literal(name + ": you're here");
+        return Component.literal(name + ": " + dist + " blocks, " + way(player, dx, dz));
     }
 
     private static String way(Player player, double dx, double dz) {

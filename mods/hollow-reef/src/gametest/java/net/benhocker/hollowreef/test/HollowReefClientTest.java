@@ -218,6 +218,66 @@ public class HollowReefClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             context.takeScreenshot("cave-drifters");
 
+            // The three map sites each hold a piece; carrying all three joins them into the Spatula Map,
+            // whose needle points at the cave mouth on the seabed and at the chest once underground.
+            int[][] sites = {
+                    {StructureBuilder.SHIP_X, StructureBuilder.SHIP_Z},
+                    {StructureBuilder.RUINS_X, StructureBuilder.RUINS_Z},
+                    {StructureBuilder.LIGHTHOUSE_X, StructureBuilder.LIGHTHOUSE_Z}};
+            String[] shots = {"map-site-shipwreck", "map-site-ruins", "map-site-lighthouse"};
+            server.runCommand("clear @a");
+            for (int i = 0; i < 3; i++) {
+                final int site = i;
+                String found = server.computeOnServer(s -> {
+                    ServerLevel reef = reef(s);
+                    int sx = sites[site][0], sz = sites[site][1];
+                    for (var pos : net.minecraft.core.BlockPos.betweenClosed(sx - 4, -64, sz - 4, sx + 4, 320, sz + 4)) {
+                        if (reef.getBlockEntity(pos) instanceof ChestBlockEntity c && c.getItem(0).is(HollowReef.MAP_PIECES[site])) {
+                            ServerPlayer p = player(s);
+                            p.getInventory().add(c.removeItem(0, 1));
+                            int floorY = reef.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, sx, sz + 14);
+                            p.teleportTo(reef, sx + 0.5, Math.max(floorY + 2, pos.getY() - 6), sz + 14.5, java.util.Set.of(), 180f, 15f, true);
+                            return "piece " + (site + 1) + " at " + pos.toShortString();
+                        }
+                    }
+                    return "no piece at site " + (site + 1);
+                });
+                log("map site: " + found);
+                check(found.startsWith("piece"), found);
+                context.waitTicks(40);
+                context.takeScreenshot(shots[i]);
+            }
+            String map = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                int pieces = 0;
+                for (var piece : HollowReef.MAP_PIECES) pieces += p.getInventory().countItem(piece);
+                return "pieces=" + pieces + " maps=" + p.getInventory().countItem(HollowReef.SPATULA_MAP);
+            });
+            log("joined: " + map);
+            check(map.equals("pieces=0 maps=1"), "three pieces should join into one Spatula Map: " + map);
+            String needle = server.computeOnServer(s -> {
+                ServerPlayer p = player(s);
+                ServerLevel reef = reef(s);
+                ItemStack m = new ItemStack(HollowReef.SPATULA_MAP);
+                p.getInventory().clearContent();
+                p.setItemInHand(InteractionHand.MAIN_HAND, m);
+                int y = reef.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, 0, 30);
+                p.teleportTo(reef, 0.5, y + 1, 30.5, java.util.Set.of(), 90f, 10f, true);
+                m.inventoryTick(reef, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                var surface = m.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos();
+                p.teleportTo(reef, StructureBuilder.SPATULA_X + 0.5, p.getY() - 60, StructureBuilder.SPATULA_Z + 0.5,
+                        java.util.Set.of(), 0f, 0f, true);
+                var below = net.benhocker.hollowreef.item.SpatulaMapItem.target(p);
+                p.teleportTo(reef, 0.5, y + 1, 30.5, java.util.Set.of(), 120f, 10f, true);
+                return "seabed=" + surface.getX() + "," + surface.getZ() + " underground=" + below.getX() + "," + below.getZ();
+            });
+            log("spatula map needle: " + needle);
+            check(needle.equals("seabed=" + StructureBuilder.CAVE_X + "," + StructureBuilder.CAVE_Z
+                    + " underground=" + StructureBuilder.SPATULA_X + "," + StructureBuilder.SPATULA_Z),
+                    "the Spatula Map should point at the cave mouth, then the chest: " + needle);
+            context.waitTicks(30);
+            context.takeScreenshot("spatula-map");
+
             // The Hollow Shell takes you back up.
             String surfaced = server.computeOnServer(s -> {
                 ServerPlayer p = player(s);
