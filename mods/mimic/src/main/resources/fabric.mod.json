@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "mimic",
+	"version": "${version}",
+	"name": "The Mimic",
+	"description": "Something is copying you: your footsteps, your doors, your voice in chat. Then your face.",
+	"authors": [
+		"Ben Hocker"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/mimic/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"net.benhocker.mimic.Mimic"
+		],
+		"client": [
+			"net.benhocker.mimic.client.MimicClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"tallman": "*"
+	},
+	"mixins": [
+		"mimic.mixins.json"
+	]
+}

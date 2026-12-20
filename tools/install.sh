@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build every mod in mods/ (Tallman, Vein Miner), add the third-party mods in
+# Build every mod in mods/ (Tallman, Vein Miner, The Mimic), add the third-party mods in
 # tools/modrinth-mods.txt (LambDynamicLights), and install them into the Minecraft launcher
 # on this computer (macOS or Linux).
 # First run also installs Fabric Loader (adds a "fabric-loader-<version>" launcher profile)

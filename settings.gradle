@@ -12,6 +12,7 @@ pluginManagement {
 rootProject.name = "minecraft-mods"
 
 // One folder per mod under mods/, each builds its own jar.
-include "tallman", "veinminer"
+include "tallman", "veinminer", "mimic"
 project(":tallman").projectDir = file("mods/tallman")
 project(":veinminer").projectDir = file("mods/veinminer")
+project(":mimic").projectDir = file("mods/mimic")

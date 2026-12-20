@@ -6,6 +6,7 @@ Fabric mods for Minecraft Java 26.4.1, one folder per mod under `mods/`. Each bu
 |---|---|
 | [Tallman](mods/tallman/README.md) | Horror: a six-block-tall gentleman stalks you, hides as animals, and haunts a mansion. |
 | [Vein Miner](mods/veinminer/README.md) | Break one ore or log and the connected ones of the same kind come with it. |
+| [The Mimic](mods/mimic/README.md) | Horror: something fakes your footsteps, doors and chat, then comes out wearing your face. |
 
 `tools/install.sh` also installs these third-party mods from [Modrinth](https://modrinth.com), listed in
 `tools/modrinth-mods.txt`:

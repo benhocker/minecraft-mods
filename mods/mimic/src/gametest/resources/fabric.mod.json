@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "mimic-test",
+	"version": "0.0.0",
+	"name": "The Mimic tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["net.benhocker.mimic.test.MimicClientTest"]
+	},
+	"depends": {"mimic": "*"}
+}
