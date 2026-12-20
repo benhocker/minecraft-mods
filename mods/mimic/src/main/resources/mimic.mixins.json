@@ -3,6 +3,7 @@
 	"package": "net.benhocker.mimic.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"SignBlockEntityMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

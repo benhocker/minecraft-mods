@@ -14,7 +14,7 @@ public final class MimicName {
 		"sor", "bal", "keth", "zar", "grim", "vor", "hask", "ul", "eph", "orr", "skae", "wyr",
 	};
 	private static final String[] MIDDLE = {
-		"a", "e", "i", "o", "u", "ae", "y", "ou", "ia", "ei",
+		"ae", "ou", "ia", "ei", "yr", "il", "au", "eo", "ua", "yth",
 	};
 	private static final String[] LATER = {
 		"mor", "rak", "ith", "ul", "esh", "oth", "ix", "an", "eth", "um", "ka", "lis",
@@ -24,7 +24,7 @@ public final class MimicName {
 	private MimicName() {
 	}
 
-	/** Four parts, e.g. [vel, a, ith, mor]: "Velaithmor". No part repeats. */
+	/** Four parts, e.g. [vel, ae, ith, mor]: "Velaeithmor". No part repeats. */
 	public static List<String> generate(Random random) {
 		List<String> parts = new ArrayList<>();
 		parts.add(FIRST[random.nextInt(FIRST.length)]);

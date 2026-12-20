@@ -8,6 +8,7 @@ import net.benhocker.mimic.entity.DoubleEntity;
 import net.benhocker.mimic.entity.DoubleSpawner;
 import net.benhocker.mimic.haunt.Fakes;
 import net.benhocker.mimic.haunt.Haunt;
+import net.benhocker.mimic.item.NamePageItem;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -15,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * {@code /mimic enable|disable|status} work without cheats in your own world. The rest are
@@ -26,6 +29,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li>{@code /mimic double [watch|sabotage|hunt]} - bring the double now</li>
  *   <li>{@code /mimic stage auto|watch|sabotage|hunt} - fix what the double does on every visit</li>
  *   <li>{@code /mimic name} - say the world's mimic name</li>
+ *   <li>{@code /mimic pages} - the four name pages</li>
  *   <li>{@code /mimic reset} - a brand-new mimic with a new name, back to phase 1</li>
  * </ul>
  */
@@ -61,6 +65,7 @@ public final class MimicCommand {
 				.then(stage)
 				.then(cheat("clear").executes(MimicCommand::clear))
 				.then(cheat("name").executes(MimicCommand::name))
+				.then(cheat("pages").executes(MimicCommand::pages))
 				.then(cheat("reset").executes(MimicCommand::reset))
 		);
 	}
@@ -185,6 +190,16 @@ public final class MimicCommand {
 		MimicState s = MimicWorld.get(c.getSource().getServer());
 		c.getSource().sendSuccess(() -> Component.literal("This world's mimic is called " + s.fullName()
 			+ " (" + String.join(" + ", s.name) + "). Write it on a sign near the double."), false);
+		return 1;
+	}
+
+	private static int pages(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		for (int page = 1; page <= MimicName.PARTS; page++) {
+			ItemStack stack = NamePageItem.page(page);
+			player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+		}
+		c.getSource().sendSuccess(() -> Component.literal("Four name pages. Right-click each to read it."), false);
 		return 1;
 	}
 

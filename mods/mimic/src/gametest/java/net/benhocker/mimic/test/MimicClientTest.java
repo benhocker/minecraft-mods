@@ -25,6 +25,7 @@ public class MimicClientTest implements FabricClientGameTest {
 			theDouble(context, server, uuid);
 			fakes(context, server);
 			phases(context, server);
+			banishing(context, server, uuid);
 		}
 	}
 
@@ -99,6 +100,55 @@ public class MimicClientTest implements FabricClientGameTest {
 		int builds = server.computeOnServer(s -> MimicWorld.get(s).fakeBuilds.size());
 		Mimic.LOGGER.info("[test] fake builds recorded: {}", builds);
 		context.takeScreenshot("after-fakes");
+	}
+
+	/** Writes a sign as the player would, on the server. */
+	private static void write(TestServerContext server, net.minecraft.core.BlockPos pos, String... lines) {
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			var sign = (net.minecraft.world.level.block.entity.SignBlockEntity) s.overworld().getBlockEntity(pos);
+			java.util.List<net.minecraft.server.network.FilteredText> text = new java.util.ArrayList<>();
+			for (int i = 0; i < 4; i++) {
+				text.add(net.minecraft.server.network.FilteredText.passThrough(i < lines.length ? lines[i] : ""));
+			}
+			sign.setAllowedPlayerEditor(player.getUUID());
+			sign.updateSignText(player, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, text);
+		});
+	}
+
+	/** A wrong name makes the double attack and the sign say your name; the right one banishes it. */
+	private static void banishing(ClientGameTestContext context, TestServerContext server, String uuid) {
+		server.runCommand("mimic clear");
+		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 10");
+		server.runCommand("execute as @a at @s rotated 0 0 run summon mimic:double ^ ^ ^10 {NoAI:1b,Mode:1,Rotation:[180f,0f],Copies:\"" + uuid + "\"}");
+		net.minecraft.core.BlockPos signPos = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition().south(2));
+		server.runCommand("setblock " + signPos.getX() + " " + signPos.getY() + " " + signPos.getZ() + " minecraft:oak_sign[rotation=8]");
+		context.waitTicks(5);
+		write(server, signPos, "Bob");
+		context.waitTicks(5);
+		int mode = server.computeOnServer(s -> s.overworld().getEntities(Mimic.DOUBLE, e -> e.isAlive()).getFirst().getMode());
+		String line = server.computeOnServer(s -> ((net.minecraft.world.level.block.entity.SignBlockEntity) s.overworld().getBlockEntity(signPos))
+			.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).getMessages(false).get(1).getString());
+		String name = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getName().getString());
+		Mimic.LOGGER.info("[test] after a wrong name: mode {}, sign line '{}'", mode, line);
+		if (mode != net.benhocker.mimic.entity.DoubleEntity.MODE_HUNT || !line.equals(name)) {
+			throw new AssertionError("A wrong name should make it hunt and the sign say " + name);
+		}
+		context.takeScreenshot("wrong-name-sign");
+
+		java.util.List<String> parts = server.computeOnServer(s -> MimicWorld.get(s).name);
+		write(server, signPos, parts.get(0).toUpperCase() + parts.get(1), parts.get(2), parts.get(3), "");
+		context.waitTicks(10);
+		boolean banished = server.computeOnServer(s -> MimicWorld.get(s).banished);
+		int left = doubles(server).getAsInt();
+		boolean trophy = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory()
+			.contains(new net.minecraft.world.item.ItemStack(net.benhocker.mimic.ModContent.CRACKED_MIRROR)));
+		Mimic.LOGGER.info("[test] after the right name: banished {}, doubles {}, trophy {}", banished, left, trophy);
+		if (!banished || left != 0 || !trophy) {
+			throw new AssertionError("The right name should banish the double and give the cracked mirror");
+		}
+		context.takeScreenshot("banished");
+		server.runCommand("mimic reset");
 	}
 
 	/** /mimic phase 2 starts the double's phase; falling for a lure pulls phase 2 closer. */

@@ -1,0 +1,15 @@
+{
+  "itemGroup.mimic": "The Mimic",
+  "entity.mimic.double": "Your Double",
+  "item.mimic.name_page": "Torn Name Page",
+  "item.mimic.cracked_mirror": "Cracked Mirror",
+  "item.mimic.map_piece_nw": "Shrine Map Piece (top left)",
+  "item.mimic.map_piece_ne": "Shrine Map Piece (top right)",
+  "item.mimic.map_piece_sw": "Shrine Map Piece (bottom left)",
+  "item.mimic.map_piece_se": "Shrine Map Piece (bottom right)",
+  "item.mimic.shrine_map": "Mirror Shrine Map",
+  "item.mimic.mimic_helmet": "Mimic Helmet",
+  "item.mimic.mimic_chestplate": "Mimic Chestplate",
+  "item.mimic.mimic_leggings": "Mimic Leggings",
+  "item.mimic.mimic_boots": "Mimic Boots"
+}

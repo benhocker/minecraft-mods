@@ -43,6 +43,24 @@ Weapons only drive it off: hurt it badly and it vanishes, dropping what it was c
 stays away a bit longer. It always comes back. What it carried off when it left on its own is
 kept until it's banished.
 
+## Its name, and banishing it
+
+Every world's mimic has its own name, four creepy syllables long (like *Shailsilmor*). Each part
+is on a **torn name page** left by one of its earlier victims. Right-click a page to read it: a
+note from the victim and, underlined twice, which part of the name it holds ("the second part of
+its name is IL"). After reading, the part also shows on the page's tooltip.
+
+To banish it, put up a sign near the double (within 16 blocks) and write the whole name on it,
+parts in order. Case, spaces and line breaks don't matter, so "SHAIL / sil / mor" works.
+
+- **Right name:** the double cracks like a mirror and is gone from the world for good. No more
+  fakes, no more visits. You get the **Cracked Mirror** trophy, and everything it stole comes back
+  to you.
+- **Wrong name:** it attacks you at once (alone or not), the sign's text turns into your own name,
+  and "you" say *that's not my name*.
+
+![Banished](docs/screenshots/banished.png)
+
 ## Turning it on and off
 
 Press Esc: the top-left of the pause menu has a **Mimic: On/Off** button (below Tallman's and
@@ -60,6 +78,7 @@ own world. Off, the double leaves at once and nothing is faked. Saved in `config
 | `/mimic stage auto\|watch\|sabotage\|hunt` | Make every visit behave one way, or back to auto |
 | `/mimic clear` | Send the double away |
 | `/mimic name` | Say this world's mimic name |
+| `/mimic pages` | Get all four name pages |
 | `/mimic reset` | A brand-new mimic with a new name, back to phase 1 |
 
 ## Develop

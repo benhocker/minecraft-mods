@@ -73,7 +73,7 @@ public final class MimicState {
 		return new MimicState(name, PHASE_UNSEEN, false, now + clock, now + 2400, 0L, 0, 0, STAGE_AUTO, List.of(), List.of());
 	}
 
-	/** The name as it is written: "Velkamorith". */
+	/** The name as it is written: "Velaeithmor". */
 	public String fullName() {
 		return MimicName.join(this.name);
 	}
