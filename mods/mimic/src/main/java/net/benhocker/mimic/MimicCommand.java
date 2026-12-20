@@ -9,6 +9,13 @@ import net.benhocker.mimic.entity.DoubleSpawner;
 import net.benhocker.mimic.haunt.Fakes;
 import net.benhocker.mimic.haunt.Haunt;
 import net.benhocker.mimic.item.NamePageItem;
+import net.benhocker.mimic.item.ShrineMapItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -30,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
  *   <li>{@code /mimic stage auto|watch|sabotage|hunt} - fix what the double does on every visit</li>
  *   <li>{@code /mimic name} - say the world's mimic name</li>
  *   <li>{@code /mimic pages} - the four name pages</li>
+ *   <li>{@code /mimic shrine [tp]} - where the nearest mirror shrine is; tp takes you to its porch</li>
  *   <li>{@code /mimic reset} - a brand-new mimic with a new name, back to phase 1</li>
  * </ul>
  */
@@ -66,6 +74,9 @@ public final class MimicCommand {
 				.then(cheat("clear").executes(MimicCommand::clear))
 				.then(cheat("name").executes(MimicCommand::name))
 				.then(cheat("pages").executes(MimicCommand::pages))
+				.then(cheat("shrine")
+					.executes(c -> shrine(c, false))
+					.then(Commands.literal("tp").executes(c -> shrine(c, true))))
 				.then(cheat("reset").executes(MimicCommand::reset))
 		);
 	}
@@ -201,6 +212,43 @@ public final class MimicCommand {
 		}
 		c.getSource().sendSuccess(() -> Component.literal("Four name pages. Right-click each to read it."), false);
 		return 1;
+	}
+
+	/** The nearest mirror shrine: its porch on the surface, worked out from the structure's bounding box. */
+	private static int shrine(CommandContext<CommandSourceStack> c, boolean tp) throws CommandSyntaxException {
+		ServerPlayer player = c.getSource().getPlayerOrException();
+		ServerLevel overworld = c.getSource().getServer().overworld();
+		BlockPos from = player.level() == overworld ? player.blockPosition() : BlockPos.ZERO;
+		BlockPos found = overworld.findNearestMapStructure(ShrineMapItem.SHRINES, from, 100, false);
+		if (found == null) {
+			c.getSource().sendFailure(Component.literal("No mirror shrine within 1600 blocks."));
+			return 0;
+		}
+		BlockPos porch = found;
+		BoundingBox box = shrineBox(overworld, found);
+		if (box != null) {
+			// stand above the shrine's centre; the porch is a few steps away
+			porch = new BlockPos((box.minX() + box.maxX()) / 2, box.minY() + 16, (box.minZ() + box.maxZ()) / 2);
+		}
+		BlockPos at = porch;
+		if (tp) {
+			overworld.getChunk(at.getX() >> 4, at.getZ() >> 4); // load it fully, or the heightmap is empty
+			player.teleportTo(overworld, at.getX() + 0.5, overworld.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), at.getZ() + 0.5, java.util.Set.of(), player.getYRot(), 0.0F, true);
+		}
+		int dist = (int) Math.sqrt(from.distSqr(new BlockPos(at.getX(), from.getY(), at.getZ())));
+		c.getSource().sendSuccess(() -> Component.literal("Nearest mirror shrine: x " + at.getX() + ", z " + at.getZ()
+			+ " (" + dist + " blocks)." + (tp ? "" : " /mimic shrine tp takes you there.")), false);
+		return 1;
+	}
+
+	/** The bounding box of the mirror shrine that findNearestMapStructure reported at {@code found}, or null. */
+	public static BoundingBox shrineBox(ServerLevel overworld, BlockPos found) {
+		Structure structure = overworld.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Mimic.id("mirror_shrine"));
+		if (structure == null) {
+			return null;
+		}
+		StructureStart start = overworld.getChunk(found.getX() >> 4, found.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
+		return start == null || start.getPieces().isEmpty() ? null : start.getBoundingBox();
 	}
 
 	private static int reset(CommandContext<CommandSourceStack> c) {

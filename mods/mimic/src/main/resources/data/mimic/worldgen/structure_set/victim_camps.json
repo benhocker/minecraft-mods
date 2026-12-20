@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 517305713,
+    "spacing": 16,
+    "separation": 6,
+    "exclusion_zone": {
+      "chunk_count": 4,
+      "other_set": "minecraft:villages"
+    }
+  },
+  "structures": [
+    {
+      "structure": "mimic:victim_camp",
+      "weight": 3
+    },
+    {
+      "structure": "mimic:victim_lean_to",
+      "weight": 3
+    },
+    {
+      "structure": "mimic:victim_mirror_camp",
+      "weight": 2
+    }
+  ]
+}

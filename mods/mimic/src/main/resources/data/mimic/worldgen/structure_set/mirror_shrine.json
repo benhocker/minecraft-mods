@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 191370431,
+    "spacing": 64,
+    "separation": 24,
+    "exclusion_zone": {
+      "chunk_count": 6,
+      "other_set": "minecraft:villages"
+    }
+  },
+  "structures": [
+    {
+      "structure": "mimic:mirror_shrine",
+      "weight": 1
+    }
+  ]
+}

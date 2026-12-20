@@ -3,6 +3,8 @@
 	"package": "net.benhocker.mimic.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"EntityStepSoundMixin",
+		"PlayerStepSoundMixin",
 		"SignBlockEntityMixin"
 	],
 	"injectors": {

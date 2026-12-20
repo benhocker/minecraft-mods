@@ -60,6 +60,9 @@ public final class Haunt {
 		if (now % 10 == 0) {
 			checkLures(server, state, now);
 		}
+		if (now % 20 == 0) {
+			Marks.tick(server, state);
+		}
 		if (state.phase == MimicState.PHASE_UNSEEN && now >= state.phaseAt) {
 			comeOut(server, state, now);
 		}

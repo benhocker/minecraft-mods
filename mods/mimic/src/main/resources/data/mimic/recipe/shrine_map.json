@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "mimic:map_piece_nw",
+    "B": "mimic:map_piece_ne",
+    "C": "mimic:map_piece_sw",
+    "D": "mimic:map_piece_se"
+  },
+  "pattern": [
+    "AB",
+    "CD"
+  ],
+  "result": {
+    "id": "mimic:shrine_map"
+  }
+}
