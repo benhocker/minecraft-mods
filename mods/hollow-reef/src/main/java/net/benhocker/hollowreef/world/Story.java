@@ -11,7 +11,7 @@ import net.benhocker.hollowreef.dialogue.Talker;
 import net.benhocker.hollowreef.entity.HeadCookEntity;
 import net.benhocker.hollowreef.entity.ModEntities;
 import net.benhocker.hollowreef.item.HollowShellItem;
-import net.benhocker.hollowreef.item.ReefCompassItem;
+import net.benhocker.hollowreef.HollowSwitch;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -75,7 +75,7 @@ public final class Story {
             ServerPlayer player = handler.getPlayer();
             // Only a brand-new player (a fresh world) is pulled into the reef on join. In a world
             // you've already played, the Hollow Shell takes you there instead (see visit()).
-            if (!player.entityTags().contains(STARTED) && isNewPlayer(player)) {
+            if (HollowSwitch.enabled() && !player.entityTags().contains(STARTED) && isNewPlayer(player)) {
                 // A few ticks later: moving a player to another dimension while they're still
                 // joining leaves the chunk tracker out of step.
                 PENDING.put(player.getUUID(), server.getTickCount() + 5);
@@ -91,7 +91,7 @@ public final class Story {
                     return true;
                 });
             }
-            if (server.getTickCount() % 40 != 0) return;
+            if (server.getTickCount() % 40 != 0 || !HollowSwitch.enabled()) return;
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!player.entityTags().contains(STARTED)) continue;
                 // Reefs built before the map pieces existed get the three map sites now.
@@ -119,10 +119,10 @@ public final class Story {
         BlockPos spawn = StructureBuilder.buildAll(reef);
         player.teleportTo(reef, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), 0f, 0f, true);
         player.addTag(STARTED);
-        giveCompass(player);
+        giveMap(player);
         player.sendSystemMessage(Component.literal("You sink into a hollow shell of a house. The water outside is very still."));
         player.sendSystemMessage(Component.literal("There's a diner nearby. Cook something. Someone will be hungry."));
-        player.sendSystemMessage(Component.literal("Your Reef Compass points the way: right-click it to pick a place, sneak and right-click for the map."));
+        player.sendSystemMessage(Component.literal("Your Spatula Map is torn in three. Its needle points at the nearest missing piece; right-click it to see which you have."));
         player.sendSystemMessage(Component.literal("Locals and fish will talk if you right-click them, or just type in chat while you're near."));
     }
 
@@ -136,14 +136,13 @@ public final class Story {
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        give(player, new ItemStack(Items.IRON_SWORD));
         give(player, new ItemStack(Items.IRON_PICKAXE));
         give(player, new ItemStack(Items.IRON_AXE));
         give(player, new ItemStack(Items.IRON_SHOVEL));
-        give(player, new ItemStack(Items.IRON_HOE));
         give(player, new ItemStack(Items.IRON_BLOCK, 32));
+        give(player, new ItemStack(Items.GOLDEN_CARROT, 64));
         give(player, new ItemStack(Items.OAK_PLANKS, 64));
-        giveCompass(player);
+        giveMap(player);
 
         player.teleportTo(reef, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, Set.of(), 0f, 0f, true);
         player.setRespawnPosition(new ServerPlayer.RespawnConfig(
@@ -152,13 +151,13 @@ public final class Story {
 
         player.sendSystemMessage(Component.literal("You wake in a hollow shell of a house. The water outside is very still."));
         player.sendSystemMessage(Component.literal("There's a diner nearby. Cook something. Someone will be hungry."));
-        player.sendSystemMessage(Component.literal("Your Reef Compass points the way: right-click it to pick a place, sneak and right-click for the map."));
+        player.sendSystemMessage(Component.literal("Your Spatula Map is torn in three. Its needle points at the nearest missing piece; right-click it to see which you have."));
         player.sendSystemMessage(Component.literal("Locals and fish will talk if you right-click them, or just type in chat while you're near."));
     }
 
-    private static void giveCompass(ServerPlayer player) {
-        if (player.getInventory().contains(stack -> stack.is(HollowReef.REEF_COMPASS))) return;
-        give(player, ReefCompassItem.pointingAt(HollowReef.REEF_COMPASS, 1));
+    private static void giveMap(ServerPlayer player) {
+        if (player.getInventory().contains(stack -> stack.is(HollowReef.SPATULA_MAP))) return;
+        give(player, new ItemStack(HollowReef.SPATULA_MAP));
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {
@@ -184,6 +183,6 @@ public final class Story {
         player.sendSystemMessage(Component.literal("Steel won't touch him. Only the Heirloom Spatula can, and nobody"
                 + " remembers where it's buried."));
         player.sendSystemMessage(Component.literal("An old map of the way was torn in three: one piece each at the Sunken Ship,"
-                + " the Coral Ruins and the Broken Lighthouse. They're on your Reef Compass. Find all three."));
+                + " the Coral Ruins and the Broken Lighthouse. Your Spatula Map's needle points at the next one."));
     }
 }

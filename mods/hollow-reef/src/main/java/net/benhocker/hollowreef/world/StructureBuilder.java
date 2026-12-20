@@ -392,8 +392,15 @@ public final class StructureBuilder {
         set(w, cx + 2, base + 2, cz + 1, Blocks.BARREL.defaultBlockState());
         mapChest(w, new BlockPos(cx - 2, base + 2, cz + 1), Direction.NORTH,
                 new ItemStack(HollowReef.MAP_PIECES[0]),
-                new ItemStack(Items.GOLD_NUGGET, 7),
-                new ItemStack(Items.COD, 4));
+                new ItemStack(Items.DIAMOND, 3),
+                new ItemStack(Items.GOLD_INGOT, 8),
+                new ItemStack(Items.IRON_INGOT, 12),
+                new ItemStack(Items.EMERALD, 6),
+                new ItemStack(Items.GOLDEN_APPLE, 2),
+                new ItemStack(Items.COOKED_SALMON, 12),
+                new ItemStack(Items.COOKED_COD, 12),
+                new ItemStack(HollowReef.REEF_BURGER, 4),
+                new ItemStack(Items.TURTLE_HELMET));
     }
 
     /** A ring of broken prismarine pillars around a coral bed, chest on an altar. Map piece 2. */
@@ -427,8 +434,14 @@ public final class StructureBuilder {
         set(w, cx - 1, base + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
         mapChest(w, new BlockPos(cx, base + 2, cz), Direction.SOUTH,
                 new ItemStack(HollowReef.MAP_PIECES[1]),
-                new ItemStack(Items.PRISMARINE_SHARD, 5),
-                new ItemStack(Items.EMERALD, 2));
+                new ItemStack(Items.DIAMOND, 4),
+                new ItemStack(Items.EMERALD, 8),
+                new ItemStack(Items.TRIDENT),
+                new ItemStack(Items.HEART_OF_THE_SEA),
+                new ItemStack(Items.GOLDEN_APPLE, 3),
+                new ItemStack(Items.GOLDEN_CARROT, 16),
+                new ItemStack(Items.COOKED_BEEF, 12),
+                new ItemStack(Items.PUMPKIN_PIE, 8));
     }
 
     /** A drowned lighthouse with its top broken off; the chest is at the top. Map piece 3. */
@@ -466,7 +479,13 @@ public final class StructureBuilder {
         set(w, cx - 1, base + 1, cz, Blocks.SEA_LANTERN.defaultBlockState());
         mapChest(w, new BlockPos(cx - 1, base + H + 1, cz - 1), Direction.EAST,
                 new ItemStack(HollowReef.MAP_PIECES[2]),
-                new ItemStack(Items.GLOWSTONE_DUST, 8),
-                new ItemStack(Items.BREAD, 4));
+                new ItemStack(Items.DIAMOND, 5),
+                new ItemStack(Items.ENCHANTED_GOLDEN_APPLE),
+                new ItemStack(Items.DIAMOND_CHESTPLATE),
+                new ItemStack(Items.EXPERIENCE_BOTTLE, 16),
+                new ItemStack(Items.COOKED_PORKCHOP, 12),
+                new ItemStack(Items.BREAD, 16),
+                new ItemStack(HollowReef.REEF_BURGER, 6),
+                new ItemStack(Items.CAKE));
     }
 }

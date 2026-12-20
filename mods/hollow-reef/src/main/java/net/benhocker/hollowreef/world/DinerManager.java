@@ -26,7 +26,7 @@ public final class DinerManager {
     public static void register() {
         ServerTickEvents.END_LEVEL_TICK.register(world -> {
             if (!world.dimension().equals(HollowShellItem.REEF)) return;
-            if (world.getGameTime() % 300 != 0) return;
+            if (world.getGameTime() % 300 != 0 || !net.benhocker.hollowreef.HollowSwitch.enabled()) return;
             trySpawn(world);
         });
     }

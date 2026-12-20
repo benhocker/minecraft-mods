@@ -31,6 +31,11 @@ public class HollowShellItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
+        if (!net.benhocker.hollowreef.HollowSwitch.enabled()) {
+            player.sendOverlayMessage(Component.literal("The shell is silent. (Hollow Reef is off: /hollowreef enable)"));
+            return InteractionResult.FAIL;
+        }
+
         boolean inReef = level.dimension().equals(REEF);
         ServerLevel target = player.level().getServer().getLevel(inReef ? Level.OVERWORLD : REEF);
         if (target == null) {

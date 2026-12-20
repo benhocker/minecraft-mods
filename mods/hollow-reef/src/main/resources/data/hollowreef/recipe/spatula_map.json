@@ -2,10 +2,10 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     "minecraft:compass",
-    "minecraft:kelp"
+    "minecraft:paper"
   ],
   "result": {
-    "id": "hollowreef:reef_compass",
+    "id": "hollowreef:spatula_map",
     "count": 1
   }
 }
