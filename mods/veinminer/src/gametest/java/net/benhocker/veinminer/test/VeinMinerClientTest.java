@@ -5,7 +5,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -41,6 +47,9 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 			check(server, "standing: iron ore left of 3", count(server, new BlockPos(0, Y, 0), new BlockPos(2, Y, 0), Blocks.IRON_ORE), 2);
 			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 air");
 			server.runCommand("kill @e[type=item]");
+
+			everyOreAndLog(context, server);
+			context.waitTicks(60);   // let the chunks back at the start load again
 
 			// Ore vein: a 3x3x3 cube of iron ore, one deepslate iron ore touching only at a corner,
 			// and one iron ore two blocks away that must stay.
@@ -98,6 +107,54 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 			if (leavesLeft > leaves / 4) {
 				throw new AssertionError("tree: expected most leaves gone, " + leavesLeft + " of " + leaves + " left");
 			}
+		}
+	}
+
+	/**
+	 * Every block in c:ores and minecraft:logs: a row of 3, broken from one end with the right
+	 * netherite tool. Standing up must leave 2; crouching must leave none.
+	 */
+	private static void everyOreAndLog(ClientGameTestContext context, TestServerContext server) {
+		List<Block> blocks = server.computeOnServer(s -> BuiltInRegistries.BLOCK.stream()
+			.filter(b -> b.defaultBlockState().is(ConventionalBlockTags.ORES) || b.defaultBlockState().is(BlockTags.LOGS))
+			.toList());
+		List<String> wrong = new ArrayList<>();
+		int z = -40;
+		for (boolean crouching : new boolean[] {false, true}) {
+			for (Block block : blocks) {
+				BlockPos first = new BlockPos(0, Y, z);
+				int rowZ = z;
+				server.runOnServer(s -> {
+					var level = s.overworld();
+					for (int x = 0; x < 3; x++) {
+						level.setBlockAndUpdate(first.offset(x, -1, 0), Blocks.GLASS.defaultBlockState());
+						level.setBlockAndUpdate(first.offset(x, 0, 0), block.defaultBlockState());
+					}
+					ServerPlayer player = player(s);
+					player.teleportTo(1.5, Y + 1, rowZ - 2.5);
+					boolean log = block.defaultBlockState().is(BlockTags.LOGS);
+					player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(log ? Items.NETHERITE_AXE : Items.NETHERITE_PICKAXE));
+				});
+				mine(server, first, crouching);
+				context.waitTicks(3);
+				int left = server.computeOnServer(s -> (int) BlockPos.betweenClosedStream(first, first.offset(2, 0, 0))
+					.filter(p -> s.overworld().getBlockState(p).is(block)).count());
+				int expected = crouching ? 0 : 2;
+				if (left != expected) {
+					wrong.add(BuiltInRegistries.BLOCK.getKey(block) + (crouching ? " crouching" : " standing") + ": " + left + " left");
+				}
+				server.runCommand("fill 0 " + Y + " " + z + " 2 " + Y + " " + z + " air");
+				z -= 3;
+			}
+		}
+		server.runCommand("kill @e[type=item]");
+		server.runCommand("kill @e[type=experience_orb]");
+		server.runCommand("tp @a 1 " + (Y + 1) + " -6 0 20");
+		VeinMiner.LOGGER.info("[test] every ore and log ({} blocks) checked crouching and standing: {}", blocks.size(),
+			wrong.isEmpty() ? "all fine" : wrong);
+		VeinMiner.LOGGER.info("[test] blocks: {}", blocks.stream().map(b -> BuiltInRegistries.BLOCK.getKey(b).getPath()).toList());
+		if (!wrong.isEmpty()) {
+			throw new AssertionError("Vein mining wrong for: " + wrong);
 		}
 	}
 
