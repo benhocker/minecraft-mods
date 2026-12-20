@@ -26,7 +26,141 @@ public class MimicClientTest implements FabricClientGameTest {
 			fakes(context, server);
 			phases(context, server);
 			banishing(context, server, uuid);
+			loot(context, server);
+			armor(context, server);
+			camps(context, server);
 		}
+		try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
+				.adjustSettings(s -> s.setSeed("20261219")).create()) {
+			shrine(context, world.getServer());
+		}
+	}
+
+	/** Rolls each loot table many times and checks the mod's items come out, name pages with their part number. */
+	private static void loot(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode spectator @a");
+		for (String table : new String[] {"victim_camp", "mirror_shrine", "mirror_shrine_armor"}) {
+			server.runCommand("kill @e[type=item]");
+			for (int i = 0; i < 40; i++) {
+				server.runCommand("execute as @a at @s run loot spawn ~ ~ ~ loot mimic:chests/" + table);
+			}
+			context.waitTicks(2);
+			String summary = server.computeOnServer(s -> {
+				java.util.Map<String, Integer> seen = new java.util.TreeMap<>();
+				var player = s.getPlayerList().getPlayers().getFirst();
+				for (var item : s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(8))) {
+					var stack = item.getItem();
+					String key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+					if (stack.is(net.benhocker.mimic.ModContent.NAME_PAGE)) {
+						key += "#" + net.benhocker.mimic.item.NamePageItem.pageOf(stack);
+					}
+					if (stack.isEnchanted()) {
+						key += "*";
+					}
+					seen.merge(key, stack.getCount(), Integer::sum);
+				}
+				return seen.toString();
+			});
+			Mimic.LOGGER.info("[test] 40 rolls of {}: {}", table, summary);
+			if (table.equals("victim_camp") && (!summary.contains("mimic:name_page#") || summary.contains("name_page#0") || !summary.contains("mimic:map_piece"))) {
+				throw new AssertionError("Camp loot should have numbered name pages and map pieces: " + summary);
+			}
+			if (table.equals("mirror_shrine_armor") && !summary.contains("mimic:mimic_boots")) {
+				throw new AssertionError("The shrine's armor chest should hold mimic armor: " + summary);
+			}
+		}
+		server.runCommand("kill @e[type=item]");
+	}
+
+	/** Each piece of mimic armor marks one kind of fake. */
+	private static void armor(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode survival @a");
+		server.runCommand("item replace entity @a armor.head with mimic:mimic_helmet");
+		server.runCommand("item replace entity @a armor.chest with mimic:mimic_chestplate");
+		server.runCommand("item replace entity @a armor.legs with mimic:mimic_leggings");
+		server.runCommand("item replace entity @a armor.feet with mimic:mimic_boots");
+		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 180 20");
+		for (int i = 0; i < 3; i++) {
+			server.runCommand("execute as @a at @s rotated 0 0 run mimic fake build");
+		}
+		server.runCommand("execute as @a at @s rotated 0 0 run mimic fake chat");
+		server.runCommand("execute as @a at @s rotated 0 0 run mimic fake mining");
+		context.waitTicks(50);
+		context.takeScreenshot("mimic-armor-marks");
+		server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 20");
+		context.waitTicks(30);
+		context.takeScreenshot("mimic-armor-builds-sparkle");
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(10);
+		context.takeScreenshot("mimic-armor-worn");
+		context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		server.runCommand("clear @a");
+	}
+
+	/** The three victim camps, placed side by side. */
+	private static void camps(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode spectator @a");
+		String[][] camps = {{"victim_camp", "5", "-9"}, {"victim_lean_to", "4", "-7"}, {"victim_mirror_camp", "4", "-7"}};
+		int x = 600;
+		for (String[] camp : camps) {
+			server.runCommand("tp @a " + x + " -50 0");
+			context.waitTicks(60);
+			server.runCommand("execute positioned " + x + " 0 0 positioned over world_surface run place template mimic:" + camp[0] + " ~ ~-1 ~");
+			server.runCommand("execute positioned " + (x + Integer.parseInt(camp[1])) + " 0 " + camp[2] + " positioned over world_surface run tp @a ~ ~4 ~ 0 25");
+			context.waitTicks(40);
+			context.takeScreenshot(camp[0]);
+			x += 200;
+		}
+	}
+
+	/** A real world: find the nearest mirror shrine, go down into it, and check the map points at it. */
+	private static void shrine(ClientGameTestContext context, TestServerContext server) {
+		context.waitTicks(100);
+		server.runCommand("time set 6000");
+		server.runCommand("gamerule advance_time false");
+		server.runCommand("gamemode spectator @a");
+		server.runCommand("effect give @a night_vision infinite 0 true");
+		server.runCommand("execute as @a run mimic shrine tp");
+		context.waitTicks(200);
+		context.takeScreenshot("shrine-from-above");
+		var box = server.computeOnServer(s -> {
+			var level = s.overworld();
+			var player = s.getPlayerList().getPlayers().getFirst();
+			var found = level.findNearestMapStructure(net.benhocker.mimic.item.ShrineMapItem.SHRINES, player.blockPosition(), 4, false);
+			Mimic.LOGGER.info("[test] player at {}, nearest shrine {}", player.blockPosition(), found);
+			return found == null ? null : net.benhocker.mimic.MimicCommand.shrineBox(level, found);
+		});
+		if (box == null) {
+			throw new AssertionError("/mimic shrine tp should land on a mirror shrine");
+		}
+		Mimic.LOGGER.info("[test] shrine at {}", box);
+		int cx = (box.minX() + box.maxX()) / 2;
+		int cz = (box.minZ() + box.maxZ()) / 2;
+		server.runCommand(String.format("tp @a %d %d %d -45 10", box.minX() + 3, box.minY() + 2, box.minZ() + 3));
+		context.waitTicks(40);
+		context.takeScreenshot("shrine-chamber");
+		server.runCommand(String.format("tp @a %d %d %d 135 10", box.maxX() - 3, box.minY() + 2, box.maxZ() - 3));
+		context.waitTicks(20);
+		context.takeScreenshot("shrine-chamber-other-way");
+		// the map, carried 200 blocks away, points back here
+		server.runCommand("gamemode survival @a");
+		server.runCommand(String.format("tp @a %d 200 %d", cx + 200, cz));
+		server.runCommand("give @a mimic:shrine_map");
+		context.waitTicks(60);
+		var target = server.computeOnServer(s -> {
+			var stack = s.getPlayerList().getPlayers().getFirst().getInventory().getItem(0);
+			var tracker = stack.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
+			return tracker == null ? null : tracker.target().map(g -> g.pos()).orElse(null);
+		});
+		Mimic.LOGGER.info("[test] the shrine map points at {}", target);
+		if (target == null || Math.abs(target.getX() - cx) > 24 || Math.abs(target.getZ() - cz) > 24) {
+			throw new AssertionError("The shrine map should point at the shrine at " + cx + ", " + cz + " but points at " + target);
+		}
+		server.runCommand("effect give @a slow_falling infinite 0 true");
+		server.runCommand("item replace entity @a weapon.mainhand with mimic:shrine_map");
+		server.runCommand(String.format("tp @a %d 200 %d 90 60", cx + 200, cz));
+		context.waitTicks(20);
+		context.takeScreenshot("shrine-map-in-hand");
 	}
 
 	private static IntSupplier doubles(TestServerContext server) {

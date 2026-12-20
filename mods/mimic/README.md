@@ -61,6 +61,55 @@ parts in order. Case, spaces and line breaks don't matter, so "SHAIL / sil / mor
 
 ![Banished](docs/screenshots/banished.png)
 
+## Victim camps
+
+The mimic has had other victims. Their camps are all over the Overworld (plains, forests, taiga,
+savanna, meadows, snowy plains and the like), roughly one every 16 chunks: a burnt-out campfire
+camp, a lean-to, and a ring of cobblestone around a broken mirror. Each has a chest with:
+
+- supplies (bread, torches, arrows, iron),
+- worn **enchanted iron or diamond armor**,
+- usually one **torn name page** (70%),
+- often one **piece of the shrine map** (55%),
+- sometimes one piece of **mimic armor** (12%).
+
+| | | |
+|---|---|---|
+| ![Campfire camp](docs/screenshots/victim_camp.png) | ![Lean-to](docs/screenshots/victim_lean_to.png) | ![Mirror camp](docs/screenshots/victim_mirror_camp.png) |
+
+## The mirror shrine and its map
+
+There is one **mirror shrine** about every 1000 blocks (64 chunks apart, rare): a small stone
+porch on the surface and a ladder down to a sunken obsidian chamber lined with mirrors. Its
+chests hold the best loot in the mod (diamonds, enchanted diamond gear, enchanted golden apples,
+a name page) and a full set of enchanted mimic armor.
+
+The camps hold four **shrine map pieces** (north-west, north-east, south-west, south-east). Put
+all four in a crafting grid as a 2×2 square, in that order, to make the **Shrine Map**. Held in
+the Overworld it works like a compass: its needle turns toward the nearest mirror shrine
+(within 1600 blocks), and right-clicking it says which way and how far. It finds the next one
+again once you've moved far away.
+
+![Inside the mirror shrine](docs/screenshots/shrine-chamber.png)
+
+## Mimic armor
+
+Made from the mimic's own glass. About as strong as iron, mends with amethyst shards. Each piece
+lets you see through one kind of fake:
+
+- **Helmet**: its fake chat lines show up purple and say *(not you)*.
+- **Chestplate**: its builds and the doors it opened sparkle purple when you're near.
+- **Leggings**: purple sparks where a fake sound plays, and "That sound isn't real."
+- **Boots**: your own footsteps make no sound.
+
+![Wearing mimic armor: the fake chat is marked, the fake builds sparkle](docs/screenshots/mimic-armor-marks.png)
+
+## With Tallman
+
+If you also have Tallman installed, the two work together: when Tallman is within 90 blocks,
+most of the mimic's fake sounds and "over here" lines come from just past him, luring you toward
+him. Without Tallman the mimic works on its own.
+
 ## Turning it on and off
 
 Press Esc: the top-left of the pause menu has a **Mimic: On/Off** button (below Tallman's and
@@ -79,6 +128,7 @@ own world. Off, the double leaves at once and nothing is faked. Saved in `config
 | `/mimic clear` | Send the double away |
 | `/mimic name` | Say this world's mimic name |
 | `/mimic pages` | Get all four name pages |
+| `/mimic shrine` / `/mimic shrine tp` | Where the nearest mirror shrine is, or go stand on it |
 | `/mimic reset` | A brand-new mimic with a new name, back to phase 1 |
 
 ## Develop
