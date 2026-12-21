@@ -1,0 +1,26 @@
+{
+  "type": "merrydeep:merrydeep",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "merrydeep:merrydeep",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "merrydeep:butter_sand",
+          "height": 31
+        },
+        {
+          "block": "minecraft:water",
+          "height": 96
+        }
+      ]
+    }
+  }
+}

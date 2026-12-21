@@ -1,0 +1,59 @@
+package net.benhocker.merrydeep.client;
+
+import net.benhocker.merrydeep.Merrydeep;
+import net.benhocker.merrydeep.ShowState;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+
+/** Loops the town theme while you're in Merrydeep, with an instrument missing once the fuse is out. */
+public final class TownMusic {
+    private static Loop playing;
+    private static int retry;
+
+    private TownMusic() {}
+
+    private static final class Loop extends AbstractSoundInstance {
+        private final SoundEvent event;
+
+        Loop(SoundEvent event) {
+            super(event, SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+            this.event = event;
+            this.looping = true;
+            this.relative = true;
+            this.attenuation = SoundInstance.Attenuation.NONE;
+            this.volume = 0.7f;
+        }
+    }
+
+    public static void init() {
+        ClientTickEvents.END_CLIENT_TICK.register(TownMusic::tick);
+    }
+
+    private static void tick(Minecraft client) {
+        SoundEvent want = null;
+        if (client.level != null && client.level.dimension().equals(Merrydeep.LEVEL)) {
+            ShowState state = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW);
+            want = state.fuse() ? Merrydeep.MUSIC_MISSING : Merrydeep.MUSIC;
+        }
+        if (playing != null && playing.event != want) {
+            client.getSoundManager().stop(playing);
+            playing = null;
+            retry = 0;
+        }
+        if (want == null || client.isPaused() || --retry > 0) return;
+        retry = 40;  // look again every two seconds, in case the volume was at zero or sounds reloaded
+        if (playing != null && client.getSoundManager().isActive(playing)) return;
+        client.getMusicManager().stopPlaying();
+        playing = new Loop(want);
+        client.getSoundManager().play(playing);
+    }
+
+    /** The track playing now, or null. */
+    public static SoundEvent track() {
+        return playing != null && Minecraft.getInstance().getSoundManager().isActive(playing) ? playing.event : null;
+    }
+}

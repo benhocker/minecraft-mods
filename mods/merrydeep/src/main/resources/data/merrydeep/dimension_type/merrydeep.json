@@ -1,0 +1,33 @@
+{
+  "ambient_light": 1.0,
+  "attributes": {
+    "minecraft:audio/background_music": {},
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "error_message": {
+        "text": "It is never bedtime in Merrydeep."
+      }
+    },
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:gameplay/sky_light_level": 1.0,
+    "minecraft:visual/ambient_light_color": "#ffffff",
+    "minecraft:visual/cloud_color": "#00ffffff",
+    "minecraft:visual/fog_color": "#8fe9e4",
+    "minecraft:visual/sky_color": "#8fe9e4",
+    "minecraft:visual/water_fog_color": "#7fe3e0",
+    "minecraft:visual/water_fog_start_distance": 24.0,
+    "minecraft:visual/water_fog_end_distance": 170.0
+  },
+  "coordinate_scale": 1.0,
+  "has_ceiling": false,
+  "has_ender_dragon_fight": false,
+  "has_fixed_time": true,
+  "has_skylight": true,
+  "height": 128,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "logical_height": 128,
+  "min_y": 0,
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0
+}

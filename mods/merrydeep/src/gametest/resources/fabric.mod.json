@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "merrydeep-test",
+  "version": "0.0.0",
+  "name": "Merrydeep tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "net.benhocker.merrydeep.test.MerrydeepClientTest"
+    ]
+  },
+  "depends": {
+    "merrydeep": "*"
+  }
+}

@@ -7,7 +7,8 @@ Fabric mods for Minecraft Java 26.4.1, one folder per mod under `mods/`. Each bu
 | [Tallman](mods/tallman/README.md) | Horror: a six-block-tall gentleman stalks you, hides as animals, and haunts a mansion. |
 | [Vein Miner](mods/veinminer/README.md) | Break one ore or log and the connected ones of the same kind come with it. |
 | [The Mimic](mods/mimic/README.md) | Horror: something fakes your footsteps, doors and chat, then comes out wearing your face. |
-| [Hollow Reef](mods/hollow-reef/README.md) | Horror: a drowned dimension with a diner to run, talking locals and fish, a stalker that moves when you look away, and the Head Cook. |
+| [Hollow Reef](mods/hollow-reef/README.md) | Horror: a drowned dimension with a diner to run, talking locals and fish, a stalker that moves when you look away, and the Head Cook. Off until you turn it on. |
+| [Merrydeep](mods/merrydeep/README.md) | Horror in disguise: a cancelled undersea cartoon that never stopped playing, and you're its new mail carrier. Off until you turn it on in a world. |
 
 `tools/install.sh` also installs these third-party mods from [Modrinth](https://modrinth.com), listed in
 `tools/modrinth-mods.txt`:
@@ -71,7 +72,7 @@ tools/install.sh --disable lambdynamiclights
 tools/install.sh --enable lambdynamiclights
 ```
 
-The names are the jar names without the version: `tallman`, `veinminer`, `mimic`, `hollow-reef`, `lambdynamiclights`,
+The names are the jar names without the version: `tallman`, `veinminer`, `mimic`, `hollow-reef`, `merrydeep`, `lambdynamiclights`,
 `fabric-api`. The choice is kept in `config/minecraft-mods.conf` in the game folder (one
 `name = on|off` line each; edit it by hand and run `--list` to apply), so reinstalls keep it.
 Fabric API stays on while a mod that needs it is on. Mod settings in `config/` are never touched.
@@ -81,7 +82,7 @@ On Ubuntu with a Snap or Flatpak launcher the script finds that game folder by i
 
 - `./gradlew build` builds every mod; `./gradlew :veinminer:build` builds one.
 - `./gradlew :tallman:runClient` starts a dev game with that mod.
-- `./gradlew :tallman:runClientGameTest` (or `:veinminer:`, `:mimic:`, `:hollow-reef:`) runs a mod's automated in-game
+- `./gradlew :tallman:runClientGameTest` (or `:veinminer:`, `:mimic:`, `:hollow-reef:`, `:merrydeep:`) runs a mod's automated in-game
   test; screenshots land in `mods/<mod>/build/run/clientGameTest/screenshots`.
 - `python3 -m unittest discover -s tools -p 'test_*.py'` tests the install script's mod switch.
 - Shared versions (Minecraft, Fabric Loader, Fabric API, Loom) are in `gradle.properties`;

@@ -1,0 +1,22 @@
+{
+  "music.main_street": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.main_street",
+    "sounds": [
+      {
+        "name": "merrydeep:music/main_street",
+        "stream": true
+      }
+    ]
+  },
+  "music.main_street_missing": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.main_street_missing",
+    "sounds": [
+      {
+        "name": "merrydeep:music/main_street_missing",
+        "stream": true
+      }
+    ]
+  }
+}

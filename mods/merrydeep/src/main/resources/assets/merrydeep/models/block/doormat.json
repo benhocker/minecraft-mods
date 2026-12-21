@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "merrydeep:block/doormat",
+    "side": "merrydeep:block/butter_sand",
+    "bottom": "merrydeep:block/butter_sand"
+  }
+}

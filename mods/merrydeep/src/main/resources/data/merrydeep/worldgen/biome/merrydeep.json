@@ -1,0 +1,14 @@
+{
+  "attributes": {
+    "minecraft:audio/background_music": {},
+    "minecraft:visual/water_fog_color": "#7fe3e0"
+  },
+  "carvers": [],
+  "downfall": 0.5,
+  "effects": {
+    "water_color": "#6fe6df"
+  },
+  "features": [],
+  "has_precipitation": false,
+  "temperature": 0.8
+}

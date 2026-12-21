@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "merrydeep",
+  "version": "${version}",
+  "name": "Merrydeep",
+  "description": "A cancelled undersea cartoon whose last episode never stopped playing. You're the new mail carrier.",
+  "authors": [
+    "Ben Hocker"
+  ],
+  "license": "CC0-1.0",
+  "icon": "assets/merrydeep/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.benhocker.merrydeep.Merrydeep"
+    ],
+    "client": [
+      "net.benhocker.merrydeep.client.MerrydeepClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
