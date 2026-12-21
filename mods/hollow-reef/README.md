@@ -44,7 +44,7 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   open them. Chunks that already exist aren't touched, so in an old world the flood starts where
   you haven't been yet, with a wall of water at the edge. The Nether and the End stay as they are.
   Change the height with `"flood_level"` in `config/hollowreef.json` (restart the game after).
-- **On/off switch**: "Hollow Reef: On/Off" button in the pause menu (single-player), or
+- **On/off switch**: Hollow Reef is **off until you turn it on**. "Hollow Reef: On/Off" button in the pause menu (single-player), or
   `/hollowreef enable|disable|status`. Off sends anyone in the reef up to the Overworld, the
   Hollow Shell stops working, new worlds don't start in the reef and new Overworld chunks
   generate dry. The reef is kept for when
@@ -52,6 +52,8 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
 
 ## How to play
 
+0. **Turn it on first**, in any world: Esc, then "Hollow Reef: Off" so it reads On (or
+   `/hollowreef enable`). It stays on for every world until you switch it off.
 1. **New world:** a few ticks after you first join, you're moved into the reef inside the
    pineapple house (built at 0,0) with iron armor, an iron pickaxe, axe and shovel, 32 iron blocks, planks, a stack of 64 golden carrots and the Spatula Map. You
    respawn there too.
@@ -97,7 +99,7 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
 
 ## Tests
 
-- `./gradlew :hollow-reef:runClientGameTest` plays through it in a real client: first join and
+- `./gradlew :hollow-reef:runClientGameTest` plays through it in a real client: off by default, first join and
   kit, the Spatula Map, customers arriving and paying, the three fish, a fish answering chat, the Head
   Cook ignoring a diamond sword but not the spatula, the cave chest and Drifters, a Drifter staying on the seabed under you, the three map
   sites and their loot, the kit coming back repaired after a death, the map's needle, the on/off switch, the flooded Overworld, and the Hollow Shell back to the Overworld. Screenshots go to `build/run/clientGameTest/screenshots`.

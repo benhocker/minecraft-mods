@@ -3,6 +3,7 @@ package net.benhocker.hollowreef.test;
 import java.util.List;
 
 import net.benhocker.hollowreef.HollowReef;
+import net.benhocker.hollowreef.HollowSwitch;
 import net.benhocker.hollowreef.entity.DinerCustomerEntity;
 import net.benhocker.hollowreef.entity.DrifterEntity;
 import net.benhocker.hollowreef.entity.HeadCookEntity;
@@ -36,6 +37,21 @@ import net.minecraft.world.phys.AABB;
 public class HollowReefClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        // Off until you turn it on: with nothing saved, a new world is an ordinary one.
+        try {
+            java.nio.file.Files.deleteIfExists(HollowSwitch.path());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        check(!HollowSwitch.enabled(), "Hollow Reef should be off by default");
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            context.waitTicks(60);
+            String fresh = world.getServer().computeOnServer(s -> player(s).level().dimension().identifier() + " tags=" + player(s).entityTags());
+            log("off by default: " + fresh);
+            check(fresh.equals("minecraft:overworld tags=[]"), "with the mod off a new world should be left alone: " + fresh);
+        }
+        HollowSwitch.set(true);
+
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             TestServerContext server = world.getServer();
             context.waitTicks(100);
