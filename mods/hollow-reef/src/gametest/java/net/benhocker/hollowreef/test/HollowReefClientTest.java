@@ -329,6 +329,20 @@ public class HollowReefClientTest implements FabricClientGameTest {
             context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
             context.waitTicks(10);
             context.takeScreenshot("pause-menu-switch");
+            String pause = context.computeOnClient(c -> {
+                net.minecraft.client.gui.components.AbstractWidget mine = null, back = null;
+                for (var w : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen())) {
+                    String text = w.getMessage().getString();
+                    if (text.contains("Reef: ")) mine = w;
+                    if (text.equals("Back to Game")) back = w;
+                }
+                if (mine == null) return "no Hollow Reef button";
+                boolean overlap = back != null && mine.getRight() > back.getX() && back.getRight() > mine.getX()
+                        && mine.getBottom() > back.getY() && back.getBottom() > mine.getY();
+                return "button '" + mine.getMessage().getString() + "' overlap=" + overlap;
+            });
+            log("pause menu: " + pause);
+            check(pause.startsWith("button") && pause.endsWith("overlap=false"), "the pause menu needs the Hollow Reef button, clear of Back to Game: " + pause);
             context.setScreen(() -> null);
             server.runCommand("execute in hollowreef:hollow_reef run tp @a 0 100 30");
             context.waitTicks(20);

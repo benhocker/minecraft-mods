@@ -13,21 +13,25 @@ import net.minecraft.network.chat.Component;
 public final class PauseMenuSwitch {
     private PauseMenuSwitch() {}
 
-    static Component label(boolean on) {
-        return Component.literal("Hollow Reef: " + (on ? "On" : "Off"));
+    static Component label(boolean on, boolean shortName) {
+        return Component.literal((shortName ? "Reef: " : "Hollow Reef: ") + (on ? "On" : "Off"));
     }
 
     public static void init() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof PauseScreen) || !client.hasSingleplayerServer()) return;
             boolean[] state = {HollowSwitch.enabled()};
-            Screens.getWidgets(screen).add(Button.builder(label(state[0]), button -> {
+            // Fit in the gap left of the centered menu buttons (204 wide), so it never covers
+            // "Back to Game" in a small window. Narrow windows get a shorter label.
+            int w = Math.max(48, Math.min(110, width / 2 - 102 - 8));
+            boolean shortName = w < 100;
+            Screens.getWidgets(screen).add(Button.builder(label(state[0], shortName), button -> {
                 IntegratedServer server = client.getSingleplayerServer();
                 if (server == null) return;
                 boolean on = state[0] = !state[0];
                 server.execute(() -> HollowReef.setEnabled(server, on));
-                button.setMessage(label(on));
-            }).bounds(4, 76, 110, 20).build());
+                button.setMessage(label(on, shortName));
+            }).bounds(4, 76, w, 20).build());
         });
     }
 }
