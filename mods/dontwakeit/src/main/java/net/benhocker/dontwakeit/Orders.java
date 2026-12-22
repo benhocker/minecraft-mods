@@ -72,6 +72,13 @@ final class Orders {
             else Mine.enter(player);
             return Mine.in(player) ? "Down you go. /dontwakeit mine again brings you back." : "Back up.";
         }));
+        root.then(test("nightmare", player -> {
+            if (Nightmare.in(player)) {
+                Nightmare.leave(player, null);
+                return "Awake.";
+            }
+            return Nightmare.begin(player) ? "Asleep. /dontwakeit nightmare again wakes you." : "Not here: it needs the overworld, and some room to walk about.";
+        }));
         LiteralArgumentBuilder<CommandSourceStack> scare = cheat("scare");
         for (String name : Scares.ALL) scare.then(Commands.literal(name).executes(c -> run(c.getSource(), player -> Scares.play(player, name) ? "Now: " + name + "." : "This is no place for that one.")));
         root.then(scare);

@@ -54,6 +54,7 @@ public final class Haunt {
             TASKS.clear();
             BUSY.clear();
             Mine.forget();
+            Nightmare.forget();
             Scares.forget();
             Lull.forget();
         });
@@ -66,6 +67,7 @@ public final class Haunt {
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             Catch.tick(player, state);
             Mine.tick(player, state);
+            Nightmare.tick(player, state);
         }
         if (!state.enabled) return;
         if (state.quietUntil - clock(server) > LONGEST_QUIET) state.quietUntil = clock(server) + LONGEST_QUIET;

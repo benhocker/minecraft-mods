@@ -34,6 +34,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Scares {
     static final List<String> MINE = List.of("lights", "runs", "behind", "cave_in", "hands", "eye", "crowd", "hunt");
     static final List<String> LULL = List.of("runs", "behind", "hands", "crowd", "face");
+    static final List<String> DREAM = List.of("runs", "behind", "hands", "crowd", "face");
+    /** The ones he isn't in, so they can come while he's about. */
+    private static final List<String> WITHOUT_HIM = List.of("hands", "crowd");
     static final List<String> ALL = List.of("face", "lights", "runs", "behind", "cave_in", "hands", "eye", "crowd");
 
     private static final Map<UUID, ScareClock> CLOCKS = new HashMap<>();
@@ -43,7 +46,7 @@ public final class Scares {
     private Scares() {}
 
     static ScareClock clock(ServerPlayer player) {
-        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(Mine.in(player) ? MINE : LULL, Config.get().scareLevel(), player.getRandom()::nextInt, List.of()));
+        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(Mine.in(player) ? MINE : Nightmare.in(player) ? DREAM : LULL, Config.get().scareLevel(), player.getRandom()::nextInt, List.of()));
     }
 
     /** Somewhere new: a whole wait before the first one. */
@@ -52,17 +55,19 @@ public final class Scares {
     }
 
     static void tick(ServerPlayer player) {
-        boolean lull = !Mine.in(player) && Lull.cult(player.level()) && Lull.near(player, 48);
-        if (!Mine.in(player) && !lull) {
+        boolean lull = Haunt.inOverworld(player) && Lull.cult(player.level()) && Lull.near(player, 48);
+        if (!Mine.in(player) && !Nightmare.in(player) && !lull) {
             CLOCKS.remove(player.getUUID());
             return;
         }
-        if (!Haunt.active(player.level().getServer()) || !Haunt.ready(player) || !Hunt.all(player.level()).isEmpty()) return;
+        if (!Haunt.active(player.level().getServer()) || !Haunt.ready(player)) return;
+        boolean here = !Hunt.all(player.level()).isEmpty();
+        if (here && !Nightmare.in(player)) return;
         ScareClock clock = clock(player);
         clock.advance(1);
         if (!clock.due() || player.level().getServer().getTickCount() % 10 != 0) return;
         for (String name : clock.choices()) {
-            if (!play(player, name)) continue;
+            if (here && !WITHOUT_HIM.contains(name) || !play(player, name)) continue;
             clock.restart(Config.get().scareLevel(), name);
             return;
         }

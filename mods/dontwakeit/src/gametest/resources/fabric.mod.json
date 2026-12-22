@@ -9,7 +9,8 @@
       "net.benhocker.dontwakeit.RestartClientTest",
       "net.benhocker.dontwakeit.HauntClientTest",
       "net.benhocker.dontwakeit.LullClientTest",
-      "net.benhocker.dontwakeit.MineClientTest"
+      "net.benhocker.dontwakeit.MineClientTest",
+      "net.benhocker.dontwakeit.NightmareClientTest"
     ]
   },
   "depends": {

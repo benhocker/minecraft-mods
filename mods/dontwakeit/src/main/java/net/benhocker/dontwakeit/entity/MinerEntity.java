@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.benhocker.dontwakeit.Catch;
 import net.benhocker.dontwakeit.Haunt;
 import net.benhocker.dontwakeit.HauntState;
+import net.benhocker.dontwakeit.Nightmare;
 import net.benhocker.dontwakeit.Scares;
 import net.benhocker.dontwakeit.Spots;
 import net.benhocker.dontwakeit.Things;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The lost miner. He watches, or he comes for you, or he kneels over something of his that you dropped. Nothing hurts him.
@@ -49,6 +51,9 @@ public class MinerEntity extends PathfinderMob {
     /** Whether a keepsake sends him away afterwards, or only holds him up. */
     private boolean leavesAfter = true;
     private int patience = GIVES_UP;
+    /** Whether he has to find you first, and how much longer he knows where you are. */
+    private boolean searches;
+    private int sure;
     /** Blocks from his feet to the top of his hat, standing and folded. The same as in MinerModel. */
     public static final float TALL = 44.5f / 16, LOW = 1.84f;
     private float stoop, stoopWas;
@@ -100,8 +105,10 @@ public class MinerEntity extends PathfinderMob {
         this.leavesAfter = leavesAfter;
     }
 
-    public void setPace(double pace) {
-        this.pace = pace;
+    /** He's here somewhere, looking, and doesn't know where you are. He won't give up, and a keepsake only holds him up. */
+    public void search(double pace) {
+        rules(pace, Integer.MAX_VALUE, false);
+        searches = true;
     }
 
     /** How far he has to fold up to be under the ceiling: 0 standing, 1 as low as he goes. Only for looks, so only the client keeps it. */
@@ -140,7 +147,7 @@ public class MinerEntity extends PathfinderMob {
             vanish();
             return;
         }
-        if (mode() != Mode.KNEEL) getLookControl().setLookAt(player, 30, 30);
+        if (mode() != Mode.KNEEL && !(searches && sure <= 0)) getLookControl().setLookAt(player, 30, 30);
         switch (mode()) {
             case WATCH -> watch(player);
             case HUNT -> hunt(level, player);
@@ -203,6 +210,10 @@ public class MinerEntity extends PathfinderMob {
             Catch.take(player);
             return;
         }
+        if (searches && !notices(player, far)) {
+            seek(level, player);
+            return;
+        }
         if (--repath > 0) return;
         repath = 8;
         getNavigation().moveTo(player, pace);
@@ -211,13 +222,32 @@ public class MinerEntity extends PathfinderMob {
         if (lost > 100) slip(level, player);
     }
 
+    /** He has to see you, more or less in front of him, or hear you run. Then he has you for five seconds after. */
+    private boolean notices(ServerPlayer player, double far) {
+        boolean ahead = getViewVector(1).dot(player.position().subtract(position()).normalize()) > 0.2;
+        if (far < 18 && (ahead || far < 4) && hasLineOfSight(player) || far < 7 && player.isSprinting()) sure = 100;
+        return --sure > 0;
+    }
+
+    /** From one place to another, never far from you: he can feel you're near. */
+    private void seek(ServerLevel level, ServerPlayer player) {
+        if (--repath > 0 && !getNavigation().isDone()) return;
+        repath = 120;
+        BlockPos to = Nightmare.near(player);
+        boolean way = to != null && getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, pace * 0.9);
+        if (!way) repath = 10;
+        lost = way && getNavigation().getPath().canReach() ? 0 : lost + 10;
+        if (lost > 100) slip(level, player);
+    }
+
     /** No way to you from here: gone, and standing somewhere nearer you weren't looking. He's a ghost, but he can't come through a wall. */
     private void slip(ServerLevel level, ServerPlayer player) {
         lost = 0;
-        BlockPos to = Spots.stand(level, player, 8, 16, 90, true);
+        BlockPos stand = searches ? null : Spots.stand(level, player, 8, 16, 90, true);
+        Vec3 to = searches ? Nightmare.unseen(player) : stand == null ? null : Vec3.atBottomCenterOf(stand);
         if (to == null || Spots.seen(player, getEyePosition())) return;
         puff(level);
-        teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+        teleportTo(to.x, to.y, to.z);
     }
 
     private ItemEntity keepsake(ServerLevel level) {

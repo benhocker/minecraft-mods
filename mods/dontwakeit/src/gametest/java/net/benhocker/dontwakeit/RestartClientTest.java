@@ -29,6 +29,7 @@ import net.minecraft.world.item.Items;
  */
 public class RestartClientTest implements FabricClientGameTest {
     private static final Path KEPT = Path.of("").toAbsolutePath().getParent().getParent().resolve("restart");
+    private static final Path DREAMING = KEPT.resolveSibling("restart-dreaming");
     private static final BlockPos MARK = new BlockPos(3, 77, 3);
 
     @Override
@@ -67,6 +68,7 @@ public class RestartClientTest implements FabricClientGameTest {
             } else {
                 log("RestartClientTest: nothing from an earlier run to check yet; run the tests again");
             }
+            dreaming(context);
             Path left;
             String floors, chests;
             try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -117,6 +119,43 @@ public class RestartClientTest implements FabricClientGameTest {
             throw new UncheckedIOException(e);
         }
         log("RestartClientTest finished");
+    }
+
+    /** The game closed in the middle of a nightmare: awake next time, beside the bed, with everything, and what they'd dropped. */
+    private static void dreaming(ClientGameTestContext context) throws IOException {
+        if (Files.exists(DREAMING.resolve("level.dat"))) {
+            Path save = context.computeOnClient(c -> c.getLevelSource().getBaseDir()).resolve("dreaming");
+            copy(DREAMING, save);
+            try (TestSingleplayerContext world = new TestWorldSaveImpl(context, save).open()) {
+                Kit.until(context, world.getServer(), 200, "waking up", s -> player(s).level() == s.overworld());
+                world.getServer().runOnServer(s -> {
+                    var bag = player(s).getInventory();
+                    check(bag.countItem(Items.DIAMOND_PICKAXE) == 1 && bag.countItem(Items.EMERALD) == 3 && bag.countItem(Items.DIAMOND) == 0, "they should have what they had, and what they dropped: " + bag.getNonEquipmentItems());
+                    check(player(s).blockPosition().closerThan(MARK, 5) && !player(s).hasAttached(Nightmare.BED), "and be beside the bed: " + player(s).blockPosition());
+                    check(s.overworld().getBlockEntity(MARK.east(3)) instanceof net.minecraft.world.Container chest && chest.countItem(Items.DIAMOND) == 20, "and what's in the real chest should still be there");
+                });
+            }
+            log("RestartClientTest: woke up from the last run's nightmare");
+        }
+        Path left;
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            context.waitTicks(40);
+            left = world.getWorldSave().getSaveDirectory();
+            world.getServer().runOnServer(s -> {
+                Kit.house(s.overworld(), MARK.offset(-3, -1, -3));
+                s.overworld().setBlockAndUpdate(MARK.east(3), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+                ((net.minecraft.world.Container) s.overworld().getBlockEntity(MARK.east(3))).setItem(0, new ItemStack(Items.DIAMOND, 20));
+                Haunt.setEnabled(s, true);
+                Kit.goTo(s, MARK.getX() + 0.5, MARK.getY(), MARK.getZ() + 0.5, 0, 0);
+                player(s).getInventory().add(new ItemStack(Items.DIAMOND_PICKAXE));
+                check(Nightmare.begin(player(s)), "they should be dreaming");
+            });
+            context.waitTicks(20);
+            world.getServer().runOnServer(s -> player(s).drop(new ItemStack(Items.EMERALD, 3), true, net.minecraft.util.Prediction.SERVER_ONLY).setNeverPickUp());
+            context.waitTicks(20);
+        }
+        if (Files.exists(DREAMING)) delete(DREAMING);
+        copy(left, DREAMING);
     }
 
     private static void copy(Path from, Path to) throws IOException {

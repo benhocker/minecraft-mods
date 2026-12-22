@@ -86,6 +86,21 @@ In the chest where he died, once per world. Every use wakes the sleeper a little
 - **The Miner's Pick** digs faster than netherite. Right-click to see ore through the rock, 12 blocks round.
 - **The Miner's Good Lamp** shows up what isn't what it looks like. It lights your way if you have LambDynamicLights (`tools/install.sh` adds it).
 
+## Nightmares
+
+Once there have been a few signs, some nights you go to sleep and wake up in your own house, and it's still dark.
+
+- **One thing in it is wrong**: a door that goes nowhere, a sign, a hatch, marks on the wall, a chair turned round. **Find it and touch it**, by
+  hitting it or using it. There are two to four to find, depending on how big your base is.
+- He's in there with you, looking. He doesn't know where you are until he sees you, or hears you run.
+- **Each one you find puts out more of the lights and brings him back quicker.**
+- What's wrong hums, so listen for it. After 45 seconds you can see it, too. After 75 it goes somewhere else.
+- Find them all and you wake up with something of his in your hand. If he finds you first, that's being caught.
+- It's a copy of the 24 blocks round your bed, in a place of its own. **Your real base is never touched**, and chests in the copy are empty and
+  shut. A thing you drop in there comes back with you. If the game closes in the middle, you wake up next time you play.
+
+![A nightmare](docs/screenshots/nightmare-wrong-1.png)
+
 ## Settings
 
 `config/dontwakeit.json`, read again each time you join a world:

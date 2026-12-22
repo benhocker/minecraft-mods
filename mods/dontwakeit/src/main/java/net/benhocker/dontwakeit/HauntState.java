@@ -30,7 +30,8 @@ public final class HauntState {
             BlockPos.CODEC.optionalFieldOf("bait").forGetter(s -> Optional.ofNullable(s.bait)),
             BlockPos.CODEC.listOf().optionalFieldOf("marks", List.of()).forGetter(s -> s.marks),
             Codec.LONG.optionalFieldOf("rolled_night", -1L).forGetter(s -> s.rolledNight),
-            Codec.LONG.optionalFieldOf("hunt_at", -1L).forGetter(s -> s.huntAt)).apply(i, HauntState::new));
+            Codec.LONG.optionalFieldOf("hunt_at", -1L).forGetter(s -> s.huntAt),
+            Codec.LONG.optionalFieldOf("next_nightmare", 0L).forGetter(s -> s.nextNightmare)).apply(i, HauntState::new));
 
     public static final AttachmentType<HauntState> TYPE = AttachmentRegistry.create(DontWakeIt.id("haunt"), b -> b.persistent(CODEC));
 
@@ -53,9 +54,11 @@ public final class HauntState {
     public final List<BlockPos> marks;
     /** The last day whose night has been decided, and the overworld clock time he comes, or -1. */
     public long rolledNight, huntAt;
+    /** Overworld clock time before which sleep is only sleep. */
+    public long nextNightmare;
 
     private HauntState(boolean enabled, boolean awake, int wake, long quietUntil, long nextCatch, int signs, int signIn, int baitIn,
-            Optional<BlockPos> bait, List<BlockPos> marks, long rolledNight, long huntAt) {
+            Optional<BlockPos> bait, List<BlockPos> marks, long rolledNight, long huntAt, long nextNightmare) {
         this.enabled = enabled;
         this.awake = awake;
         this.wake = wake;
@@ -68,6 +71,7 @@ public final class HauntState {
         this.marks = new ArrayList<>(marks);
         this.rolledNight = rolledNight;
         this.huntAt = huntAt;
+        this.nextNightmare = nextNightmare;
     }
 
     /** Loads this class while the game starts. Any later, and a world opens before TYPE exists and what it saved is thrown away. */
@@ -76,7 +80,7 @@ public final class HauntState {
     public static HauntState get(MinecraftServer server) {
         HauntState state = server.overworld().getAttached(TYPE);
         if (state == null) {
-            state = new HauntState(false, false, 0, 0, 0, 0, 0, Bait.FIRST, Optional.empty(), List.of(), -1, -1);
+            state = new HauntState(false, false, 0, 0, 0, 0, 0, Bait.FIRST, Optional.empty(), List.of(), -1, -1, 0);
             state.save(server);
         }
         return state;

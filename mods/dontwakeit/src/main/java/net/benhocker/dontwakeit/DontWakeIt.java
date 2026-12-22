@@ -24,6 +24,7 @@ public class DontWakeIt implements ModInitializer {
         MineState.register();
         LullState.register();
         Mine.register();
+        Nightmare.register();
         FabricDefaultAttributeRegistry.register(Things.MINER, MinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(Things.TOWNSFOLK, TownsfolkEntity.createAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
