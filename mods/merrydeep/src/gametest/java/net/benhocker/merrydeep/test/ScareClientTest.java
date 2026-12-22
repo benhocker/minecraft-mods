@@ -313,10 +313,10 @@ public class ScareClientTest implements FabricClientGameTest {
             // The town falls apart, and they still work.
             for (int fuses = 1; fuses <= 4; fuses++) {
                 server.runCommand("execute as @p run merrydeep fuses " + fuses);
+                server.runCommand("execute as @p run merrydeep letters post");
                 context.waitTicks(20);
                 for (String scare : Scares.SCARES) {
-                    boolean house = scare.equals(Scares.HOUSE);
-                    server.runOnServer(s -> at(s, house ? 20.5 : 40.5, house ? 1.5 : 0.5, house ? 165 : -90));
+                    spot(server, scare);
                     context.waitTicks(10);
                     HEARD.clear();
                     play(context, server, scare);
@@ -334,7 +334,16 @@ public class ScareClientTest implements FabricClientGameTest {
         log("ScareClientTest finished");
     }
 
-    /** The six that came later, one at a time, still carrying Nan's pudding. */
+    /** Somewhere that scare can happen. */
+    private static void spot(TestServerContext server, String scare) {
+        server.runOnServer(s -> {
+            if (scare.equals(Scares.HOUSE)) at(s, 20.5, 1.5, 165);
+            else if (scare.equals(Scares.FULL_HOUSE) || scare.equals(Scares.SANDBAG)) at(s, 94.8, 18.5, -90);
+            else at(s, 40.5, 0.5, -90);
+        });
+    }
+
+    /** The ten that came later, one at a time, still carrying Nan's pudding. */
     private static void newScares(ClientGameTestContext context, TestServerContext server) {
         // None of them where they shouldn't be.
         for (boolean menu : new boolean[] {false, true}) {
@@ -426,11 +435,37 @@ public class ScareClientTest implements FabricClientGameTest {
         after(context, server, Scares.BEHIND);
         play(context, server, Scares.BEHIND);
         after(context, server, Scares.BEHIND);
+
+        // The two behind the set only happen there.
+        server.runCommand("execute as @p run merrydeep letters post");
+        spot(server, Scares.EXIT);
+        context.waitTicks(10);
+        for (String scare : List.of(Scares.FULL_HOUSE, Scares.SANDBAG)) {
+            server.runCommand("execute as @p run merrydeep scare " + scare);
+            quiet(context, server, 8, "from behind the set, out on the street");
+        }
+        spot(server, Scares.FULL_HOUSE);
+        await(context, server, 60);
+        over(context, server);
+        watch(context, server, Scares.FULL_HOUSE, "scare-full-house", () -> heard("sting.full_house") > 0, 6);
+        watch(context, server, Scares.SANDBAG, "scare-sandbag", () -> heard("sting.sandbag") > 0, 4);
+        spot(server, Scares.EXIT);
+        context.waitTicks(20);
+        HEARD.clear();
+        play(context, server, Scares.EXIT);
+        while (count(server) > 0 && nearest(server) > 12) context.waitTick();
+        context.takeScreenshot("scare-early-exit-1-running");
+        for (int i = 0; i < 100 && heard("sting.early_exit") == 0; i++) context.waitTick();
+        context.waitTicks(3);
+        context.takeScreenshot("scare-early-exit-2-here");
+        check(nearest(server) > 0.8 && nearest(server) < 2.6, "one of them should stop right in front of you: " + nearest(server));
+        after(context, server, Scares.EXIT);
+        watch(context, server, Scares.CUTOUT, "scare-cutout", () -> heard("sting.cutout") > 0, 11);
         check(carrying(server), "none of them should cost you the pudding");
 
         // Switched off in the middle of each, late enough for something to be there.
-        for (String scare : List.of(Scares.HOUSE, Scares.DOUBLE, Scares.BLACKOUT, Scares.PUDDING, Scares.SUN, Scares.BEHIND)) {
-            server.runOnServer(s -> at(s, scare.equals(Scares.HOUSE) ? 20.5 : 40.5, 1.5, scare.equals(Scares.HOUSE) ? 165 : -90));
+        for (String scare : List.of(Scares.HOUSE, Scares.DOUBLE, Scares.BLACKOUT, Scares.PUDDING, Scares.SUN, Scares.BEHIND, Scares.FULL_HOUSE, Scares.SANDBAG, Scares.EXIT, Scares.CUTOUT)) {
+            spot(server, scare);
             play(context, server, scare);
             for (int i = 0; i < 300 && count(server) == 0; i++) context.waitTick();
             context.waitTicks(2);
@@ -479,6 +514,11 @@ public class ScareClientTest implements FabricClientGameTest {
     /** How far off the understudy is, or a long way if there isn't one. */
     private static double twin(TestServerContext server) {
         return server.computeOnServer(s -> ShowState.level(s).getEntities(Merrydeep.UNDERSTUDY, e -> true).stream()
+                .mapToDouble(e -> e.distanceTo(player(s))).min().orElse(999));
+    }
+
+    private static double nearest(TestServerContext server) {
+        return server.computeOnServer(s -> ShowState.level(s).getEntities(Merrydeep.AUDIENCE_RING, e -> true).stream()
                 .mapToDouble(e -> e.distanceTo(player(s))).min().orElse(999));
     }
 

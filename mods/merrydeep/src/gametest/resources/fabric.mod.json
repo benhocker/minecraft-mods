@@ -9,7 +9,8 @@
       "net.benhocker.merrydeep.test.ScareClientTest",
       "net.benhocker.merrydeep.test.MerrydeepClientTest",
       "net.benhocker.merrydeep.test.ErrandClientTest",
-      "net.benhocker.merrydeep.test.FinaleClientTest"
+      "net.benhocker.merrydeep.test.FinaleClientTest",
+      "net.benhocker.merrydeep.test.WickClientTest"
     ]
   },
   "depends": {
