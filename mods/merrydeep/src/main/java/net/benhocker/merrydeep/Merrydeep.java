@@ -82,6 +82,11 @@ public class Merrydeep implements ModInitializer {
     /** What's left of it afterwards: yours to keep, and to put down anywhere. */
     public static final Block PEARL_LAMP = Registry.register(BuiltInRegistries.BLOCK, blockKey("pearl_lamp"),
             new PearlLampBlock(BlockBehaviour.Properties.of().strength(0.6f).lightLevel(state -> 15).noOcclusion().setId(blockKey("pearl_lamp"))));
+    // Behind the set
+    public static final Block LOST_LETTER = prop("lost_letter", Block.box(3, 0, 6, 13, 8, 10));
+    public static final Block MAIL_GAP = block("mail_gap");
+    public static final Block EMERGENCY_DOOR = block("emergency_door");
+    public static final Block EXIT_SIGN = glowing("exit_sign", 12);
     /** Something on the sun that shouldn't be. */
     public static final Block SMUDGE = prop("smudge", Block.box(13, 1, 1, 16, 15, 15));
     /** Coco's wigs, in the order she wants them: the Lighthouse, the Spill, the Wedding Cake. */
@@ -112,6 +117,8 @@ public class Merrydeep implements ModInitializer {
     public static final EntityType<PuppetEntity> LAST_CARRIER = puppet("last_carrier", 0.7f, 2.1f, false);
     public static final EntityType<PuppetEntity> ROPE_THING = puppet("rope_thing", 1.0f, 2.4f, false);
 
+    public static final EntityType<PuppetEntity> WICK = puppet("wick", 1.1f, 1.6f, false);
+
     public static final EntityType<NanEntity> NAN = entity("nan_dollop",
             EntityType.Builder.of(NanEntity::new, MobCategory.MISC).sized(1.2f, 2.5f).clientTrackingRange(10));
     public static final EntityType<AudienceEntity> AUDIENCE = entity("audience",
@@ -124,7 +131,7 @@ public class Merrydeep implements ModInitializer {
             EntityType.Builder.<FeltArmEntity>of(FeltArmEntity::new, MobCategory.MISC).sized(0.8f, 1.7f).clientTrackingRange(10).noSave().noSummon());
     /** The Audience, when they turn out to be standing all round you. */
     public static final EntityType<AudienceEntity> AUDIENCE_RING = entity("audience_ring",
-            EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.7f, 1.6f).clientTrackingRange(10).noSave().noSummon());
+            EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.7f, 1.6f).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
     /** One of them in your skin and your cap. */
     public static final EntityType<AudienceEntity> UNDERSTUDY = entity("understudy",
             EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
@@ -135,6 +142,8 @@ public class Merrydeep implements ModInitializer {
     public static final EntityType<SetPieceEntity> WRONG_HOUSE = setPiece("wrong_house");
     public static final EntityType<SetPieceEntity> PUDDING_HAND = setPiece("pudding_hand");
     public static final EntityType<SetPieceEntity> FALLING_SUN = setPiece("falling_sun");
+    public static final EntityType<SetPieceEntity> SANDBAG = setPiece("sandbag");
+    public static final EntityType<SetPieceEntity> CUTOUT = setPiece("cutout");
 
     /** The town theme, by how many fuses are out: each one takes an instrument with it. */
     public static final List<SoundEvent> MUSIC = List.of(sound("music.main_street"), sound("music.main_street_missing"),
@@ -225,7 +234,7 @@ public class Merrydeep implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TitleCard.TYPE, TitleCard.CODEC);
-        for (EntityType<PuppetEntity> puppet : List.of(COCO, THIMBLE, GALE, CUSTOMER, RUNAWAY_CLOCK, LAST_CARRIER, ROPE_THING)) {
+        for (EntityType<PuppetEntity> puppet : List.of(COCO, THIMBLE, GALE, CUSTOMER, RUNAWAY_CLOCK, LAST_CARRIER, ROPE_THING, WICK)) {
             FabricDefaultAttributeRegistry.register(puppet, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40));
         }
         Show.register();
@@ -265,9 +274,14 @@ public class Merrydeep implements ModInitializer {
         }
         finale.then(Commands.literal("finish").executes(c -> errandCommand(c.getSource(), Finale::finish)));
 
+        LiteralArgumentBuilder<CommandSourceStack> letters = Commands.literal("letters")
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("post").executes(c -> errandCommand(c.getSource(), player -> Wick.all(player.level(), true))))
+                .then(Commands.literal("reset").executes(c -> errandCommand(c.getSource(), player -> Wick.all(player.level(), false))));
+
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
                 Commands.literal("merrydeep")
-                        .then(scare).then(fuses).then(mission).then(finale)
+                        .then(scare).then(fuses).then(mission).then(finale).then(letters)
                         .then(Commands.literal("enable").executes(c -> switchCommand(c.getSource(), true)))
                         .then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
                         .then(Commands.literal("status").executes(c -> {

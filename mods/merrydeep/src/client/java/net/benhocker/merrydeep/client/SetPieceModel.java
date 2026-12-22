@@ -17,7 +17,8 @@ import net.minecraft.util.Mth;
 
 /** The big things that appear in a scare. The boxes and texture offsets match tools/make_assets.py. */
 public class SetPieceModel extends EntityModel<SetPieceRenderer.State> {
-    public static final ModelLayerLocation FACE = layer("wrong_house"), LEAVES = layer("wrong_house_door"), HAND = layer("pudding_hand"), SUN = layer("falling_sun"), SPOTLIGHT = layer("spotlight");
+    public static final ModelLayerLocation FACE = layer("wrong_house"), LEAVES = layer("wrong_house_door"), HAND = layer("pudding_hand"), SUN = layer("falling_sun"), SPOTLIGHT = layer("spotlight"),
+            SANDBAG = layer("sandbag"), CUTOUT = layer("cutout");
     private final BiConsumer<ModelPart, SetPieceRenderer.State> pose;
 
     public SetPieceModel(ModelPart root, BiConsumer<ModelPart, SetPieceRenderer.State> pose) {
@@ -156,6 +157,42 @@ public class SetPieceModel extends EntityModel<SetPieceRenderer.State> {
 
     static void poseSpotlight(ModelPart root, SetPieceRenderer.State s) {
         root.getChild("pool").yRot = s.age * 0.02f;
+    }
+
+    // ---------------------------------------------------------------- behind the set, and in front of it
+
+    /** A stage weight, with a face somebody painted on it. */
+    public static LayerDefinition sandbag() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition bag = mesh.getRoot().addOrReplaceChild("swing", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5f, -10, -0.5f, 1, 160, 1), PartPose.offset(0, -160, 0))
+                .addOrReplaceChild("bag", CubeListBuilder.create().texOffs(0, 0).addBox(-7, 0, -5.5f, 14, 17, 11), PartPose.offset(0, 152, 0));
+        bag.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(0, 30).addBox(-2.5f, -4, -2.5f, 5, 4, 5), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 164);
+    }
+
+    static void poseSandbag(ModelPart root, SetPieceRenderer.State s) {
+        float t = s.age - SetPieceEntity.BAG_FALL, fall = Math.clamp(-t / SetPieceEntity.BAG_FALL, 0, 1), up = Math.clamp((t - 27) / 10, 0, 1);
+        ModelPart swing = root.getChild("swing");
+        swing.y = -160 - 170 * (fall + up * up) + (t > 0 ? 7 * Mth.sin(t * 1.4f) * (float) Math.exp(-t * 0.25) : 0);
+        swing.xRot = t > 0 ? 0.035f * Mth.sin(t * 0.55f) : 0;      // at you, and back
+        swing.getChild("bag").yRot = t > 0 ? 0.35f * Mth.sin(t * 0.4f) * (float) Math.exp(-t * 0.06) : 0;
+    }
+
+    /** One of those painted boards you put your face through. Somebody has. */
+    public static LayerDefinition cutout() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition board = mesh.getRoot().addOrReplaceChild("board", CubeListBuilder.create().texOffs(0, 0).addBox(-14, -38, -0.5f, 28, 38, 1), PartPose.offset(0, 24, 0));
+        board.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 40).addBox(-5, -5, 0, 10, 10, 9), PartPose.offset(0, -26, 1));
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    static void poseCutout(ModelPart root, SetPieceRenderer.State s) {
+        float t = s.age, up = Math.clamp(t / 3, 0, 1), down = Math.clamp((t - SetPieceEntity.CUTOUT_LIFE + 5) / 4, 0, 1);
+        ModelPart board = root.getChild("board"), face = board.getChild("face");
+        // Flat on its back in the sand, and up like a spring.
+        board.xRot = -Mth.HALF_PI * Math.max(1 - up, down) + (up == 1 ? 0.22f * Mth.sin(t * 1.5f) * (float) Math.exp(-(t - 3) * 0.3) : 0);
+        face.z = 1 - 9 * Math.clamp((t - 6) / 3, 0, 1);
+        face.zRot = 0.12f * Mth.sin(t * 1.9f);
     }
 
     /** Blocks above where it stops. */

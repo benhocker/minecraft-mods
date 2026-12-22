@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -90,6 +91,7 @@ public final class Show {
         // Nobody dies on air. Not dying at all is what keeps every item, whatever keepInventory says.
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer player) || !inTown(player)) return true;
+            if (Finale.rescue(player)) return false;
             JustDesserts.takePudding(player);
             player.stopRiding();
             player.removeAllEffects();
@@ -146,6 +148,7 @@ public final class Show {
         if (state.built() < ShowState.CURRENT_TOWN) state.withBuilt(ShowState.CURRENT_TOWN).save(server);
         Town.addMailboxes(town);
         Decay.update(town);
+        Wick.place(town);
     }
 
     private static void leave(ServerPlayer player) {
@@ -189,14 +192,17 @@ public final class Show {
     }
 
     private static ItemStack letter() {
+        return book("Notice of Cancellation", "Channel 9, Programming",
+                        "CHANNEL 9\nProgramming Dept.\n\nTo the cast and crew of MERRYDEEP,\n\nWe regret to inform you that your program has been cancelled, effective Friday.\n\nPlease return all spoons.",
+                        "The reasons given were:\n\n- low ratings\n- the smell\n- episode 41\n\nThe sun is rented. Kindly take it down with care and do not look behind it.",
+                        "Our engineers switched off the transmitter at 6:00 on Friday.\n\nAt 6:01 the program was still on.\n\nWe have since removed the transmitter.",
+                        "If you are reading this, you are not on our payroll, and we have no record of a mail carrier.\n\nPlease stop waving at the camera.\n\nThere is no camera.");
+    }
+
+    /** Something to read, in an envelope. */
+    static ItemStack book(String title, String author, String... pages) {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
-        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Notice of Cancellation"),
-                "Channel 9, Programming", 0, List.of(
-                        page("CHANNEL 9\nProgramming Dept.\n\nTo the cast and crew of MERRYDEEP,\n\nWe regret to inform you that your program has been cancelled, effective Friday.\n\nPlease return all spoons."),
-                        page("The reasons given were:\n\n- low ratings\n- the smell\n- episode 41\n\nThe sun is rented. Kindly take it down with care and do not look behind it."),
-                        page("Our engineers switched off the transmitter at 6:00 on Friday.\n\nAt 6:01 the program was still on.\n\nWe have since removed the transmitter."),
-                        page("If you are reading this, you are not on our payroll, and we have no record of a mail carrier.\n\nPlease stop waving at the camera.\n\nThere is no camera.")),
-                true));
+        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), author, 0, Stream.of(pages).map(Show::page).toList(), true));
         stack.set(DataComponents.ITEM_MODEL, Merrydeep.id("letter"));
         return stack;
     }

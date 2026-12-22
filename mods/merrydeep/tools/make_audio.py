@@ -472,9 +472,66 @@ def sting_behind():
     return np.tanh(2.5 * (0.8 * breath + 1.1 * out + 0.9 * screech))
 
 
+def sting_full_house():
+    """Fourteen seats folding down at once, and everyone in them taking the same breath and holding one note."""
+    rng = np.random.default_rng(51)
+    t = seconds(1.5)
+    out = np.zeros(len(t))
+    k = seconds(0.12)
+    for i in range(14):
+        knock = (np.sin(2 * np.pi * rng.uniform(150, 260) * k) + 0.6 * shape_noise(rng, len(k), lambda f: 1 / (1 + (f / 1600) ** 2))) * np.exp(-k * 38)
+        mix_at(out, i * 0.011, knock * rng.uniform(0.6, 1))
+    late = np.maximum(0, t - 0.12)
+    choir = np.zeros(len(t))
+    for n in (0, 1, 3, 6, 7, 13):
+        f0 = 247 * 2 ** (n / 12)
+        phase = 2 * np.pi * f0 * np.cumsum(1 + 0.01 * np.sin(2 * np.pi * rng.uniform(5, 7) * t)) / SR
+        choir += sum(formants(h * f0, [(820, 140, 1), (1250, 180, .7), (2900, 300, .3)]) * np.sin(h * phase) for h in range(1, 14))
+    choir *= np.minimum(1, late / 0.03) * np.exp(-late * 1.8)
+    return np.tanh(2.2 * (0.7 * out + 0.55 * choir + boom(t, 44)))
+
+
+def sting_sandbag():
+    """A pulley running away, a rope snapping tight, and a sack of something with a voice in it."""
+    rng = np.random.default_rng(52)
+    t = seconds(1.3)
+    zip_ = shape_noise(rng, len(t), lambda f: 1 / (1 + ((f - 2600) / 900) ** 2)) * (t < 0.07) * (t / 0.07)
+    late = np.maximum(0, t - 0.07)
+    on = t >= 0.07
+    twang = sum(np.sin(2 * np.pi * f * (1 + 0.7 * np.exp(-late * 14)) * late) * np.exp(-late * d) for f, d in ((139, 5), (278, 7), (421, 10))) * on
+    sack = shape_noise(rng, len(t), lambda f: 1 / (1 + (f / 500) ** 2)) * np.exp(-late * 20) * on
+    phase = 2 * np.pi * np.cumsum(420 * (1 + 0.5 * np.exp(-late * 6)) * (1 + 0.07 * np.sin(2 * np.pi * 23 * t))) / SR
+    howl = sum(np.sin(h * phase) / h ** 0.8 for h in range(1, 10)) * np.minimum(1, late / 0.02) * np.exp(-late * 3.4) * on
+    return np.tanh(2.2 * (zip_ + 0.6 * twang + 1.4 * sack + 0.8 * howl + 1.2 * boom(late, 40) * on))
+
+
+def sting_early_exit():
+    """All the running stops on the same step. Then the one that didn't leave, very high and very close."""
+    rng = np.random.default_rng(53)
+    t = seconds(1.2)
+    stamp = np.sin(2 * np.pi * 74 * t) * np.exp(-t * 16) + 0.7 * shape_noise(rng, len(t), lambda f: 1 / (1 + (f / 1100) ** 2)) * np.exp(-t * 28)
+    late = np.maximum(0, t - 0.1)
+    squeal = shriek(t, [932, 988, 1397, 1568, 1661], 1 + 0.35 * np.minimum(1, late / 0.4), rng) * (t > 0.1) * np.exp(-late * 2.8)
+    gasp = shape_noise(rng, len(t), lambda f: formants(f, [(1100, 250, 1), (2600, 500, .8)])) * (t > 0.1) * np.exp(-late * 7)
+    return np.tanh(2.4 * (1.6 * stamp + 1.2 * squeal + 0.7 * gasp))
+
+
+def sting_cutout():
+    """A plank slapped down hard, the spring still wobbling behind it, and a party horn that means it."""
+    rng = np.random.default_rng(54)
+    t = seconds(1.2)
+    slap = shape_noise(rng, len(t), lambda f: f / (500 + f) / (1 + (f / 4200) ** 2)) * np.exp(-t * 34) + 0.8 * np.sin(2 * np.pi * 205 * t) * np.exp(-t * 24)
+    spring = np.sin(2 * np.pi * np.cumsum(190 + 120 * np.sin(2 * np.pi * 15 * t) * np.exp(-t * 3)) / SR) * np.exp(-t * 4)
+    late = np.maximum(0, t - 0.05)
+    phase = 2 * np.pi * np.cumsum(587 * (1 + 0.18 * np.minimum(1, late / 0.05) - 0.25 * np.maximum(0, late - 0.4))) / SR
+    horn = sum(np.sign(np.sin(m * phase)) * g for m, g in ((1, 1), (1.059, .8), (1.498, .6))) * (t > 0.05) * np.exp(-late * 2.6)
+    return np.tanh(2.0 * (1.5 * slap + 0.6 * spring + 0.45 * horn + 0.8 * boom(t, 52)))
+
+
 for name, make in (("wrong_house", sting_house), ("understudy", sting_understudy), ("cut_to_black", sting_black),
-                   ("pudding_surprise", sting_pudding), ("sun_drop", sting_sun), ("behind_you", sting_behind)):
-    write_sound(f"sting/{name}", make(), 0.65 if name == "understudy" else 0.85)     # that one is all buzz, so louder for its size
+                   ("pudding_surprise", sting_pudding), ("sun_drop", sting_sun), ("behind_you", sting_behind),
+                   ("full_house", sting_full_house), ("sandbag", sting_sandbag), ("early_exit", sting_early_exit), ("cutout", sting_cutout)):
+    write_sound(f"sting/{name}", make(), 0.65 if name in ("understudy", "full_house") else 0.85)     # those are all buzz, so louder for their size
 
 
 def clock_ring():

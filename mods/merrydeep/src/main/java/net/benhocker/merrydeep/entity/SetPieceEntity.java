@@ -19,7 +19,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public class SetPieceEntity extends Entity {
     /** Ticks from appearing to gone. The hand's is counted from when it comes out. */
-    public static final int DOOR_LIFE = 27, HAND_LIFE = 28, SUN_FALL = 7, SUN_LIFE = 46;
+    public static final int DOOR_LIFE = 27, HAND_LIFE = 28, SUN_FALL = 7, SUN_LIFE = 46, BAG_FALL = 5, BAG_LIFE = 44, CUTOUT_LIFE = 36;
     private static final int LONGEST = 200;
     private static final EntityDataAccessor<Integer> DETAIL = SynchedEntityData.defineId(SetPieceEntity.class, EntityDataSerializers.INT);
 

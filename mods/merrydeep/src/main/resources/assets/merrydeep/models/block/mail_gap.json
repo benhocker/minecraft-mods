@@ -1,0 +1,50 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "top": "merrydeep:block/mail_gap",
+    "ns": "merrydeep:block/mail_gap_ns",
+    "ew": "merrydeep:block/mail_gap_ew",
+    "particle": "merrydeep:block/mail_gap"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade_direction_override": "up",
+      "faces": {
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#ew",
+          "cullface": "down"
+        },
+        "north": {
+          "texture": "#ns",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#ns",
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#ew",
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#ew",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

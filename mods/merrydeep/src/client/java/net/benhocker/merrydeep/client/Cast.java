@@ -24,7 +24,8 @@ public enum Cast {
     CUSTOMER(Merrydeep.CUSTOMER, "customer", 0.5f, 128, 64, Cast::customer, Cast::poseCustomer),
     CLOCK(Merrydeep.RUNAWAY_CLOCK, "runaway_clock", 0.35f, 64, 32, Cast::clock, Cast::poseClock),
     LAST_CARRIER(Merrydeep.LAST_CARRIER, "last_carrier", 0.5f, 64, 64, Cast::carrier, Cast::poseCarrier),
-    ROPE_THING(Merrydeep.ROPE_THING, "rope_thing", 0f, 64, 64, Cast::ropeThing, Cast::poseRopeThing);
+    ROPE_THING(Merrydeep.ROPE_THING, "rope_thing", 0f, 64, 64, Cast::ropeThing, Cast::poseRopeThing),
+    WICK(Merrydeep.WICK, "wick", 0.5f, 128, 64, Cast::wick, Cast::poseWick);
 
     /** Has a second face, for afterwards. */
     final boolean smiles;
@@ -264,5 +265,44 @@ public enum Cast {
             arm.getChild("fore").zRot = side * (here ? 0.3f : -0.9f - 0.5f * step);
             arm.getChild("fore").yRot = side * (here ? 0.9f + 0.08f * Mth.sin(t * 1.7f + i) : 0.3f);
         }
+    }
+
+    // ---------------------------------------------------------------- Wick: an anglerfish electrician, in a hard hat and wellingtons
+
+    private static void wick(PartDefinition root) {
+        PartDefinition body = root.addOrReplaceChild("body", box(0, 0, -7, -12, -6, 14, 12, 12).texOffs(48, 37).addBox(-7.5f, -3, -6.5f, 15, 2, 13), PartPose.offset(0, 20, 0));
+        PartDefinition jaw = body.addOrReplaceChild("jaw", box(0, 24, -6.5f, -2, -9, 13, 4, 9), PartPose.offset(0, -4, -1));
+        for (int i = 0; i < 4; i++) jaw.addOrReplaceChild("tooth" + i, box(44, 24, -0.5f, -2, 0, 1, 2, 1), PartPose.offset(i * 3.4f - 5.1f, -2, -8.8f));
+        body.addOrReplaceChild("hat", box(52, 0, -5, -4, -5, 10, 4, 10).texOffs(52, 14).addBox(-6, 0, -6, 12, 1, 12), PartPose.offset(0, -12.6f, 0.5f));
+        PartDefinition stalk = body.addOrReplaceChild("stalk", box(92, 0, -0.5f, -9, -0.5f, 1, 9, 1), PartPose.offset(0, -16, -3));
+        PartDefinition over = stalk.addOrReplaceChild("over", box(92, 0, -0.5f, -9, -0.5f, 1, 9, 1), PartPose.offset(0, -8.7f, 0));
+        over.addOrReplaceChild("bulb", box(96, 9, -1.5f, 0, -1.5f, 3, 1, 3).texOffs(96, 0).addBox(-2, 1, -2, 4, 5, 4), PartPose.offset(0, -9, 0));
+        for (int side = -1; side <= 1; side += 2) {
+            body.addOrReplaceChild(side < 0 ? "right_arm" : "left_arm", box(0, 37, -1, 0, -2, 2, 8, 4), PartPose.offset(side * 7.6f, -8, -1));
+            root.addOrReplaceChild(side < 0 ? "right_leg" : "left_leg", box(30, 37, -2, 0, -3, 4, 3, 5), PartPose.offset(side * 3.5f, 21, 0));
+        }
+        body.addOrReplaceChild("spanner", box(30, 45, -0.5f, 0, -1, 1, 5, 2), PartPose.offset(7.9f, -2, 3));
+        body.addOrReplaceChild("tail", box(12, 37, -1, -4.5f, 0, 2, 9, 7), PartPose.offset(0, -6, 5.5f));
+    }
+
+    private static void poseWick(ModelPart root, State s) {
+        float t = s.ageInTicks;
+        boolean shy = s.mood == 1, holding = s.mood == 2;
+        ModelPart body = root.getChild("body"), stalk = body.getChild("stalk"), over = stalk.getChild("over"), right = body.getChild("right_arm"), left = body.getChild("left_arm");
+        body.y = 20 + 0.4f * Mth.sin(t * 0.12f) + (shy ? 1 : 0);
+        body.xRot = shy ? 0.12f : 0;
+        body.zRot = shy ? 0.03f * Mth.sin(t * 1.3f) : 0.04f * Mth.sin(t * 0.09f);
+        body.getChild("jaw").xRot = shy ? -0.1f : 0.08f + 0.06f * Mth.sin(t * 0.16f);
+        body.getChild("tail").yRot = 0.35f * Mth.sin(t * 0.2f);
+        // The lamp hangs out in front, over the eyes, and swings after the rest.
+        stalk.xRot = 0.35f + 0.06f * Mth.sin(t * 0.12f - 1);
+        over.xRot = 1.05f + 0.08f * Mth.sin(t * 0.12f - 2);
+        over.getChild("bulb").xRot = -(stalk.xRot + over.xRot + body.xRot);
+        right.xRot = shy ? -2.2f : holding ? -1.5f + 0.4f * Mth.sin(t * 0.7f) : -0.2f + 0.1f * Mth.sin(t * 0.12f);
+        left.xRot = shy ? -2.2f : -0.2f - 0.1f * Mth.sin(t * 0.12f);
+        right.yRot = shy ? -0.7f : 0;                      // over the eyes, but not quite
+        left.yRot = shy ? 0.7f : 0;
+        right.zRot = shy ? 0 : 0.25f;
+        left.zRot = shy ? 0 : holding ? -1.7f : -0.25f;    // against the door
     }
 }

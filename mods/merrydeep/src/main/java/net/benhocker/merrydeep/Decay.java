@@ -47,6 +47,7 @@ final class Decay {
         }
         for (int stage = from + 1; stage <= to; stage++) apply(level, stage);
         state.withDecay(to).save(server);
+        Wick.place(level);
         for (ServerPlayer player : level.players()) {
             player.sendSystemMessage(Component.literal(NEWS[to]).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 1f, 0.5f);

@@ -45,8 +45,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Scares {
     public static final String LAUGHS = "hold_for_laughs", DELIVERY = "special_delivery", HOUSE = "wrong_house", DOUBLE = "understudy",
-            BLACKOUT = "cut_to_black", PUDDING = "pudding_surprise", SUN = "sun_drop", BEHIND = "behind_you";
-    public static final List<String> SCARES = List.of(LAUGHS, DELIVERY, HOUSE, DOUBLE, BLACKOUT, PUDDING, SUN, BEHIND);
+            BLACKOUT = "cut_to_black", PUDDING = "pudding_surprise", SUN = "sun_drop", BEHIND = "behind_you",
+            FULL_HOUSE = "full_house", SANDBAG = "sandbag", EXIT = "early_exit", CUTOUT = "cutout";
+    public static final List<String> SCARES = List.of(LAUGHS, DELIVERY, HOUSE, DOUBLE, BLACKOUT, PUDDING, SUN, BEHIND, FULL_HOUSE, SANDBAG, EXIT, CUTOUT);
     private static final String SLIP = "color_slip", DROPOUT = "music_dropout", REPEAT = "say_again";
     /** Everything /merrydeep scare can play. */
     public static final List<String> NAMES = Stream.concat(SCARES.stream(), Stream.of(SLIP, DROPOUT, REPEAT, "laugh", "creepy")).toList();
@@ -60,6 +61,9 @@ public final class Scares {
     /** "Behind you": how long the laughing waits to be looked for, and how long a face lasts. */
     private static final int IGNORED = 160, FACE_LASTS = 16;
     private static final double SIGHT = 24, MAILBOX_RANGE = 4.8;
+    /** "Full house": how long they sit there. "Early exit": how many of them, and how fast. */
+    private static final int SITTING = 34, RUNNERS = 9;
+    private static final double RUN = 0.95;
     /** How long after a scare a jump or a dash is forgiven. */
     private static final int FLINCH = 40;
     /** Nothing at all happens for this long after a scare. */
@@ -231,6 +235,35 @@ public final class Scares {
                 for (BlockPos p : s.sun) player.connection.send(new ClientboundBlockUpdatePacket(p, Blocks.WATER.defaultBlockState()));
                 hear(player, Merrydeep.ROPE_CREAK, SoundSource.AMBIENT, player.getEyePosition().add(0, 9, 0), 1f, 0.8f);
             }
+            case FULL_HOUSE -> {
+                if (!Wick.behind(player)) return false;
+                s.lead = 20 + random.nextInt(30);
+                Cue.send(player, Cue.Kind.MUSIC_CUT, 100);
+                hear(player, Merrydeep.FELT_DRAG, SoundSource.AMBIENT, Wick.seats().get(6), 1f, 0.9f);
+            }
+            case SANDBAG -> {
+                if (!Wick.behind(player) || blocked(level, player, Vec3.directionFromRotation(0, player.getYRot()).scale(2.4))) return false;
+                s.lead = 16 + random.nextInt(24);
+                hear(player, Merrydeep.ROPE_CREAK, SoundSource.AMBIENT, player.getEyePosition().add(0, 6, 0), 1f, 1.1f);
+            }
+            case EXIT -> {
+                Vec3 at = Math.abs(player.getZ() - 0.5) > 4 || player.getX() > Town.STREET_END ? null : farAlong(level, player, force);
+                if (at == null) return false;
+                s.yaw = at.x > player.getX() ? 90f : -90f;
+                for (int i = 0; i < RUNNERS; i++) {
+                    boolean last = i == RUNNERS - 1;           // the others go by on both sides; the last one is for you
+                    double lane = last ? 0 : (i % 2 == 0 ? 1 : -1) * (1.3 + i % 3 * 0.7);
+                    AudienceEntity a = extra(level, Merrydeep.AUDIENCE_RING, at.x + (s.yaw > 0 ? 1.4 : -1.4) * i, at.y, player.getZ() + lane, s.yaw);
+                    a.setMood(AudienceEntity.Mood.FROZEN);
+                    s.extras.add(a);
+                }
+            }
+            case CUTOUT -> {
+                Vec3 at = openAhead(level, player, 2.3);
+                if (at == null || blocked(level, player, Vec3.directionFromRotation(0, player.getYRot()).scale(2.6))) return false;
+                s.lead = 12 + random.nextInt(24);
+                hear(player, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, at, 0.7f, 0.6f);
+            }
             default -> {
                 s.yaw = player.getYRot();
                 if (random.nextBoolean()) Cue.send(player, Cue.Kind.MUSIC_CUT, 120);
@@ -381,6 +414,20 @@ public final class Scares {
                 if (t > s.lead + SetPieceEntity.HAND_LIFE) finish(player, s);
             }
             case SUN -> sunDrop(level, player, s, t - s.lead);
+            case FULL_HOUSE -> fullHouse(level, player, s, t - s.lead);
+            case SANDBAG -> {
+                if (t == s.lead) s.prop = setPiece(level, Merrydeep.SANDBAG, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.7)), player.getYRot() + 180f, 0);
+                if (t == s.lead + SetPieceEntity.BAG_FALL) sting(player, SANDBAG);
+                if (t > s.lead + SetPieceEntity.BAG_LIFE) finish(player, s);
+            }
+            case EXIT -> earlyExit(level, player, s, t);
+            case CUTOUT -> {
+                if (t == s.lead) {
+                    s.prop = setPiece(level, Merrydeep.CUTOUT, player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(2)), player.getYRot() + 180f, 0);
+                    sting(player, CUTOUT);
+                }
+                if (t > s.lead + SetPieceEntity.CUTOUT_LIFE) finish(player, s);
+            }
             default -> behindYou(level, player, s, t);
         }
     }
@@ -520,6 +567,45 @@ public final class Scares {
         }
     }
 
+    /** Every one of those empty seats, all at once. */
+    private static void fullHouse(ServerLevel level, ServerPlayer player, Session s, int t) {
+        if (t == 0) {
+            for (Vec3 at : Wick.seats()) {
+                AudienceEntity a = extra(level, Merrydeep.AUDIENCE_RING, at.x, at.y - 2, at.z, 90f);
+                a.setMood(AudienceEntity.Mood.STARING);
+                s.extras.add(a);
+            }
+            sting(player, FULL_HOUSE);
+        }
+        double up = Math.min(Math.clamp(t / 3.0, 0, 1), Math.clamp((SITTING - t) / 4.0, 0, 1));
+        for (int i = 0; i < s.extras.size(); i++) {
+            AudienceEntity a = s.extras.get(i);
+            a.setPos(Wick.seats().get(i).add(0, 2 * (up - 1), 0));
+            turn(a, yaw(a.position(), player.position()));
+        }
+        if (t >= SITTING) finish(player, s);
+    }
+
+    /** Phase 0: the whole Audience running for it, past you. 1: except one. */
+    private static void earlyExit(ServerLevel level, ServerPlayer player, Session s, int t) {
+        AudienceEntity last = s.extras.getLast();
+        if (t % 4 == 1) hear(player, SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.HOSTILE, last.position(), 0.8f, 0.5f);
+        double way = s.yaw > 0 ? -RUN : RUN;
+        for (AudienceEntity a : s.extras) if (a != last) a.setPos(a.position().add(way, 0, 0));
+        Vec3 to = player.position().subtract(last.position()).multiply(1, 0, 1);
+        double step = Math.min(RUN, to.length() - 1.6);
+        turn(last, yaw(last.position(), player.position()));
+        if (step > 0) last.setPos(last.position().add(to.normalize().scale(step)));
+        if (s.phase == 1) last.setPos(last.getX(), player.getY() + 0.5 * Math.min(1, (s.waited + 1) / 3.0), last.getZ());    // up on its toes, to look you in the eye
+        if (s.phase == 0 && (to.length() < 2.6 || t > 90)) {
+            last.setMood(AudienceEntity.Mood.STARING);
+            sting(player, EXIT);
+            next(s);
+        } else if (s.phase == 1 && ++s.waited > 14) {
+            finish(player, s);
+        }
+    }
+
     private static void laughBehind(ServerPlayer player, double distance) {
         hear(player, Merrydeep.LAUGH_WRONG, SoundSource.AMBIENT,
                 player.getEyePosition().subtract(Vec3.directionFromRotation(0, player.getYRot()).scale(distance)), 0.9f, 1f);
@@ -650,8 +736,9 @@ public final class Scares {
         if (Town.inPostOffice(player)) return ", once you leave the post office.";
         return switch (name) {
             case HOUSE -> ", once you're on the street and facing a front door.";
-            case DOUBLE -> ", once you can see along the street.";
-            case BLACKOUT, SUN -> ", once you're standing somewhere open.";
+            case DOUBLE, EXIT -> ", once you can see along the street.";
+            case FULL_HOUSE, SANDBAG -> ", once you're behind the set.";
+            case BLACKOUT, SUN, CUTOUT -> ", once you're standing somewhere open.";
             default -> ".";
         };
     }

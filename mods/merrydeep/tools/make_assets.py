@@ -1008,6 +1008,121 @@ unsmile("mr_thimble", ("patch", (mx + 1, my, mx + 22, my + 5), SHRIMP), ("patch"
 mx, my = 4 * S, 4 * S
 unsmile("gale_flatly", ("patch", (mx + 21, my + 37, mx + 61, my + 43), GALE_SKIN), ("patch", (mx + 53, my + 34, mx + 62, my + 38), GALE_SKIN), ("line", (mx + 34, my + 40, mx + 48, my + 40), (70, 30, 62)))
 
+# ---------------------------------------------------------------- behind the set
+note = tile(CREAM, 3)
+d = ImageDraw.Draw(note)
+d.rectangle((3, 8, 12, 15), fill=CREAM + (255,), outline=(170, 146, 110, 255))
+d.line((3, 8, 7, 12), fill=(170, 146, 110, 255)); d.line((12, 8, 8, 12), fill=(170, 146, 110, 255))
+d.rectangle((7, 11, 8, 12), fill=(74, 190, 196, 255))
+save(note, "textures/block/lost_letter.png")
+write_json("models/block/lost_letter.json", {"textures": {"paper": "merrydeep:block/lost_letter", "particle": "merrydeep:block/lost_letter"},
+           "elements": [{**element(3, 0, 7.6, 13, 8, 8.4, "paper"), "rotation": {"origin": [8, 0, 8], "axis": "x", "angle": -22.5}}]})
+write_json("blockstates/lost_letter.json", {"variants": {"": {"model": "merrydeep:block/lost_letter"}}})
+gap = Image.open(A + "textures/block/plywood.png").convert("RGBA")
+d = ImageDraw.Draw(gap)
+d.rectangle((1, 7, 14, 9), fill=HOLE + (255,)); d.line((1, 6, 14, 6), fill=(120, 86, 50, 255)); d.line((1, 10, 14, 10), fill=(232, 206, 158, 255))
+d.point((5, 8), fill=(255, 236, 160, 255)); d.point((9, 8), fill=(255, 236, 160, 255))                 # somebody's in
+for x, y in ((3, 12), (4, 13), (5, 12), (4, 12), (4, 14)):                                              # an arrow, scratched the wrong way up
+    d.point((x, y - 10), fill=(110, 74, 40, 255))
+shaded("mail_gap", gap)
+way_out = tile((52, 128, 92), 4)
+d = ImageDraw.Draw(way_out)
+d.rectangle((0, 0, 15, 15), outline=(34, 88, 66, 255)); d.rectangle((1, 7, 14, 9), fill=(214, 224, 234, 255), outline=(120, 134, 150, 255))
+shaded("emergency_door", way_out)
+sign = tile((30, 150, 84), 3)
+d = ImageDraw.Draw(sign)
+for k, glyph in enumerate(("111100110100111", "101101010101101", "111010010010111", "111010010010010")):
+    for i, on in enumerate(glyph):
+        if on == "1":
+            d.point((k * 4 + i % 3, 5 + i // 3), fill=(240, 255, 244, 255))
+shaded("exit_sign", sign)
+
+S = 4
+DEEP, DEEP_DARK, HAT, RUBBER = (136, 150, 204), (96, 104, 156), (255, 196, 66), (92, 176, 120)
+s = Skin(128, 64)                                      # Wick
+f = s.box(0, 0, 14, 12, 12, DEEP, 8, DEEP_DARK)
+for face in ("left", "right", "back", "top"):          # freckles, that would glow if anyone asked
+    x0, y0, w, h = f[face]
+    for _ in range(9):
+        x, y = x0 + rng.randrange(3, w - 4), y0 + rng.randrange(3, h - 4)
+        s.d.rectangle((x, y, x + 1, y + 1), fill=(132, 214, 220, 255))
+x0, y0, w, h = f["front"]
+for side in (0, 1):                                    # big eyes, looking at the floor
+    ex = x0 + (5 if side == 0 else w - 25)
+    s.d.ellipse((ex, y0 + 5, ex + 19, y0 + 25), fill=(250, 248, 236, 255), outline=INK + (255,))
+    s.d.ellipse((ex + 6, y0 + 13, ex + 14, y0 + 23), fill=INK + (255,)); s.d.rectangle((ex + 8, y0 + 15, ex + 9, y0 + 16), fill=WHITE + (255,))
+    s.d.line((ex + 1 + (0 if side else 2), y0 + 3 - (2 if side == 0 else -1) + (3 if side == 0 else -1), ex + 17, y0 + (1 if side == 0 else 4)), fill=INK + (255,), width=2)    # worried
+    s.d.ellipse((ex + 6 - 9 + side * 18, y0 + 26, ex + 12 - 9 + side * 18, y0 + 29), fill=(150, 120, 170, 255))
+f = s.box(0, 24, 13, 4, 9, DEEP_DARK, 7)
+grain(s.img, f["top"], (120, 56, 84), 6)
+s.box(44, 24, 1, 2, 1, (250, 240, 214), 5)
+f = s.box(52, 0, 10, 4, 10, HAT, 5)
+x0, y0, w, h = f["front"]
+s.d.polygon(((x0 + 21, y0 + 2), (x0 + 15, y0 + 8), (x0 + 19, y0 + 8), (x0 + 17, y0 + 14), (x0 + 24, y0 + 6), (x0 + 20, y0 + 6)), fill=INK + (255,))    # a bolt
+s.box(52, 14, 12, 1, 12, HAT, 5)
+s.box(92, 0, 1, 9, 1, DEEP_DARK, 5)
+f = s.box(96, 0, 4, 5, 4, (255, 246, 190), 3)
+for face in ("front", "back", "left", "right"):
+    x0, y0, w, h = f[face]
+    s.d.line((x0 + 5, y0 + 2, x0 + 7, y0 + 10), fill=(255, 158, 66, 255)); s.d.line((x0 + 10, y0 + 2, x0 + 8, y0 + 10), fill=(255, 158, 66, 255))
+s.box(96, 9, 3, 1, 3, (170, 178, 188), 5)
+s.box(0, 37, 2, 8, 4, DEEP_DARK, 7)
+s.box(12, 37, 2, 9, 7, DEEP_DARK, 7, (132, 214, 220))
+s.box(30, 37, 4, 3, 5, RUBBER, 5)
+f = s.box(48, 37, 15, 2, 13, (142, 98, 62), 6)
+x0, y0, w, h = f["front"]
+s.d.rectangle((x0 + w // 2 - 4, y0, x0 + w // 2 + 3, y0 + h - 1), fill=BRASS + (255,), outline=BRASS_DARK + (255,))
+s.box(30, 45, 1, 5, 2, (190, 200, 212), 6)
+save(s.img, "textures/entity/wick.png")
+
+BURLAP = (196, 164, 112)
+s = Skin(64, 164)                                      # the sandbag
+f = s.box(0, 0, 14, 17, 11, BURLAP, 14, (120, 84, 50))
+x0, y0, w, h = f["front"]
+cx = x0 + w // 2
+for side in (-1, 1):
+    s.d.ellipse((cx + side * 14 - 8, y0 + 12, cx + side * 14 + 7, y0 + 27), fill=(252, 248, 236, 255), outline=INK + (255,), width=2)
+    s.d.ellipse((cx + side * 14 - 2, y0 + 18, cx + side * 14 + 1, y0 + 21), fill=INK + (255,))
+    s.d.line((cx + side * 14 + 1, y0 + 27, cx + side * 14 + 1, y0 + 34), fill=(252, 248, 236, 255))    # it ran
+s.d.chord((cx - 22, y0 + 14, cx + 21, y0 + 60), 8, 172, fill=HOLE + (255,), outline=(150, 30, 44, 255), width=2)
+for k in range(8):
+    s.d.line((cx - 17 + k * 5, y0 + 39, cx - 17 + k * 5, y0 + 46 + k % 3), fill=(226, 200, 140, 255), width=2)       # sand
+s.box(0, 30, 5, 4, 5, BURLAP, 14)
+for x0, y0, w, h in s.box(56, 0, 1, 160, 1, (206, 170, 110), 8).values():
+    for y in range(y0, y0 + h, 4):
+        s.d.line((x0, y, x0 + w - 1, y + 1), fill=(150, 116, 66, 255))
+save(s.img, "textures/entity/sandbag.png")
+
+s = Skin(64, 64)                                       # the board: a mail carrier waving, with a hole for your face
+f = s.box(0, 0, 28, 38, 1, PLY, 7)
+x0, y0, w, h = f["front"]
+grain(s.img, (x0 + 2, y0 + 2, w - 4, h - 4), (150, 226, 232), 4)
+s.d.rectangle((x0 + 2, y0 + h - 26, x0 + w - 3, y0 + h - 3), fill=BUTTER + (255,))
+cx, cy = x0 + w // 2, y0 + 48
+s.d.rounded_rectangle((cx - 24, cy + 20, cx + 23, y0 + h - 14), 9, fill=TEAL + (255,), outline=INK + (255,), width=2)
+s.d.line((cx + 22, cy + 30, cx + 40, cy - 2), fill=TEAL + (255,), width=10); s.d.ellipse((cx + 35, cy - 14, cx + 49, cy), fill=CREAM + (255,), outline=INK + (255,), width=2)     # hello!
+for k in range(3):
+    s.d.ellipse((cx - 3, cy + 30 + k * 16, cx + 2, cy + 35 + k * 16), fill=BRASS + (255,), outline=BRASS_DARK + (255,))
+s.d.line((cx - 20, cy + 22, cx + 18, cy + 66), fill=(142, 98, 62, 255), width=5)
+s.d.ellipse((cx - 26, cy - 26, cx + 25, cy + 25), fill=CREAM + (255,), outline=INK + (255,), width=2)
+s.d.pieslice((cx - 28, cy - 40, cx + 27, cy + 8), 180, 360, fill=TEAL + (255,), outline=INK + (255,), width=2)
+s.d.rectangle((cx - 32, cy - 18, cx + 31, cy - 13), fill=(44, 112, 112, 255), outline=INK + (255,))
+for r, face in ((19, "front"), (19, "back")):
+    fx, fy, w, h = f[face]
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            if x * x + (y * 1.0) ** 2 <= r * r:
+                s.img.putpixel((fx + w // 2 + x, fy + 48 + y), (0, 0, 0, 0))
+f = s.box(0, 40, 10, 10, 9, (236, 214, 178), 9, (128, 40, 52))
+x0, y0, w, h = f["front"]
+cx = x0 + w // 2
+s.d.ellipse((x0 + 2, y0 + 5, x0 + 17, y0 + 20), fill=(252, 248, 236, 255), outline=INK + (255,)); s.d.ellipse((x0 + 23, y0 + 8, x0 + 34, y0 + 19), fill=(252, 248, 236, 255), outline=INK + (255,))
+s.d.rectangle((x0 + 9, y0 + 12, x0 + 10, y0 + 13), fill=INK + (255,)); s.d.rectangle((x0 + 28, y0 + 13, x0 + 29, y0 + 14), fill=INK + (255,))
+s.d.rounded_rectangle((x0 + 3, y0 + 24, x0 + w - 4, y0 + 36), 4, fill=HOLE + (255,), outline=(150, 30, 44, 255))
+for k in range(7):
+    s.d.rectangle((x0 + 5 + k * 4, y0 + 25, x0 + 7 + k * 4, y0 + 29), fill=(246, 232, 196, 255)); s.d.rectangle((x0 + 6 + k * 4, y0 + 32, x0 + 8 + k * 4, y0 + 35), fill=(246, 232, 196, 255))
+save(s.img, "textures/entity/cutout.png")
+
 # ---------------------------------------------------------------- sounds and names
 SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambient", 2, "An audience laughs at nothing"),
           "creepy.rope_creak": ("ambient", 1, "A rope creaks"), "creepy.felt_drag": ("ambient", 1, "Felt drags on wood"),
@@ -1016,6 +1131,8 @@ SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambien
           "sting.wrong_house": ("hostile", 1, "Someone was home"), "sting.understudy": ("hostile", 1, "Someone runs at you"),
           "sting.cut_to_black": ("hostile", 1, "They're all around you"), "sting.pudding_surprise": ("hostile", 1, "Something comes out of a pudding"),
           "sting.sun_drop": ("hostile", 1, "The sun comes down"), "sting.behind_you": ("hostile", 1, "It was behind you"),
+          "sting.full_house": ("hostile", 1, "Every seat is taken"), "sting.sandbag": ("hostile", 1, "Something drops from the ropes"),
+          "sting.early_exit": ("hostile", 1, "One of them stops"), "sting.cutout": ("hostile", 1, "A board springs up"),
           "clock.ring": ("neutral", 1, "An alarm clock panics"), "clock.stop": ("neutral", 1, "Everything stops"),
           "pearl.theme": ("record", 1, "The pearl hums the town theme")}
 MUSIC = {"music.main_street": "A cheerful band plays", "music.main_street_missing": "The band plays on, one short",
@@ -1053,5 +1170,6 @@ write_json("lang/en_us.json", {
     "block.merrydeep.pearl_lamp": "Pearl Lamp", "entity.merrydeep.audience_seated": "Audience", "entity.merrydeep.spotlight": "Spotlight",
     "entity.merrydeep.coco_plume": "Coco Plume", "entity.merrydeep.mr_thimble": "Mr. Thimble", "entity.merrydeep.gale_flatly": "Gale Flatly",
     "entity.merrydeep.customer": "Customer", "entity.merrydeep.runaway_clock": "Runaway Clock", "entity.merrydeep.last_carrier": "The Last Mail Carrier",
-    "entity.merrydeep.rope_thing": "The Sun's Smile"})
+    "entity.merrydeep.rope_thing": "The Sun's Smile", "entity.merrydeep.wick": "Wick", "entity.merrydeep.sandbag": "Sandbag", "entity.merrydeep.cutout": "Photo Board",
+    "block.merrydeep.lost_letter": "Lost Letter", "block.merrydeep.mail_gap": "Gap in the Plywood", "block.merrydeep.emergency_door": "Emergency Door", "block.merrydeep.exit_sign": "Exit Sign"})
 print("wrote Merrydeep's assets")

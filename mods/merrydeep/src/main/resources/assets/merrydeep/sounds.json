@@ -160,6 +160,34 @@
       "merrydeep:sting/behind_you"
     ]
   },
+  "sting.full_house": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.full_house",
+    "sounds": [
+      "merrydeep:sting/full_house"
+    ]
+  },
+  "sting.sandbag": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.sandbag",
+    "sounds": [
+      "merrydeep:sting/sandbag"
+    ]
+  },
+  "sting.early_exit": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.early_exit",
+    "sounds": [
+      "merrydeep:sting/early_exit"
+    ]
+  },
+  "sting.cutout": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.cutout",
+    "sounds": [
+      "merrydeep:sting/cutout"
+    ]
+  },
   "clock.ring": {
     "category": "neutral",
     "subtitle": "subtitles.merrydeep.clock.ring",

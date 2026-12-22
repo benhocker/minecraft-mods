@@ -36,6 +36,10 @@
   "subtitles.merrydeep.sting.pudding_surprise": "Something comes out of a pudding",
   "subtitles.merrydeep.sting.sun_drop": "The sun comes down",
   "subtitles.merrydeep.sting.behind_you": "It was behind you",
+  "subtitles.merrydeep.sting.full_house": "Every seat is taken",
+  "subtitles.merrydeep.sting.sandbag": "Something drops from the ropes",
+  "subtitles.merrydeep.sting.early_exit": "One of them stops",
+  "subtitles.merrydeep.sting.cutout": "A board springs up",
   "subtitles.merrydeep.clock.ring": "An alarm clock panics",
   "subtitles.merrydeep.clock.stop": "Everything stops",
   "subtitles.merrydeep.pearl.theme": "The pearl hums the town theme",
@@ -105,5 +109,12 @@
   "entity.merrydeep.customer": "Customer",
   "entity.merrydeep.runaway_clock": "Runaway Clock",
   "entity.merrydeep.last_carrier": "The Last Mail Carrier",
-  "entity.merrydeep.rope_thing": "The Sun's Smile"
+  "entity.merrydeep.rope_thing": "The Sun's Smile",
+  "entity.merrydeep.wick": "Wick",
+  "entity.merrydeep.sandbag": "Sandbag",
+  "entity.merrydeep.cutout": "Photo Board",
+  "block.merrydeep.lost_letter": "Lost Letter",
+  "block.merrydeep.mail_gap": "Gap in the Plywood",
+  "block.merrydeep.emergency_door": "Emergency Door",
+  "block.merrydeep.exit_sign": "Exit Sign"
 }

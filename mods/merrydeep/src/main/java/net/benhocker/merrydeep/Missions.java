@@ -41,17 +41,20 @@ public final class Missions {
             WrongOclock.tick(level);
             SunnyForever.tick(level);
             Crowd.tick(level);
+            Wick.tick(level);
         });
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!level.dimension().equals(Merrydeep.LEVEL) || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             BlockPos pos = hit.getBlockPos();
             BlockState state = level.getBlockState(pos);
             if (player instanceof ServerPlayer p ? Finale.touch(p, pos, state) : pos.getX() > Town.STREET_END && Finale.isSocket(state)) return InteractionResult.SUCCESS;
-            boolean wig = Merrydeep.WIGS.contains(state.getBlock()), smudge = state.is(Merrydeep.SMUDGE);
-            if (!wig && !smudge && !state.is(Merrydeep.STAGE_DOOR) && !state.is(Merrydeep.FUSE_SOCKET)) return InteractionResult.PASS;
+            boolean wig = Merrydeep.WIGS.contains(state.getBlock()), smudge = state.is(Merrydeep.SMUDGE), letter = state.is(Merrydeep.LOST_LETTER), gap = state.is(Merrydeep.MAIL_GAP);
+            if (!wig && !smudge && !letter && !gap && !state.is(Merrydeep.STAGE_DOOR) && !state.is(Merrydeep.FUSE_SOCKET)) return InteractionResult.PASS;
             if (player instanceof ServerPlayer p) {
                 if (wig) BigHairDay.pickUp(p, Merrydeep.WIGS.indexOf(state.getBlock()));
                 else if (smudge) SunnyForever.polish(p, pos);
+                else if (letter) Wick.pickUp(p, pos);
+                else if (gap) Wick.post(p);
                 else Finale.knock(p);
             }
             return InteractionResult.SUCCESS;
@@ -66,6 +69,7 @@ public final class Missions {
             WrongOclock.forget();
             SunnyForever.forget();
             Finale.forget();
+            Wick.forget();
         });
     }
 
@@ -82,7 +86,8 @@ public final class Missions {
 
     /** Right-clicking anyone but Nan. */
     public static void click(ServerPlayer player, PuppetEntity puppet) {
-        if (puppet.getType() == Merrydeep.CUSTOMER) BigHairDay.fit(player, puppet);
+        if (puppet.getType() == Merrydeep.WICK) Wick.talk(player);
+        else if (puppet.getType() == Merrydeep.CUSTOMER) BigHairDay.fit(player, puppet);
         else if (puppet.getType() == Merrydeep.RUNAWAY_CLOCK) WrongOclock.stop(player, puppet);
         else for (Mission m : Mission.values()) if (puppet.getType() == giver(m)) talk(player, puppet, m);
     }

@@ -10,6 +10,7 @@ import net.benhocker.merrydeep.Cue;
 import net.benhocker.merrydeep.Merrydeep;
 import net.benhocker.merrydeep.ShowState;
 import net.benhocker.merrydeep.Town;
+import net.benhocker.merrydeep.Wick;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -144,7 +145,7 @@ public final class ScareEffects {
         if (client.level == null || !client.level.dimension().equals(Merrydeep.LEVEL)) return List.of();
         int decay = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW).decay();
         List<Identifier> looks = new ArrayList<>();
-        if (client.player != null && client.player.getX() > Town.STREET_END + 12) looks.add(THEATER);     // its own lighting
+        if (client.player != null && (client.player.getX() > Town.STREET_END + 12 || Wick.behind(client.player))) looks.add(THEATER);     // its own lighting
         else if (decay >= 2 && !calm()) looks.add(decay >= 4 ? EMERGENCY : DRAINED);
         if (slipped()) looks.add(SLIP);
         return looks;

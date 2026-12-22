@@ -9,7 +9,7 @@ Everything in it is original: the characters, town, art, writing and music.
 ![Nan Dollop at her pudding cart](docs/screenshots/nan.png)
 
 So far: the switch, the post office, main street, all four errands, the town falling apart, the
-scares and the finale.
+scares, the finale, and something behind the set.
 
 **This mod has loud, sudden jump scares.** See [Settings](#settings) to make them rarer or quieter,
 or to turn off the flicker.
@@ -125,6 +125,28 @@ they like. You keep the pearl: a lamp that plays the town theme when you right-c
 With cheats on, `/merrydeep finale start` puts the show back on so you can play it again. `laugh`, `clap` and
 `quiet` go straight to a cue, and `finish` to the ending.
 
+## The lost letters
+
+Five letters have washed up round town. There's a glint near each one, and they're worth reading. Finding them
+is optional, and you can do it before or after the finale.
+
+<details>
+<summary>Where they are and where they go (spoilers)</summary>
+
+Behind the post office counter; behind Nan's cart; behind Coco's salon; at the end of the walkway up on the
+rigging; and behind the Pudding Molds house. Right-click one to pick it up. Post them at the gap in the plywood wall, just right
+of where the stage door goes. If you've lost one after finding it, it still counts.
+
+All five bring out **Wick**, a shy anglerfish who does the lights. Follow the light behind the set. And if you've
+met before you go into the Big Applause, the first time it would have finished you, somebody has the
+emergency door open. Once.
+
+![Wick](docs/screenshots/wick.png)
+![Behind the set](docs/screenshots/behind-the-set.png)
+</details>
+
+With cheats on, `/merrydeep letters post` posts all five, and `/merrydeep letters reset` hides them again.
+
 ## The scares
 
 A big one comes every 1 to 2 minutes (by default), and never one of the last two again. Only time
@@ -147,6 +169,10 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
 - **Sun drop**: the sun comes down on its ropes and stops just over your head, with its mouth open.
   It's hung back up exactly as it was.
 - **Behind you**: the laugh track is right behind you. There's nobody there when you look.
+- **Full house**: those empty seats behind the set aren't.
+- **Sandbag**: something drops out of the ropes behind the set, and stops at head height.
+- **Early exit**: the whole Audience comes running down the street and past you. All but one.
+- **Photo board**: one of those painted boards you put your face through springs up out of the sand. Somebody has.
 - In between: the colors slip, the music drops out, or someone says their last line again. Sometimes that's
   a warning. Usually it isn't.
 - Quiet noises somewhere near you, and a laugh track that starts out on cue, then comes late, then
@@ -160,11 +186,15 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
 ![Pudding surprise](docs/screenshots/scare-pudding.png)
 ![Sun drop](docs/screenshots/scare-sun.png)
 ![Behind you](docs/screenshots/scare-behind-you.png)
+![Full house](docs/screenshots/scare-full-house.png)
+![Sandbag](docs/screenshots/scare-sandbag.png)
+![Early exit](docs/screenshots/scare-early-exit.png)
+![Photo board](docs/screenshots/scare-cutout.png)
 </details>
 
 To try one, with cheats on: `/merrydeep scare <name>`, where the name is `hold_for_laughs`,
 `special_delivery`, `wrong_house`, `understudy`, `cut_to_black`, `pudding_surprise`, `sun_drop`,
-`behind_you`, `color_slip`, `music_dropout`, `say_again`, `laugh` or `creepy`.
+`behind_you`, `full_house`, `sandbag` (both only behind the set), `early_exit`, `cutout`, `color_slip`, `music_dropout`, `say_again`, `laugh` or `creepy`.
 
 ## Settings
 
@@ -190,7 +220,7 @@ python3 tools/make_audio.py    # the town theme, laugh track, creepy noises and 
 ```
 
 Everyone's lines are at the top of their errand (`JustDesserts.java`, `BigHairDay.java`,
-`WrongOclock.java`, `SunnyForever.java`), the finale's are in `Finale.java`, the letter is in `Show.java`, and the town is built in
+`WrongOclock.java`, `SunnyForever.java`), the finale's are in `Finale.java`, Wick's and the lost letters are in `Wick.java`, the letter is in `Show.java`, and the town is built in
 `Town.java` and `Backlot.java`. A town that's already built in a world isn't rebuilt when that code changes.
 
 ## Test
@@ -198,9 +228,9 @@ Everyone's lines are at the top of their errand (`JustDesserts.java`, `BigHairDa
 `./gradlew :merrydeep:runClientGameTest` plays the whole episode in a real client: off by default,
 the switch both ways, breathing, dying, dropping a pudding each way, all six deliveries with a
 save and reload in the middle, the reward, and the music. It also checks when scares may and may not
-come, that all eight show up and clean up after themselves (switching off, dying or quitting halfway
+come, that all twelve show up and clean up after themselves (switching off, dying or quitting halfway
 included), the settings, and the flicker limit. A third test plays the
 other three errands in two different orders, tries each reward, looks at every stage of the town, and
 checks it can all be put back. A fourth plays the finale to the credits, dying in every cue and
-quitting in the middle of one. `./gradlew :merrydeep:test` runs the timing, progress, cue and settings
+quitting in the middle of one, and a fifth finds the letters and Wick. `./gradlew :merrydeep:test` runs the timing, progress, cue and settings
 checks alone, in a second or two.

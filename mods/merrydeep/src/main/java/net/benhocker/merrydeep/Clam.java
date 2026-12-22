@@ -30,6 +30,8 @@ final class Clam {
     /** The low corner of each floor drum, two blocks square. */
     static final BlockPos[] DRUMS = {new BlockPos(X - 3, FLOOR, -3), new BlockPos(X + 2, FLOOR, -3), new BlockPos(X + 2, FLOOR, 2), new BlockPos(X - 3, FLOOR, 2)};
     static final BlockPos CABLE = new BlockPos(X + 16, FLOOR + 1, 0);
+    /** Just inside the emergency door. */
+    static final Vec3 WINGS = new Vec3(X - 16, FLOOR + 1, -2.5);
     private static final int CABLE_HIGH = 4, SIGN_BACK = X + 12, SIGN_FRONT = X - 12;
     /** The bottom of each. The front one is up out of the way, or it's all you'd see on the way in. */
     private static final int BACK_Y = FLOOR + 7, FRONT_Y = FLOOR + 11;
@@ -67,6 +69,7 @@ final class Clam {
         for (BlockPos p : SOCKETS) t.set(p.getX(), FLOOR + 1, p.getZ(), Town.paint(DyeColor.GRAY));
         jammed(level, 0);
         drum(level, -1);
+        exit(level, false);
         pearl(t);
         for (int x : new int[] {SIGN_BACK, SIGN_FRONT}) {
             int bottom = x == SIGN_BACK ? BACK_Y : FRONT_Y;
@@ -155,6 +158,14 @@ final class Clam {
             if (d.getY() == 0 && d.getX() >= 0 && d.getX() < 2 && d.getZ() >= 0 && d.getZ() < 2) return i;
         }
         return -1;
+    }
+
+    /** The emergency door, beside the aisle. It takes an electrician to open it. */
+    static void exit(ServerLevel level, boolean open) {
+        Town t = new Town(level, false);
+        t.fill(X - 19, FLOOR + 1, -6, X - 15, FLOOR + 4, -6, Town.felt(DyeColor.BLACK));
+        t.fill(X - 18, FLOOR + 1, -6, X - 16, FLOOR + 3, -6, open ? Town.WATER : Merrydeep.EMERGENCY_DOOR);
+        t.set(X - 17, FLOOR + 4, -6, Merrydeep.EXIT_SIGN);
     }
 
     private static void pearl(Town t) {

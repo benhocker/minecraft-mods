@@ -25,7 +25,7 @@ public class SetPieceRenderer extends EntityRenderer<SetPieceEntity, SetPieceRen
     private static final float HOUSE_SIZE = 2, SUN_SIZE = 2.4f;
     /** The middle of the stopped sun, above the player's feet, in blocks. */
     private static final float SUN_MIDDLE = 4.9f;
-    private final SetPieceModel face, leaves, hand, sun, spotlight;
+    private final SetPieceModel face, leaves, hand, sun, spotlight, sandbag, cutout;
 
     public static class State extends EntityRenderState {
         EntityType<?> type;
@@ -40,6 +40,8 @@ public class SetPieceRenderer extends EntityRenderer<SetPieceEntity, SetPieceRen
         this.hand = new SetPieceModel(context.bakeLayer(SetPieceModel.HAND), SetPieceModel::poseHand);
         this.sun = new SetPieceModel(context.bakeLayer(SetPieceModel.SUN), SetPieceModel::poseSun);
         this.spotlight = new SetPieceModel(context.bakeLayer(SetPieceModel.SPOTLIGHT), SetPieceModel::poseSpotlight);
+        this.sandbag = new SetPieceModel(context.bakeLayer(SetPieceModel.SANDBAG), SetPieceModel::poseSandbag);
+        this.cutout = new SetPieceModel(context.bakeLayer(SetPieceModel.CUTOUT), SetPieceModel::poseCutout);
     }
 
     @Override
@@ -84,6 +86,11 @@ public class SetPieceRenderer extends EntityRenderer<SetPieceEntity, SetPieceRen
             pose.translate(0f, -1.501f, 0f);
             pose.last().normal().rotationX(Mth.HALF_PI);
             draw(spotlight, state, pose, nodes, "spotlight", LightCoordsUtil.FULL_BRIGHT, -1);
+        } else if (state.type == Merrydeep.SANDBAG || state.type == Merrydeep.CUTOUT) {
+            boolean bag = state.type == Merrydeep.SANDBAG;
+            pose.scale(-1f, -1f, 1f);
+            pose.translate(0f, -1.501f, 0f);
+            draw(bag ? sandbag : cutout, state, pose, nodes, bag ? "sandbag" : "cutout", LightCoordsUtil.FULL_BRIGHT, -1);
         } else {
             pose.translate(0f, SUN_MIDDLE + SetPieceModel.sunHeight(state.age), 0f);
             pose.scale(-SUN_SIZE, -SUN_SIZE, SUN_SIZE);

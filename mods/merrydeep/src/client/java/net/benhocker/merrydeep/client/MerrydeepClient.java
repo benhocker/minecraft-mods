@@ -25,11 +25,15 @@ public class MerrydeepClient implements ClientModInitializer {
         ModelLayerRegistry.registerModelLayer(SetPieceModel.HAND, SetPieceModel::hand);
         ModelLayerRegistry.registerModelLayer(SetPieceModel.SUN, SetPieceModel::sun);
         ModelLayerRegistry.registerModelLayer(SetPieceModel.SPOTLIGHT, SetPieceModel::spotlight);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.SANDBAG, SetPieceModel::sandbag);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.CUTOUT, SetPieceModel::cutout);
         // One line each: in a loop they would all be the same object, which the registry refuses.
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.WRONG_HOUSE, SetPieceRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.PUDDING_HAND, SetPieceRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.FALLING_SUN, SetPieceRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.SPOTLIGHT, SetPieceRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.SANDBAG, SetPieceRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.CUTOUT, SetPieceRenderer::new);
         for (Cast cast : Cast.values()) {
             ModelLayerRegistry.registerModelLayer(cast.layer, cast::createLayer);
             EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, cast.type, context -> new PuppetRenderer(context, cast));

@@ -2,6 +2,7 @@ package net.benhocker.merrydeep.client;
 
 import net.benhocker.merrydeep.Merrydeep;
 import net.benhocker.merrydeep.entity.PuppetEntity;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -29,6 +30,7 @@ public class PuppetRenderer extends MobRenderer<PuppetEntity, PuppetRenderer.Sta
         super.extractRenderState(entity, state, partialTicks);
         state.variant = entity.getVariant();
         state.mood = entity.getMood();
+        if (cast == Cast.WICK) state.lightCoords = LightCoordsUtil.FULL_BRIGHT;     // by their own lamp
     }
 
     @Override

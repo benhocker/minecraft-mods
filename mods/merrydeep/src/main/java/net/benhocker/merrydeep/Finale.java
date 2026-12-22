@@ -53,6 +53,7 @@ public final class Finale {
     private static final float DAMAGE = 5;
     /** The Audience can't come for the same person again until this long after the last time. */
     private static final int MERCY = 60;
+    private static final int RESCUE = 90;
     private static final int LUNGE = 8, LUNGE_OVER = 18;
     private static final double LIGHT_SPEED = 0.1, LIGHT_SIZE = 1.9;
 
@@ -85,7 +86,7 @@ public final class Finale {
     /** One go at one cue. */
     private static final class Run {
         final int phase;
-        int time, standBy;
+        int time, standBy, doorOpen;
         /** Of this cue's own two sockets: how far in each fuse is. Five is jammed. */
         final int[] pushes = new int[2];
         long lastPush;
@@ -161,6 +162,8 @@ public final class Finale {
         Clam.build(level);
         Clam.sign(level, "ON AIR", "red");
         phase(level, phase);
+        ShowState state = ShowState.get(level.getServer());
+        state.withMail(state.mail() & ~ShowState.SAVED).save(level.getServer());
         level.playSound(null, Town.STREET_END, FLOOR + 2, 0, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 2f, 0.5f);
         Missions.narrate(level, "The four fuses hum together, a little sharp. The stage door opens. Behind it, something very large is holding its breath.");
     }
@@ -183,6 +186,7 @@ public final class Finale {
         r.time++;
         bars(r, cast);
         lunge(level, cast);
+        if (r.doorOpen > 0 && --r.doorOpen == 0) Clam.exit(level, false);
         if (r.standBy > 0) {
             if (--r.standBy == 0) cue(level, cast);
             else if (r.standBy % 20 == 0) {
@@ -210,6 +214,7 @@ public final class Finale {
         Clam.jammed(level, 2 * (phase - 1));
         Clam.teeth(level, 0);
         Clam.drum(level, -1);
+        Clam.exit(level, false);
         Clam.sign(level, "STAND BY", "white");
         if (SEATED.isEmpty() || SEATED.stream().anyMatch(a -> a.isRemoved())) seat(level);
         for (AudienceEntity a : SEATED) a.setMood(phase == QUIET ? AudienceEntity.Mood.FROZEN : AudienceEntity.Mood.CALM);
@@ -497,6 +502,29 @@ public final class Finale {
         if (hit != null && cast.contains(hit)) hit.hurtServer(level, level.damageSources().magic(), DAMAGE);
     }
 
+    /** What would have finished them, if Wick weren't at the emergency door. Once in every showing, and the cue carries on. */
+    static boolean rescue(ServerPlayer player) {
+        ServerLevel level = player.level();
+        ShowState state = ShowState.get(level.getServer());
+        if (run == null || !state.wick() || state.saved() || !Clam.inside(player)) return false;
+        state.withMail(state.mail() | ShowState.SAVED).save(level.getServer());
+        Run r = run;
+        Clam.exit(level, true);
+        r.doorOpen = RESCUE;
+        Wick.hold(level, Clam.WINGS.add(-0.5, 0, -2), 0f, RESCUE);
+        player.setHealth(player.getMaxHealth() / 2);
+        player.clearFire();
+        player.teleportTo(level, Clam.WINGS.x, Clam.WINGS.y, Clam.WINGS.z, Set.of(), -90f, 0f, true);
+        r.last.remove(player.getUUID());
+        r.meters.put(player.getUUID(), 0);
+        r.mercy.put(player.getUUID(), 2 * MERCY);
+        r.shell = Math.max(r.shell, Rules.SHELL * 0.6f);
+        for (SetPieceEntity light : r.lights) light.setPos(Clam.STAGE.x + 7, FLOOR + 1, light.getZ());
+        level.playSound(null, player.blockPosition(), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.5f, 0.8f);
+        Wick.say(player, "Got you! In here, quick. ...That's the hinge gone. I can't do that again. Go on. You nearly had it.");
+        return true;
+    }
+
     // ---------------------------------------------------------------- clearing up
 
     private static void strikeSet() {
@@ -575,7 +603,7 @@ public final class Finale {
             if (t == FIRST_LINE + m.ordinal() * LINE_EVERY) for (ServerPlayer p : level.players()) Missions.say(p, m, VOICES[m.ordinal()][0]);
         }
         if (t == FIRST_LINE + 4 * LINE_EVERY) Missions.narrate(level, "Nobody laughs. It's the good kind of quiet. In your bag, the pearl is humming something you know.");
-        if (t == CREDITS) for (ServerPlayer p : level.players()) TitleCard.show(p, "MERRYDEEP", CAST);
+        if (t == CREDITS) for (ServerPlayer p : level.players()) TitleCard.show(p, "MERRYDEEP", ShowState.get(level.getServer()).wick() ? CAST.replace("\n \n", "\nWick: lights\n") : CAST);
         if (t >= OVER || level.players().isEmpty()) ending = -1;
     }
 
