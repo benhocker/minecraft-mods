@@ -28,8 +28,8 @@ Merrydeep is **off in every world until you turn it on there**.
 ## What's in it
 
 - **Merrydeep** (`merrydeep:merrydeep`): a bright, shallow-looking sea with a flat butter-colored
-  bed. You breathe and walk normally there, nothing hostile spawns, and only creative players can
-  break the set.
+  bed. You breathe there, and walk, run and jump as if it were dry land; to swim up, press jump again in
+  mid-air and hold it. Nothing hostile spawns, and only creative players can break the set.
 - **The post office**: where you arrive, and where you wake up if you die in Merrydeep. You keep
   everything, whatever the world's keepInventory rule says; dying anywhere else is unchanged. The
   letter in your bag is worth reading.

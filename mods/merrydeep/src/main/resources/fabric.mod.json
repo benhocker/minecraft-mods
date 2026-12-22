@@ -19,6 +19,7 @@
     ]
   },
   "mixins": [
+    "merrydeep.mixins.json",
     {
       "config": "merrydeep.client.mixins.json",
       "environment": "client"

@@ -10,7 +10,8 @@
       "net.benhocker.merrydeep.test.MerrydeepClientTest",
       "net.benhocker.merrydeep.test.ErrandClientTest",
       "net.benhocker.merrydeep.test.FinaleClientTest",
-      "net.benhocker.merrydeep.test.WickClientTest"
+      "net.benhocker.merrydeep.test.WickClientTest",
+      "net.benhocker.merrydeep.test.WalkClientTest"
     ]
   },
   "depends": {

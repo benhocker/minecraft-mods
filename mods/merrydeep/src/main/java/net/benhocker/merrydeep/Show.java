@@ -26,9 +26,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.util.Prediction;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
@@ -176,6 +178,14 @@ public final class Show {
     private static void gills(ServerPlayer player, boolean on) {
         modifier(player, Attributes.OXYGEN_BONUS, "gills", 1024, on);
         modifier(player, Attributes.WATER_MOVEMENT_EFFICIENCY, "gills", 1, on);
+    }
+
+    /**
+     * Whether a player moves as if on dry land. Not in the dark after Gale's sun goes out: then you sink slowly, so
+     * what's on the ropes has time to come down after you. Both sides ask this, and it needs no tidying up.
+     */
+    public static boolean dryLand(Player player) {
+        return player.level().dimension().equals(Merrydeep.LEVEL) && !player.hasEffect(MobEffects.DARKNESS);
     }
 
     static void modifier(ServerPlayer player, Holder<Attribute> attribute, String name, double amount, boolean on) {
