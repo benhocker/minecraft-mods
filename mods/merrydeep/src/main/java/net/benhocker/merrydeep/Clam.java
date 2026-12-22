@@ -68,7 +68,7 @@ final class Clam {
         teeth(level, 0);
         for (BlockPos p : SOCKETS) t.set(p.getX(), FLOOR + 1, p.getZ(), Town.paint(DyeColor.GRAY));
         jammed(level, 0);
-        drum(level, -1);
+        drum(level, -1, false);
         exit(level, false);
         pearl(t);
         for (int x : new int[] {SIGN_BACK, SIGN_FRONT}) {
@@ -143,10 +143,10 @@ final class Clam {
     }
 
     /** Lights one drum, or none. */
-    static void drum(ServerLevel level, int lit) {
+    static void drum(ServerLevel level, int lit, boolean fading) {
         for (int i = 0; i < DRUMS.length; i++) {
             for (BlockPos p : BlockPos.betweenClosed(DRUMS[i], DRUMS[i].offset(1, 0, 1))) {
-                level.setBlock(p, (i == lit ? Merrydeep.FLOOR_DRUM_LIT : Merrydeep.FLOOR_DRUM).defaultBlockState(), Town.FLAGS);
+                level.setBlock(p, (i != lit ? Merrydeep.FLOOR_DRUM : fading ? Merrydeep.FLOOR_DRUM_FADING : Merrydeep.FLOOR_DRUM_LIT).defaultBlockState(), Town.FLAGS);
             }
         }
     }

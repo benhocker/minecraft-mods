@@ -109,7 +109,8 @@ again from the cue you'd got to, with the fuses it needs.
 1. **LAUGH**: keep moving, and stay out of the spotlights. Hold right-click on two of the sockets to jam a
    fuse in each, the wrong way round.
 2. **CLAP**: the shell is closing. Hit whichever floor drum is lit, by punching or right-clicking it, to push it
-   open again; hitting one that isn't lit makes it worse. Jam the last two.
+   open again. Each stays lit for five seconds and turns a dim orange for the last one. Hitting one that isn't lit
+   makes it worse, unless you only just missed it. Jam the last two.
 3. **QUIET**: everything goes silent. Sneak over the seats to the pearl at the back and snip its cable three times
    with Coco's scissors, resting between snips. If you've lost the scissors there's a spare pair.
 

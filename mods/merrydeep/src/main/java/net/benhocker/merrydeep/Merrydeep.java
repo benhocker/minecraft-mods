@@ -77,6 +77,8 @@ public class Merrydeep implements ModInitializer {
     public static final Block CLAM_SEAT = prop("clam_seat", Block.box(1, 0, 1, 15, 8, 15));
     public static final Block FLOOR_DRUM = block("floor_drum");
     public static final Block FLOOR_DRUM_LIT = glowing("floor_drum_lit", 15);
+    /** About to go out. It dims once and stays dim, so it's the same with flashing off. */
+    public static final Block FLOOR_DRUM_FADING = glowing("floor_drum_fading", 11);
     public static final Block PEARL = glowing("pearl", 15);
     public static final Block POWER_CABLE = prop("power_cable", Block.box(4, 0, 4, 12, 16, 12));
     /** What's left of it afterwards: yours to keep, and to put down anywhere. */

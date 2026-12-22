@@ -4,9 +4,12 @@ package net.benhocker.merrydeep;
 public final class Rules {
     /** A meter this full means they've had enough. */
     public static final int LIMIT = 60;
-    /** Ticks from one beat to the next, and how many of them a drum stays lit for. */
-    public static final int BEAT = 26, LIT = 15;
-    public static final float SHELL = 100, CLAP = 17, OFF_BEAT = 6, CLOSING = 0.25f;
+    /**
+     * Ticks from one beat to the next, and how many of them a drum stays lit for: time to be two seconds late, turn
+     * round and run over from the furthest socket. It dims for the last FADE of them, and hitting it is forgiven for GRACE after.
+     */
+    public static final int BEAT = 110, LIT = 100, FADE = 20, GRACE = 20;
+    public static final float SHELL = 100, CLAP = 17, OFF_BEAT = 3, CLOSING = 0.07f;
 
     private Rules() {}
 

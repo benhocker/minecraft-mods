@@ -31,6 +31,12 @@ class RulesTest {
     @Test
     void hittingEveryOtherBeatHoldsTheShell() {
         assertTrue(Rules.CLAP > 2 * Rules.BEAT * Rules.CLOSING);
+        // Two seconds to notice, half to turn, and the run from the furthest socket: 13 blocks away, 4 of them in reach.
+        assertTrue(Rules.LIT > 40 + 10 + 9 / 0.28);
+        assertTrue(Rules.BEAT > Rules.LIT && Rules.LIT > Rules.FADE);
+        // Off the beat never costs as much as a hit gives back, and there are minutes, not seconds, before it shuts.
+        assertTrue(Rules.OFF_BEAT < Rules.CLAP / 2);
+        assertTrue(Rules.SHELL / Rules.CLOSING > 10 * Rules.BEAT);
         assertEquals(0, Rules.teeth(Rules.SHELL));
         assertEquals(4, Rules.teeth(0));
     }

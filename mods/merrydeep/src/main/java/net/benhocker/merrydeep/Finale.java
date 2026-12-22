@@ -93,6 +93,8 @@ public final class Finale {
         float shell = Rules.SHELL;
         int teeth, drum = -1, snips;
         boolean lit;
+        /** Where the beat is, and when the last drum went out. The first lights a second after the sign changes. */
+        int beat = Rules.BEAT - 20, dark;
         final List<SetPieceEntity> lights = new ArrayList<>();
         final Map<UUID, Integer> meters = new HashMap<>(), mercy = new HashMap<>();
         final Map<UUID, Vec3> last = new HashMap<>();
@@ -213,7 +215,7 @@ public final class Finale {
         run.standBy = phase == LAUGH ? CURTAIN_UP : STAND_BY;
         Clam.jammed(level, 2 * (phase - 1));
         Clam.teeth(level, 0);
-        Clam.drum(level, -1);
+        Clam.drum(level, -1, false);
         Clam.exit(level, false);
         Clam.sign(level, "STAND BY", "white");
         if (SEATED.isEmpty() || SEATED.stream().anyMatch(a -> a.isRemoved())) seat(level);
@@ -257,7 +259,7 @@ public final class Finale {
         }));
         r.meter.setProgress(r.standBy > 0 ? 0 : r.phase == CLAP ? r.shell / Rules.SHELL : r.phase == LAUGH ? 1 - worst : worst);
         boolean bad = r.phase == CLAP ? r.shell < 35 : worst > 0.5f;
-        r.meter.setColor(r.lit ? BossEvent.BossBarColor.YELLOW : bad ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.WHITE);
+        r.meter.setColor(bad ? BossEvent.BossBarColor.RED : r.lit ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.WHITE);
     }
 
     private static int jams(Run r) {
@@ -298,17 +300,21 @@ public final class Finale {
 
     private static void clap(ServerLevel level, List<ServerPlayer> cast) {
         Run r = run;
-        int beat = r.time % Rules.BEAT;
+        int beat = r.beat++ % Rules.BEAT;
         if (beat == 0) {
             r.drum = Rules.drum(r.drum, level.getRandom().nextInt(12));
             r.lit = true;
-            Clam.drum(level, r.drum);
+            Clam.drum(level, r.drum, false);
             Vec3 at = Vec3.atLowerCornerOf(Clam.DRUMS[r.drum]).add(1, 1, 1);
             for (ServerPlayer p : cast) Scares.hear(p, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.AMBIENT, at, 1.5f, 1f);
-            for (int i = 0; i < 6; i++) level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.3 + i * 0.4, at.z, 1, 0.1, 0.1, 0.1, 0);
+        } else if (beat == Rules.LIT - Rules.FADE && r.lit) {
+            Clam.drum(level, r.drum, true);
+            Vec3 at = Vec3.atLowerCornerOf(Clam.DRUMS[r.drum]).add(1, 1, 1);
+            for (ServerPlayer p : cast) Scares.hear(p, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.AMBIENT, at, 1.2f, 0.8f);
         } else if (beat == Rules.LIT && r.lit) {
             r.lit = false;
-            Clam.drum(level, -1);
+            r.dark = r.time;
+            Clam.drum(level, -1, false);
         }
         r.shell -= Rules.CLOSING;
         if (r.shell <= 0) {
@@ -323,11 +329,13 @@ public final class Finale {
         }
         if (r.time % 20 == 0) for (ServerPlayer p : cast) Cue.send(p, Cue.Kind.MUSIC_CUT, 30);     // or there'd be two beats
         if (r.time % 5 == 0) {
+            Vec3 at = r.lit ? Vec3.atLowerCornerOf(Clam.DRUMS[r.drum]).add(1, 1, 1) : null;
+            for (int i = 0; at != null && i < 6; i++) level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.3 + i * 0.4, at.z, 1, 0.1, 0.1, 0.1, 0);
             for (ServerPlayer p : cast) {
-                Vec3 to = Vec3.atLowerCornerOf(Clam.DRUMS[r.drum]).add(1, 0, 1).subtract(p.position());
-                if (r.lit) Missions.hint(p, Rules.way(Missions.yaw(to.x, to.z) - p.getYRot()));
+                sockets(level, p);
+                if (r.time - r.lastPush <= 20 && beat > 20) continue;        // let them see how the fuse is going, unless a drum's just lit
+                if (at != null) Missions.hint(p, Rules.way(Missions.yaw(at.x - p.getX(), at.z - p.getZ()) - p.getYRot()));
                 else if (r.shell < 35) Missions.hint(p, "The shell is closing! Hit the lit drum.");
-                else sockets(level, p);
             }
         }
     }
@@ -393,10 +401,13 @@ public final class Finale {
         r.lastPush = r.time;
         if (r.lit && drum == r.drum) {
             r.lit = false;
+            r.dark = r.time;
             r.shell = Math.min(Rules.SHELL, r.shell + Rules.CLAP);
-            Clam.drum(level, -1);
+            Clam.drum(level, -1, false);
             level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1f, 1.2f);
             Missions.hint(player, "On the beat!");
+        } else if (!r.lit && drum == r.drum && r.time - r.dark <= Rules.GRACE) {
+            Missions.hint(player, "Just missed it. Wait for the next one.");
         } else {
             r.shell -= Rules.OFF_BEAT;
             level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 0.6f);

@@ -145,7 +145,19 @@ public class FinaleClientTest implements FabricClientGameTest {
         until(context, server, 40, "a drum should light", l -> l[DRUM] >= 0);
         context.waitTicks(5);
         context.takeScreenshot("clap-1-which-way");
-        until(context, server, 40, "the drum should go out", l -> l[DRUM] < 0);
+        int[] first = look(server);
+        server.runOnServer(s -> {
+            BlockPos lit = DRUMS[Finale.look()[DRUM]];
+            player(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(lit.getX() + 1, 32, lit.getZ() + 1));
+        });
+        context.waitTicks(Rules.LIT - Rules.FADE);
+        check(look(server)[DRUM] == first[DRUM] && server.computeOnServer(s -> ShowState.level(s).getBlockState(DRUMS[first[DRUM]]).is(Merrydeep.FLOOR_DRUM_FADING)), "it should dim before it goes out");
+        context.takeScreenshot("clap-1-going-out");
+        until(context, server, Rules.LIT, "the drum should go out", l -> l[DRUM] < 0);
+        // Too late by a whisker is free. The wrong drum isn't.
+        int shell = look(server)[SHELL];
+        server.runOnServer(s -> use(s, null, DRUMS[first[DRUM]]));
+        check(look(server)[SHELL] >= shell - 1, "just missing it shouldn't cost anything: " + shell + " to " + look(server)[SHELL]);
         until(context, server, 40, "another drum should light", l -> l[DRUM] >= 0);
         server.runOnServer(s -> {
             BlockPos lit = DRUMS[Finale.look()[DRUM]];
@@ -155,28 +167,29 @@ public class FinaleClientTest implements FabricClientGameTest {
         context.takeScreenshot("clap-1");
         // Doing nothing brings the shell down, and then them.
         int waited = 0;
-        while (health(server) == 20 && ++waited < 600) {
+        while (health(server) == 20 && ++waited < 2000) {
             context.waitTick();
-            if (look(server)[SHELL] == 12) context.takeScreenshot("clap-2-closing");
+            if (waited == 1200) context.takeScreenshot("clap-2-closing");
         }
         log("the shell shut after " + waited + " ticks");
         check(waited > 200 && health(server) == 15, "a shut shell should hurt once, and not soon: " + waited);
         jam(context, server, 2, false);
         die(context, server, Finale.CLAP, 2);
+        slowly(context, server);
 
         // On the beat it opens up again; off the beat it doesn't.
         server.runOnServer(s -> at(s, 128.5, 0.5, -90));
-        until(context, server, 200, "the shell should be closing", l -> l[SHELL] < 80 && l[DRUM] >= 0);
+        until(context, server, 500, "the shell should be closing", l -> l[SHELL] < 80 && l[DRUM] >= 0);
         int before = look(server)[SHELL];
         beat(context, server);
         check(look(server)[SHELL] > before + 10, "a hit on the beat should open it: " + before + " to " + look(server)[SHELL]);
         until(context, server, 40, "the drum should go out", l -> l[DRUM] < 0);
-        context.waitTicks(6);
+        context.waitTicks(Rules.GRACE + 2);
         before = look(server)[SHELL];
         server.runOnServer(s -> use(s, null, DRUMS[0]));
-        check(look(server)[SHELL] < before - 3, "a hit off the beat shouldn't: " + before + " to " + look(server)[SHELL]);
+        check(look(server)[SHELL] <= before - Rules.OFF_BEAT, "a hit off the beat shouldn't: " + before + " to " + look(server)[SHELL]);
         // With a real punch, from the middle of the stage.
-        until(context, server, 60, "another drum should light", l -> l[DRUM] >= 0);
+        until(context, server, Rules.BEAT, "another drum should light", l -> l[DRUM] >= 0);
         BlockPos lit = DRUMS[look(server)[DRUM]];
         before = look(server)[SHELL];
         server.runOnServer(s -> {
@@ -194,9 +207,37 @@ public class FinaleClientTest implements FabricClientGameTest {
         check(phase(server) == Finale.QUIET && fuses(server) == 0, "the last two should bring on QUIET: " + phase(server));
     }
 
+    /** Two seconds late every time, then half a second to turn round, and over there on foot. From the opposite drum, and from the last sockets at a run. */
+    private static void slowly(ClientGameTestContext context, TestServerContext server) {
+        for (int i = 0; i < 6; i++) {
+            boolean run = i >= 3;
+            until(context, server, Rules.BEAT, "the last drum should go out", l -> l[DRUM] < 0);
+            until(context, server, Rules.BEAT, "a drum should light", l -> l[DRUM] >= 0);
+            BlockPos lit = DRUMS[look(server)[DRUM]], far = DRUMS[(look(server)[DRUM] + 2) % 4];
+            double x = run ? 135.5 : far.getX() + 1, z = run ? lit.getZ() < 0 ? 6 : -5 : far.getZ() + 1;
+            server.runOnServer(s -> player(s).teleportTo(player(s).level(), x, 32, z, Set.of(), -90f, 0f, true));
+            context.waitTicks(40);
+            server.runOnServer(s -> player(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(lit.getX() + 1, 32, lit.getZ() + 1)));
+            context.waitTicks(10);
+            int before = look(server)[SHELL], walked = 0;
+            if (run) context.getInput().holdKey(o -> o.keySprint);
+            context.getInput().holdKey(o -> o.keyUp);
+            while (++walked < 60 && server.computeOnServer(s -> Math.hypot(player(s).getX() - lit.getX() - 1, player(s).getZ() - lit.getZ() - 1)) > 3.4) context.waitTick();
+            context.getInput().releaseKey(o -> o.keyUp);
+            if (run) context.getInput().releaseKey(o -> o.keySprint);
+            server.runOnServer(s -> player(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, new net.minecraft.world.phys.Vec3(lit.getX() + 1, 32, lit.getZ() + 1)));
+            context.waitTick();
+            context.getInput().holdKeyFor(o -> o.keyAttack, 2);
+            context.waitTicks(1);
+            log("slowly, " + (run ? "from a socket: " : "from the far drum: ") + walked + " ticks on foot, shell " + before + " to " + look(server)[SHELL]);
+            check(look(server)[DRUM] < 0 && look(server)[SHELL] > Math.min(before, 85) + 8, "two seconds late should still be in time: " + java.util.Arrays.toString(look(server)));
+        }
+        check(health(server) == 20 && look(server)[SHELL] > 75, "and enough to hold the shell: " + look(server)[SHELL]);
+    }
+
     /** Waits for the next drum and hits it. */
     private static void beat(ClientGameTestContext context, TestServerContext server) {
-        until(context, server, 60, "a drum should light", l -> l[DRUM] >= 0);
+        until(context, server, Rules.BEAT + 10, "a drum should light", l -> l[DRUM] >= 0);
         server.runOnServer(s -> use(s, null, DRUMS[Finale.look()[DRUM]]));
         context.waitTicks(6);
     }
@@ -426,7 +467,7 @@ public class FinaleClientTest implements FabricClientGameTest {
     /** Runs out of health on the set, the hard way, and walks back in. */
     private static void die(ClientGameTestContext context, TestServerContext server, int cue, int wanted) {
         server.runOnServer(s -> player(s).getInventory().setItem(30, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 7)));
-        for (int i = 0; i < 700 && server.computeOnServer(s -> player(s).getX()) > 0; i++) {
+        for (int i = 0; i < 1500 && server.computeOnServer(s -> player(s).getX()) > 0; i++) {
             server.runOnServer(s -> player(s).setHealth(1));      // or it grows back while you wait
             if (cue == Finale.QUIET) context.getInput().holdKeyFor(o -> o.keyUp, 1);
             else context.waitTick();

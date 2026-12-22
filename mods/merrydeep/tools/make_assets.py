@@ -942,12 +942,14 @@ d.line((5, 2, 11, 4), fill=(214, 160, 64, 255), width=2); d.line((4, 11, 9, 13),
 for x, y in ((1, 4), (2, 9), (13, 2), (14, 11), (13, 7)):
     d.point((x, y), fill=(255, 240, 150, 255))
 shaded("fuse_socket_jammed", jam)
-for name, skin, ring in (("floor_drum", (206, 186, 158), (112, 74, 60)), ("floor_drum_lit", (255, 250, 190), (255, 158, 66))):
+def drum(name, skin, ring):
     img = tile(skin, 4)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 15, 15), outline=ring + (255,), width=2)
     d.line((5, 5, 10, 10), fill=ring + (255,)); d.line((10, 5, 5, 10), fill=ring + (255,))
     shaded(name, img)
+drum("floor_drum", (206, 186, 158), (112, 74, 60))
+drum("floor_drum_lit", (255, 250, 190), (255, 158, 66))
 img = tile((255, 246, 250), 3)
 for y in range(16):
     for x in range(16):                                # a sheen that turns pink, then blue
@@ -1166,10 +1168,11 @@ write_json("lang/en_us.json", {
     "block.merrydeep.red_light": "Emergency Light", "block.merrydeep.stage_door": "Stage Door", "block.merrydeep.fuse_socket": "Fuse Socket",
     "block.merrydeep.smudge": "Smudge",
     "block.merrydeep.fuse_socket_jammed": "Jammed Socket", "block.merrydeep.clam_seat": "Clam Seat", "block.merrydeep.floor_drum": "Floor Drum",
-    "block.merrydeep.floor_drum_lit": "Floor Drum", "block.merrydeep.pearl": "The Pearl", "block.merrydeep.power_cable": "Power Cable",
+    "block.merrydeep.floor_drum_lit": "Floor Drum", "block.merrydeep.floor_drum_fading": "Floor Drum", "block.merrydeep.pearl": "The Pearl", "block.merrydeep.power_cable": "Power Cable",
     "block.merrydeep.pearl_lamp": "Pearl Lamp", "entity.merrydeep.audience_seated": "Audience", "entity.merrydeep.spotlight": "Spotlight",
     "entity.merrydeep.coco_plume": "Coco Plume", "entity.merrydeep.mr_thimble": "Mr. Thimble", "entity.merrydeep.gale_flatly": "Gale Flatly",
     "entity.merrydeep.customer": "Customer", "entity.merrydeep.runaway_clock": "Runaway Clock", "entity.merrydeep.last_carrier": "The Last Mail Carrier",
     "entity.merrydeep.rope_thing": "The Sun's Smile", "entity.merrydeep.wick": "Wick", "entity.merrydeep.sandbag": "Sandbag", "entity.merrydeep.cutout": "Photo Board",
     "block.merrydeep.lost_letter": "Lost Letter", "block.merrydeep.mail_gap": "Gap in the Plywood", "block.merrydeep.emergency_door": "Emergency Door", "block.merrydeep.exit_sign": "Exit Sign"})
+drum("floor_drum_fading", (255, 138, 52), (150, 52, 40))         # last, or the grain of everything after it changes
 print("wrote Merrydeep's assets")
