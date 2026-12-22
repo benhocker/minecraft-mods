@@ -1,5 +1,7 @@
 package net.benhocker.dontwakeit;
 
+import net.minecraft.world.item.ItemStack;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -66,5 +68,24 @@ final class Kit {
         level.setBlock(corner.offset(4, 1, 8), door, 2 | 16);
         level.setBlock(corner.offset(4, 2, 8), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2 | 16);
         level.setBlockAndUpdate(corner.offset(1, 3, 4), Blocks.GLOWSTONE.defaultBlockState());
+    }
+
+    /** Every chest in the mine and everything in it. */
+    static String chests(net.minecraft.server.MinecraftServer server) {
+        StringBuilder all = new StringBuilder();
+        for (net.minecraft.core.BlockPos pos : Mine.state(server).chests) {
+            all.append(pos.toShortString()).append(':');
+            if (Mine.level(server).getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest) for (int i = 0; i < chest.getContainerSize(); i++) {
+                if (!chest.getItem(i).isEmpty()) all.append(i).append('=').append(chest.getItem(i)).append(enchantments(chest.getItem(i))).append(' ');
+            }
+            all.append('\n');
+        }
+        return all.toString();
+    }
+
+    /** In order of name: the game doesn't keep them in any. */
+    private static List<String> enchantments(ItemStack stack) {
+        var on = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentsForCrafting(stack);
+        return on.keySet().stream().map(e -> e.getRegisteredName() + " " + on.getLevel(e)).sorted().toList();
     }
 }

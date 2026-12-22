@@ -36,6 +36,8 @@ public class RestartClientTest implements FabricClientGameTest {
         try {
             if (Files.exists(KEPT.resolve("level.dat"))) {
                 String floors = Files.readString(KEPT.resolve("floors.txt"));
+                Path list = KEPT.resolve("chests.txt");
+                String chests = Files.exists(list) ? Files.readString(list) : null;
                 Path save = context.computeOnClient(c -> c.getLevelSource().getBaseDir()).resolve("restarted");
                 copy(KEPT, save);
                 try (TestSingleplayerContext world = new TestWorldSaveImpl(context, save).open()) {
@@ -49,6 +51,8 @@ public class RestartClientTest implements FabricClientGameTest {
                                 "what he took was lost: " + taken);
                         check(Mine.in(player(s)) && player(s).hasAttached(Mine.WAY_OUT), "they should still be in the mine, with a way out");
                         check(Mine.state(s).floors.stream().map(f -> f.tunnels().toString()).toList().toString().equals(floors), "the mine should be the way it was left");
+                        if (chests == null) log("a mine from before there were chests: now " + Mine.state(s).chests.size());
+                        check(chests == null ? Mine.state(s).chests.size() >= 12 : Kit.chests(s).equals(chests), "the chests should be there, with the same things in: " + Kit.chests(s) + " not " + chests);
                         check(Mine.state(s).toolsTaken, "the tools should still be gone from the chest");
                         Mine.leave(player(s), null);
                         check(player(s).level() == s.overworld(), "the lift should still work");
@@ -64,7 +68,7 @@ public class RestartClientTest implements FabricClientGameTest {
                 log("RestartClientTest: nothing from an earlier run to check yet; run the tests again");
             }
             Path left;
-            String floors;
+            String floors, chests;
             try (TestSingleplayerContext world = context.worldBuilder().create()) {
                 context.waitTicks(40);
                 left = world.getWorldSave().getSaveDirectory();
@@ -102,11 +106,13 @@ public class RestartClientTest implements FabricClientGameTest {
                     for (int tunnel = 0; tunnel < Maze.TUNNELS; tunnel++) Mine.shut(Mine.level(s), mine, Mine.TOP, tunnel);
                     return mine.floors.stream().map(f -> f.tunnels().toString()).toList().toString();
                 });
+                chests = world.getServer().computeOnServer(Kit::chests);
                 context.waitTicks(20);
             }
             if (Files.exists(KEPT)) delete(KEPT);
             copy(left, KEPT);
             Files.writeString(KEPT.resolve("floors.txt"), floors);
+            Files.writeString(KEPT.resolve("chests.txt"), chests);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

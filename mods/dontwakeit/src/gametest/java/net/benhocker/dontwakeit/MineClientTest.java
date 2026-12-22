@@ -79,7 +79,43 @@ public class MineClientTest implements FabricClientGameTest {
                 check(count(player(s), Items.DIAMOND_AXE) == 0 && Catch.taken(player(s)).size() == 1, "the axe should be gone");
                 Scares.clock(player(s));
                 walkable(s, "as it was dug");
+                chests(s, "as it was dug");
             });
+
+            // A mine from before there were chests, with something of a player's where one would go: it stays, and the chests come once.
+            server.runOnServer(s -> {
+                ServerLevel mine = Mine.level(s);
+                MineState state = Mine.state(s);
+                List<BlockPos> were = state.chests;
+                for (BlockPos pos : were) mine.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 256);
+                BlockPos theirs = were.getFirst();
+                mine.setBlockAndUpdate(theirs, Blocks.CRAFTING_TABLE.defaultBlockState());
+                state.chests = null;
+                Mine.state(s);
+                check(mine.getBlockState(theirs).is(Blocks.CRAFTING_TABLE), "what a player built should stay");
+                check(state.chests.size() == were.size() && !state.chests.contains(theirs), "the chests should go round it: " + state.chests);
+                chests(s, "added to an old mine");
+                String full = Kit.chests(s);
+                state.chests = null;                // as if the game went down before that was saved
+                Mine.state(s);
+                check(Kit.chests(s).equals(full), "the same chests, not more of them");
+            });
+            // One of them, to look at.
+            server.runOnServer(s -> {
+                BlockPos chest = Mine.state(s).chests.getLast();
+                BlockPos middle = Mine.middle(Mine.BOTTOM, Mine.cell(chest));
+                Mine.level(s).setBlockAndUpdate(Mine.lampAt(Mine.BOTTOM, Mine.cell(chest)), Things.MINE_LAMP.defaultBlockState().setValue(net.benhocker.dontwakeit.block.MineLampBlock.LIT, true));
+                Vec3 from = Vec3.atBottomCenterOf(middle).add(Integer.signum(middle.getX() - chest.getX()), 0, Integer.signum(middle.getZ() - chest.getZ())), to = Vec3.atCenterOf(chest).subtract(from.add(0, 1.62, 0));
+                player(s).teleportTo(Mine.level(s), from.x, from.y, from.z, Set.of(), (float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90, (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))), true);
+            });
+            context.waitTicks(30);
+            context.takeScreenshot("mine-chest");
+            click(context, server.computeOnServer(s -> Mine.state(s).chests.getLast()));
+            context.waitTicks(15);
+            context.takeScreenshot("mine-chest-open");
+            check(context.computeOnClient(c -> c.player.containerMenu.slots.size()) == 63, "the chest should open");
+            server.runOnServer(s -> player(s).closeContainer());
+            context.waitTicks(5);
 
             // It changes, hundreds of times, and can always be walked through. What a player has touched stays.
             server.runOnServer(s -> {
@@ -94,11 +130,14 @@ public class MineClientTest implements FabricClientGameTest {
                 mine.setBlockAndUpdate(Mine.tunnelMiddle(Mine.BOTTOM, torch).below(), Blocks.TORCH.defaultBlockState());
                 mine.setBlockAndUpdate(Mine.tunnelMiddle(Mine.BOTTOM, dug), Blocks.AIR.defaultBlockState());
                 int changed = 0;
+                String full = Kit.chests(s);
                 for (int i = 0; i < 600; i++) {
                     for (int floor = 0; floor < Mine.FLOORS; floor++) if (Mine.shut(mine, state, floor, mine.getRandom().nextInt(Maze.TUNNELS))) changed++;
                     if (i % 100 == 99) walkable(s, "after " + changed + " changes");
                 }
                 log("the mine changed " + changed + " times");
+                chests(s, "after " + changed + " changes");
+                check(Kit.chests(s).equals(full), "nothing should have happened to the chests");
                 check(changed > 200, "the mine hardly changed: " + changed);
                 check(maze.isOpen(torch) && mine.getBlockState(Mine.tunnelMiddle(Mine.BOTTOM, torch).below()).is(Blocks.TORCH), "a tunnel with a torch in should have been left alone");
                 check(!maze.isOpen(dug) && mine.getBlockState(Mine.tunnelMiddle(Mine.BOTTOM, dug)).isAir(), "rock somebody has dug into should have been left alone");
@@ -283,6 +322,52 @@ public class MineClientTest implements FabricClientGameTest {
         context.waitTicks(5);
         context.runOnClient(c -> c.gameMode.useItem(c.player, InteractionHand.MAIN_HAND));
         context.waitTicks(8);
+    }
+
+    /** How far it is on foot, block by block, from each chest to the nearest other, and what's in them all. */
+    private static void chests(MinecraftServer server, String when) {
+        ServerLevel mine = Mine.level(server);
+        List<Integer> walks = new java.util.ArrayList<>();
+        java.util.Map<Item, Integer> found = new java.util.TreeMap<>(java.util.Comparator.comparing(Item::toString));
+        for (int floor = 0; floor < Mine.FLOORS; floor++) {
+            int on = floor, armored = 0;
+            List<BlockPos> chests = Mine.state(server).chests.stream().filter(pos -> Mine.floor(pos) == on).toList();
+            check(chests.size() >= 4, "only " + chests.size() + " chests on floor " + floor);
+            for (BlockPos chest : chests) {
+                var inside = (net.minecraft.world.level.block.entity.ChestBlockEntity) mine.getBlockEntity(chest);
+                int things = 0;
+                boolean armor = false;
+                for (ItemStack stack : inside) if (!stack.isEmpty()) {
+                    things++;
+                    found.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                    armor |= stack.has(net.minecraft.core.component.DataComponents.EQUIPPABLE) && stack.isEnchanted();
+                    check(!stack.is(Things.MINERS_PICK) && !stack.is(Things.MINERS_LAMP), "his tools don't belong in here");
+                }
+                check(things >= 3, "hardly anything in the chest at " + chest);
+                if (armor) armored++;
+                java.util.Map<BlockPos, Integer> far = new java.util.HashMap<>(java.util.Map.of(chest, 0));
+                ArrayDeque<BlockPos> queue = new ArrayDeque<>(far.keySet());
+                int walk = -1;
+                while (!queue.isEmpty() && walk < 0) {
+                    BlockPos pos = queue.poll();
+                    for (Direction way : Direction.Plane.HORIZONTAL) {
+                        BlockPos next = pos.relative(way);
+                        if (!next.equals(chest) && chests.contains(next)) walk = far.get(pos) + 1;
+                        if (Mine.floor(next) == floor && !far.containsKey(next) && Spots.canStand(mine, next)) {
+                            far.put(next, far.get(pos) + 1);
+                            queue.add(next);
+                        }
+                    }
+                }
+                check(walk > 0, "there's no way from the chest at " + chest);
+                walks.add(walk);
+            }
+            log("floor " + floor + " " + when + ": " + chests.size() + " chests, " + armored + " with armor");
+        }
+        java.util.Collections.sort(walks);
+        log("from each chest to the next, " + when + ": " + walks);
+        log("in them: " + found);
+        check(walks.stream().filter(w -> w < 45 || w > 75).count() <= 1, "the chests should be 45 to 75 blocks apart: " + walks);
     }
 
     /** Walks every block of every floor from the lift, and goes down every ladder. Nowhere may be cut off. */

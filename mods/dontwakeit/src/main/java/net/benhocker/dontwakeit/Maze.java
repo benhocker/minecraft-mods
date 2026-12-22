@@ -16,6 +16,8 @@ import java.util.function.IntPredicate;
  */
 public final class Maze {
     public static final int SIZE = 9, CELLS = SIZE * SIZE, EAST = SIZE * (SIZE - 1), TUNNELS = 2 * EAST;
+    /** The most steps there should be from one chest to the next. */
+    public static final int FAR = 7;
 
     private final BitSet open;
 
@@ -109,24 +111,59 @@ public final class Maze {
     }
 
     /**
+     * Cells spread evenly over the floor: from any one the next is at least five steps off, however the tunnels go, and as many
+     * as possible are no more than {@link #FAR} as they go now.
+     */
+    public List<Integer> spread(IntPredicate taken) {
+        List<Integer> best = List.of();
+        double most = -1;
+        for (int way = 0; way < 26; way++) {
+            // Every thirteenth cell, and eight along for each row down: the closest that five apart can be packed.
+            List<Integer> cells = new ArrayList<>();
+            for (int cell = 0; cell < CELLS; cell++) {
+                int x = way < 13 ? cell % SIZE : SIZE - 1 - cell % SIZE;
+                if ((x + 8 * (cell / SIZE)) % 13 == way % 13 && !taken.test(cell)) cells.add(cell);
+            }
+            double good = cells.stream().filter(cell -> next(cell, cells) <= FAR).count() / (double) cells.size() + cells.size() / 100.0;
+            if (cells.size() < 4 || good <= most) continue;
+            most = good;
+            best = cells;
+        }
+        return best;
+    }
+
+    /** Steps from one of these cells to the nearest other. */
+    public int next(int cell, List<Integer> cells) {
+        int[] steps = steps(cell);
+        // Somewhere cut off is further than anywhere.
+        return cells.stream().filter(c -> c != cell).mapToInt(c -> steps[c] < 0 ? CELLS : steps[c]).min().orElse(0);
+    }
+
+    private int farthest(List<Integer> cells) {
+        return cells.stream().mapToInt(cell -> next(cell, cells)).max().orElse(0);
+    }
+
+    /**
      * Shuts one open tunnel, and opens another if that would cut anything off.
      *
      * @param shut   the open tunnel to shut
      * @param change which other tunnels may be opened
      * @param more   whether to open another even if nothing's cut off, so there are never fewer and fewer
+     * @param stops  cells that mustn't end up further than {@link #FAR} from the next of them, or no further than they are already
      * @return the tunnel that was opened, -1 if none was needed, or -2 if it couldn't be done and nothing has changed
      */
-    public int swap(int shut, IntPredicate change, boolean more, Random random) {
+    public int swap(int shut, IntPredicate change, boolean more, Random random, List<Integer> stops) {
         if (!open.get(shut)) return -2;
+        int far = Math.max(FAR, farthest(stops));
         open.clear(shut);
-        boolean whole = whole();
+        boolean whole = whole() && farthest(stops) <= far;
         if (whole && !more) return -1;
         List<Integer> others = new ArrayList<>();
         for (int tunnel = 0; tunnel < TUNNELS; tunnel++) if (tunnel != shut && !open.get(tunnel) && change.test(tunnel)) others.add(tunnel);
         Collections.shuffle(others, random);
         for (int tunnel : others) {
             open.set(tunnel);
-            if (whole || whole()) return tunnel;
+            if (whole || whole() && farthest(stops) <= far) return tunnel;
             open.clear(tunnel);
         }
         if (whole) return -1;

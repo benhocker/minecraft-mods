@@ -105,6 +105,9 @@ public final class Mine {
         if (state == null) {
             state = MineState.dig(server.overworld().getSeed() ^ 0x5EA41);
             new Digger(mine, state).dig();
+        }
+        if (state.chests == null) {
+            state.chests = MineChests.place(mine, state);
             state.save(mine);
         }
         return state;
@@ -323,7 +326,7 @@ public final class Mine {
     static boolean shut(ServerLevel mine, MineState state, int floor, int tunnel) {
         Maze maze = state.floors.get(floor);
         if (!maze.isOpen(tunnel) || !mayChange(mine, state, floor, tunnel)) return false;
-        int opened = maze.swap(tunnel, t -> mayChange(mine, state, floor, t), true, new Random(mine.getRandom().nextLong()));
+        int opened = maze.swap(tunnel, t -> mayChange(mine, state, floor, t), true, new Random(mine.getRandom().nextLong()), state.stops(floor));
         if (opened == -2) return false;
         fill(mine, state, floor, tunnel, false);
         if (opened >= 0) fill(mine, state, floor, opened, true);

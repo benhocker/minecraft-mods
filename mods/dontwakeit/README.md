@@ -71,6 +71,8 @@ It's a place of its own, so nothing it does can touch your world. You get there 
 - Three floors, joined by ladders under trapdoors. **Tunnels fill in and open up while you aren't looking**, and lamps go out behind
   you. There's always a way through. A tunnel you've put a block in, or dug at, never changes again: torches help.
 - **Lift bells** take you back to where you came from. There's one on every floor, and one that isn't. The lamp over a real one is always lit.
+- **Chests**, one about every 50 to 70 blocks as you walk: iron, gold, diamonds, torches, food, golden apples, enchanted books, and
+  mostly some enchanted armor, iron near the top and diamond further down. They fill once. The tunnels never bury one.
 - What he took is in the **locker** on the bottom floor, in the place he died. Win it back or leave without it: it waits for you.
 - Leave a keepsake on the **cairn** there and it's quiet for a day, up to about three. While it's quiet nothing happens anywhere,
   but going down the mine and using his tools uses the quiet up.
