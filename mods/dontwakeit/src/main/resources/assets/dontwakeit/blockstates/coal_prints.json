@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/coal_prints"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/coal_prints",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/coal_prints",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/coal_prints",
+      "y": 270
+    }
+  }
+}

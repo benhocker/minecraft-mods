@@ -9,6 +9,7 @@ Fabric mods for Minecraft Java 26.4.1, one folder per mod under `mods/`. Each bu
 | [The Mimic](mods/mimic/README.md) | Horror: something fakes your footsteps, doors and chat, then comes out wearing your face. |
 | [Hollow Reef](mods/hollow-reef/README.md) | Horror: a drowned dimension with a diner to run, talking locals and fish, a stalker that moves when you look away, and the Head Cook. Off until you turn it on. |
 | [Merrydeep](mods/merrydeep/README.md) | Horror in disguise: a cancelled undersea cartoon that never stopped playing, and you're its new mail carrier. Off until you turn it on in a world. |
+| [Don't Wake It](mods/dontwakeit/README.md) | Horror: something sleeps under an old mine, and a ghost miner is what it sends to fetch you. Off until you turn it on in a world. |
 
 `tools/install.sh` also installs these third-party mods from [Modrinth](https://modrinth.com), listed in
 `tools/modrinth-mods.txt`:
@@ -66,8 +67,9 @@ without cheats in your own world.
 | The Mimic | `/mimic enable` | `/mimic disable` | `/mimic status` | `config/mimic.json` |
 | Hollow Reef | `/hollowreef enable` | `/hollowreef disable` | `/hollowreef status` | `config/hollowreef.json` |
 | Merrydeep | `/merrydeep enable` | `/merrydeep disable` | `/merrydeep status` | in each world |
+| Don't Wake It | `/dontwakeit enable` | `/dontwakeit disable` | `/dontwakeit status` | in each world |
 
-Hollow Reef and Merrydeep are off until you turn them on.
+Hollow Reef, Merrydeep and Don't Wake It are off until you turn them on.
 
 Merrydeep can be left out of the game altogether with `tools/install.sh --disable merrydeep`, and brought
 back with `tools/install.sh --enable merrydeep`. In each world that has it on, type `/merrydeep disable` and save
@@ -82,7 +84,7 @@ tools/install.sh --disable lambdynamiclights
 tools/install.sh --enable lambdynamiclights
 ```
 
-The names are the jar names without the version: `tallman`, `veinminer`, `mimic`, `hollow-reef`, `merrydeep`, `lambdynamiclights`,
+The names are the jar names without the version: `tallman`, `veinminer`, `mimic`, `hollow-reef`, `merrydeep`, `dontwakeit`, `lambdynamiclights`,
 `fabric-api`. The choice is kept in `config/minecraft-mods.conf` in the game folder (one
 `name = on|off` line each; edit it by hand and run `--list` to apply), so reinstalls keep it.
 Fabric API stays on while a mod that needs it is on. Mod settings in `config/` are never touched.
@@ -92,7 +94,7 @@ On Ubuntu with a Snap or Flatpak launcher the script finds that game folder by i
 
 - `./gradlew build` builds every mod; `./gradlew :veinminer:build` builds one.
 - `./gradlew :tallman:runClient` starts a dev game with that mod.
-- `./gradlew :tallman:runClientGameTest` (or `:veinminer:`, `:mimic:`, `:hollow-reef:`, `:merrydeep:`) runs a mod's automated in-game
+- `./gradlew :tallman:runClientGameTest` (or `:veinminer:`, `:mimic:`, `:hollow-reef:`, `:merrydeep:`, `:dontwakeit:`) runs a mod's automated in-game
   test; screenshots land in `mods/<mod>/build/run/clientGameTest/screenshots`.
 - `python3 -m unittest discover -s tools -p 'test_*.py'` tests the install script's mod switch.
 - Shared versions (Minecraft, Fabric Loader, Fabric API, Loom) are in `gradle.properties`;

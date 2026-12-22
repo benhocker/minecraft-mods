@@ -1,0 +1,222 @@
+package net.benhocker.dontwakeit.entity;
+
+import java.util.Comparator;
+import java.util.UUID;
+
+import net.benhocker.dontwakeit.Catch;
+import net.benhocker.dontwakeit.Haunt;
+import net.benhocker.dontwakeit.HauntState;
+import net.benhocker.dontwakeit.Spots;
+import net.benhocker.dontwakeit.Things;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
+
+/**
+ * The lost miner. He watches, or he comes for you, or he kneels over something of his that you dropped. Nothing hurts him.
+ * Never saved: a world that closes while he's there opens without him.
+ */
+public class MinerEntity extends PathfinderMob {
+    /** What he's doing. FACE is the one that fills the screen for a moment; the client draws it in front of the camera. */
+    public enum Mode { WATCH, HUNT, KNEEL, FACE, STILL }
+
+    private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(MinerEntity.class, EntityDataSerializers.INT);
+    /** How close he has to be to have you, how near a keepsake has to be to turn his head, and how long it holds him. */
+    private static final double REACH = 1.7, NOTICES = 16;
+    public static final int KNEELS = 300;
+    private static final int GIVES_UP = 20 * 75, STARED_OFF = 50;
+
+    private UUID prey;
+    private int time, seen, repath, lost;
+    private double pace = 1;
+    /** Whether a keepsake sends him away afterwards, or only holds him up. */
+    private boolean leavesAfter = true;
+    private int patience = GIVES_UP;
+
+    public MinerEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        getNavigation().setCanOpenDoors(true);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.MOVEMENT_SPEED, 0.33)
+                .add(Attributes.FOLLOW_RANGE, 64).add(Attributes.STEP_HEIGHT, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new OpenDoorGoal(this, false));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(MODE, Mode.WATCH.ordinal());
+    }
+
+    public Mode mode() {
+        return Mode.values()[entityData.get(MODE)];
+    }
+
+    public void setMode(Mode mode) {
+        entityData.set(MODE, mode.ordinal());
+        time = 0;
+        getNavigation().stop();
+    }
+
+    /** Who he's here for. A little quicker the closer the sleeper is to waking: 4.8 blocks a second up to 5.4, and a sprint is 5.6. */
+    public void after(ServerPlayer player, Mode mode) {
+        prey = player.getUUID();
+        pace = 1 + 0.015 * HauntState.get(player.level().getServer()).level();
+        setMode(mode);
+    }
+
+    /** For places with rules of their own: how quick he is, how long he keeps it up, and whether a keepsake ends it. */
+    public void rules(double pace, int patience, boolean leavesAfter) {
+        this.pace = pace;
+        this.patience = patience;
+        this.leavesAfter = leavesAfter;
+    }
+
+    public void setPace(double pace) {
+        this.pace = pace;
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        time++;
+        if (!(prey != null && level.getPlayerByUUID(prey) instanceof ServerPlayer player) || !player.isAlive() || player.isSpectator()) {
+            vanish();
+            return;
+        }
+        if (mode() != Mode.KNEEL) getLookControl().setLookAt(player, 30, 30);
+        switch (mode()) {
+            case WATCH -> watch(player);
+            case HUNT -> hunt(level, player);
+            case KNEEL -> {
+                if (time < KNEELS) return;
+                if (leavesAfter) vanish();
+                else setMode(Mode.HUNT);
+            }
+            case FACE -> {
+                if (time > 24) discard();
+            }
+            case STILL -> {}
+        }
+    }
+
+    /** Stands there until you come close, or have looked at him for a while. */
+    private void watch(ServerPlayer player) {
+        if (Spots.seen(player, getEyePosition())) seen++;
+        if (distanceTo(player) < 9 || seen > STARED_OFF || time > 1500) vanish();
+    }
+
+    private void hunt(ServerLevel level, ServerPlayer player) {
+        if (time > patience) {
+            vanish();
+            return;
+        }
+        ItemEntity bait = keepsake(level);
+        if (bait != null) {
+            if (distanceTo(bait) < 1.8) pickUp(level, bait);
+            else if (--repath <= 0) {
+                repath = 8;
+                getNavigation().moveTo(bait, pace);
+            }
+            return;
+        }
+        double far = distanceTo(player);
+        if (time % Math.clamp((int) far * 2, 10, 40) == 0) Haunt.hear(player, Things.HEARTBEAT, player.position(), (float) Math.clamp(1.3 - far / 40, 0.2, 1), 1f);
+        if (time % 90 == 30) level.playSound(null, getX(), getEyeY(), getZ(), Things.BREATH, SoundSource.HOSTILE, 1.4f, 0.9f + random.nextFloat() * 0.2f);
+        if (far < REACH && hasLineOfSight(player)) {
+            Catch.take(player);
+            return;
+        }
+        if (--repath > 0) return;
+        repath = 8;
+        getNavigation().moveTo(player, pace);
+        var path = getNavigation().getPath();
+        lost = path != null && path.canReach() ? 0 : lost + 8;
+        if (lost > 100) slip(level, player);
+    }
+
+    /** No way to you from here: gone, and standing somewhere nearer you weren't looking. He's a ghost, but he can't come through a wall. */
+    private void slip(ServerLevel level, ServerPlayer player) {
+        lost = 0;
+        BlockPos to = Spots.stand(level, player, 8, 16, 90, true);
+        if (to == null || Spots.seen(player, getEyePosition())) return;
+        puff(level);
+        teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+    }
+
+    private ItemEntity keepsake(ServerLevel level) {
+        return level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(NOTICES, 5, NOTICES), e -> e.getItem().is(Things.KEEPSAKES)).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private void pickUp(ServerLevel level, ItemEntity bait) {
+        bait.getItem().shrink(1);
+        if (bait.getItem().isEmpty()) bait.discard();
+        else bait.setItem(bait.getItem().copy());
+        level.playSound(null, getX(), getY(), getZ(), Things.SOB, SoundSource.HOSTILE, 1.2f, 1f);
+        setMode(Mode.KNEEL);
+    }
+
+    /** Gone, in a breath of coal dust. */
+    public void vanish() {
+        if (isRemoved()) return;
+        if (level() instanceof ServerLevel level && mode() != Mode.FACE) puff(level);
+        discard();
+    }
+
+    private void puff(ServerLevel level) {
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.1, getZ(), 30, 0.3, 0.7, 0.3, 0.01);
+        level.playSound(null, getX(), getY(), getZ(), Things.DUST, SoundSource.HOSTILE, 1f, 1f);
+    }
+
+    /** Not a sword, not lava, not the void. A blow rings, as if it had hit rock. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (source.getEntity() instanceof ServerPlayer) level.playSound(null, getX(), getY() + 1, getZ(), Things.PICK, SoundSource.HOSTILE, 0.8f, 1.3f);
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return mode() != Mode.FACE;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(Things.STEP, 0.9f, 0.9f + random.nextFloat() * 0.2f);
+    }
+
+}

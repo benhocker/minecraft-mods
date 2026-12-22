@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "dontwakeit-test",
+  "version": "0.0.0",
+  "name": "Don't Wake It tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "net.benhocker.dontwakeit.RestartClientTest",
+      "net.benhocker.dontwakeit.HauntClientTest"
+    ]
+  },
+  "depends": {
+    "dontwakeit": "*"
+  }
+}

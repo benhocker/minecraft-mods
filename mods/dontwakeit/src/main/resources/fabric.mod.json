@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "dontwakeit",
+  "version": "${version}",
+  "name": "Don't Wake It",
+  "description": "Something huge sleeps under an old mine, and the village above keeps it that way.",
+  "authors": [
+    "Ben Hocker"
+  ],
+  "license": "CC0-1.0",
+  "icon": "assets/dontwakeit/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.benhocker.dontwakeit.DontWakeIt"
+    ],
+    "client": [
+      "net.benhocker.dontwakeit.client.DontWakeItClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,16 @@
+package net.benhocker.dontwakeit.client;
+
+import net.benhocker.dontwakeit.Things;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+
+public class DontWakeItClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ModelLayerRegistry.registerModelLayer(MinerModel.LAYER, MinerModel::createBodyLayer);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.MINER, MinerRenderer::new);
+        Effects.init();
+    }
+}

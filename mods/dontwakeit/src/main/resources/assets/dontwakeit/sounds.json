@@ -1,0 +1,71 @@
+{
+  "groan": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.groan",
+    "sounds": [
+      "dontwakeit:groan"
+    ]
+  },
+  "pick": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.pick",
+    "sounds": [
+      "dontwakeit:pick_1",
+      "dontwakeit:pick_2",
+      "dontwakeit:pick_3"
+    ]
+  },
+  "heartbeat": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.heartbeat",
+    "sounds": [
+      "dontwakeit:heartbeat"
+    ]
+  },
+  "breath": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.breath",
+    "sounds": [
+      "dontwakeit:breath_1",
+      "dontwakeit:breath_2",
+      "dontwakeit:breath_3"
+    ]
+  },
+  "sob": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sob",
+    "sounds": [
+      "dontwakeit:sob"
+    ]
+  },
+  "caught": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.caught",
+    "sounds": [
+      "dontwakeit:caught"
+    ]
+  },
+  "step": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.step",
+    "sounds": [
+      "dontwakeit:step_1",
+      "dontwakeit:step_2",
+      "dontwakeit:step_3"
+    ]
+  },
+  "dust": {
+    "category": "block",
+    "subtitle": "subtitles.dontwakeit.dust",
+    "sounds": [
+      "dontwakeit:dust"
+    ]
+  },
+  "sting.face": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.face",
+    "sounds": [
+      "dontwakeit:sting/face"
+    ]
+  }
+}

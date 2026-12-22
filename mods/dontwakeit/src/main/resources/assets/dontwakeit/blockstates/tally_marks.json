@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/tally_marks"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/tally_marks",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/tally_marks",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/tally_marks",
+      "y": 270
+    }
+  }
+}

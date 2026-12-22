@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/cold_lamp"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/cold_lamp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/cold_lamp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/cold_lamp",
+      "y": 270
+    }
+  }
+}

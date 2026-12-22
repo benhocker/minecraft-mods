@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/parcel"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/parcel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/parcel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/parcel",
+      "y": 270
+    }
+  }
+}
