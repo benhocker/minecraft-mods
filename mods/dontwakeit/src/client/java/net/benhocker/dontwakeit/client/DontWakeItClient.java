@@ -11,6 +11,9 @@ public class DontWakeItClient implements ClientModInitializer {
     public void onInitializeClient() {
         ModelLayerRegistry.registerModelLayer(MinerModel.LAYER, MinerModel::createBodyLayer);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.MINER, MinerRenderer::new);
+        ModelLayerRegistry.registerModelLayer(EyeRenderer.LAYER, EyeRenderer::createLayer);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.EYE, EyeRenderer::new);
         Effects.init();
+        Outlines.init();
     }
 }

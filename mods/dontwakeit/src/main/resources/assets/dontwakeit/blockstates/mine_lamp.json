@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "dontwakeit:block/mine_lamp_on"
+    },
+    "lit=false": {
+      "model": "dontwakeit:block/mine_lamp_off"
+    }
+  }
+}

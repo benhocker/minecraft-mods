@@ -1,0 +1,33 @@
+{
+  "ambient_light": 0.02,
+  "attributes": {
+    "minecraft:audio/background_music": {},
+    "minecraft:audio/ambient_sounds": {
+      "loop": "dontwakeit:sleeping"
+    },
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "error_message": {
+        "text": "You can hear it breathing through the pillow."
+      }
+    },
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:visual/ambient_light_color": "#0b0a0c",
+    "minecraft:visual/fog_color": "#050405",
+    "minecraft:visual/sky_color": "#000000",
+    "minecraft:visual/fog_start_distance": 4.0,
+    "minecraft:visual/fog_end_distance": 44.0
+  },
+  "coordinate_scale": 1.0,
+  "has_ceiling": true,
+  "has_ender_dragon_fight": false,
+  "has_fixed_time": true,
+  "has_skylight": false,
+  "height": 128,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "logical_height": 128,
+  "min_y": 0,
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0
+}

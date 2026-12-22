@@ -31,8 +31,32 @@ quicker than a walk and a little slower than a sprint. Weapons do nothing.
 and he stops for it**, and then he goes. If you haven't got one, run. New ones keep turning up as bait, which is worth
 taking once it's awake anyway.
 
-**Being caught** never hurts you. You wake up somewhere else and one thing from your bag is gone. He never takes his own things,
-or a shulker box or bundle. It's a couple of days before he can catch you again.
+**Being caught** never hurts you. You wake up deep in the mine and one thing from your bag is gone. He never takes his own things,
+or a shulker box or bundle, and never keeps more than five things. It's a couple of days before he can catch you again up top.
+
+![His face](docs/screenshots/caught.png)
+![The sleeper](docs/screenshots/scare-eye.png)
+
+## The mine
+
+It's a place of its own, so nothing it does can touch your world. You get there by being dragged, or by sneaking and using a
+**brass tally** deep in a cave.
+
+- Three floors, joined by ladders under trapdoors. **Tunnels fill in and open up while you aren't looking**, and lamps go out behind
+  you. There's always a way through. A tunnel you've put a block in, or dug at, never changes again: torches help.
+- **Lift bells** take you back to where you came from. There's one on every floor, and one that isn't. The lamp over a real one is always lit.
+- What he took is in the **locker** on the bottom floor, in the place he died. Win it back or leave without it: it waits for you.
+- Leave a keepsake on the **cairn** there and it's quiet for a day, up to about three. While it's quiet nothing happens anywhere,
+  but going down the mine and using his tools uses the quiet up.
+- **Jump scares come every minute or two down here**, and they're loud.
+- Dying in the mine puts you back where you went in, with everything you had. Mobs from outside don't spawn there.
+
+### His tools
+
+In the chest where he died, once per world. Every use wakes the sleeper a little more.
+
+- **The Miner's Pick** digs faster than netherite. Right-click to see ore through the rock, 12 blocks round.
+- **The Miner's Good Lamp** shows up what isn't what it looks like. It lights your way if you have LambDynamicLights (`tools/install.sh` adds it).
 
 ## Settings
 
@@ -47,7 +71,7 @@ or a shulker box or bundle. It's a couple of days before he can catch you again.
 ## Trying it out
 
 With cheats on, `/dontwakeit` also has: `info`, `rouse` (wake it), `wake <0-1000>` (set how close the sleeper is to waking),
-`calm <days>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch` and `keepsakes`.
+`calm <days>`, `mine` (in and out), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch` and `keepsakes`.
 
 ## Developing
 

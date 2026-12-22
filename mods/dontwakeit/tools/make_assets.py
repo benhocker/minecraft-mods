@@ -177,6 +177,68 @@ model("parcel", {"wrap": "parcel"}, [element(3, 0, 4, 13, 6, 12, "wrap", uv=[0, 
                                      element(6, 6, 7, 10, 7.2, 9, "wrap", uv=[7, 7, 9, 9])])
 turned("parcel", "Parcel")
 
+# ---------------------------------------------------------------- the mine
+lamp_textures("mine_lamp_on", FLAME, IRON)
+lamp_textures("mine_lamp_off", (40, 40, 44), IRON)
+for lit in ("on", "off"):
+    model(f"mine_lamp_{lit}", {"side": f"mine_lamp_{lit}_side", "top": f"mine_lamp_{lit}_top"}, [
+        element(5, 6, 5, 11, 7, 11, "top"),
+        element(5.5, 7, 5.5, 10.5, 12, 10.5, "side", ("north", "south", "east", "west"), [2, 3, 14, 13]) | ({"light_emission": 13} if lit == "on" else {}),
+        element(5, 12, 5, 11, 13, 11, "top"),
+        element(7.5, 13, 7.5, 8.5, 16, 8.5, "top", ("north", "south", "east", "west"))])
+write_json("blockstates/mine_lamp.json", {"variants": {"lit=true": {"model": "dontwakeit:block/mine_lamp_on"}, "lit=false": {"model": "dontwakeit:block/mine_lamp_off"}}})
+LANG["block.dontwakeit.mine_lamp"] = "Mine Lamp"
+
+canvas = tile((96, 84, 62), 9)
+for i in range(16):
+    canvas.putpixel((i, 4), shade((60, 50, 36), rng.randint(-4, 4)))
+for x, y in ((3, 7), (4, 8), (10, 11), (11, 11), (7, 13)):
+    canvas.putpixel((x, y), COAL + (255,))
+save(canvas, "textures/block/miners_bag.png")
+model("miners_bag", {"canvas": "miners_bag"}, [element(4, 0, 5, 12, 7, 11, "canvas"), element(5, 7, 6, 11, 9, 10, "canvas"),
+                                               element(7, 6, 4.5, 9, 9.2, 5, "canvas", uv=[0, 3, 2, 6])])
+turned("miners_bag", "Miner's Bag")
+
+save(tile(OAK, 8), "textures/block/bell_post.png")
+bell = tile(BRASS, 10)
+for x in range(16):
+    bell.putpixel((x, 13), shade(BRASS, -60))
+save(bell, "textures/block/bell.png")
+for name in ("lift_bell", "false_bell"):                 # you can't tell by looking
+    model(name, {"post": "bell_post", "bell": "bell"}, [
+        element(7, 0, 9, 9, 16, 11, "post"), element(7, 14, 5, 9, 16, 9, "post"),
+        element(5.5, 8, 4.5, 10.5, 13, 9.5, "bell"), element(5, 7, 4, 11, 8, 10, "bell"), element(7.5, 5.5, 6.5, 8.5, 7, 7.5, "post")])
+    turned(name, "Lift Bell")
+
+door = tile((84, 92, 88), 6)
+d = ImageDraw.Draw(door)
+d.rectangle((1, 0, 14, 15), outline=shade((84, 92, 88), -34))
+for y in (3, 5, 7):
+    d.line((4, y, 11, y), fill=shade((84, 92, 88), -44))
+d.rectangle((11, 10, 12, 12), fill=BRASS + (255,))
+for _ in range(16):
+    door.putpixel((rng.randrange(16), rng.randrange(9, 16)), RUST + (255,))
+save(door, "textures/block/locker_front.png")
+save(tile((74, 82, 78), 7), "textures/block/locker_side.png")
+model("locker", {"side": "locker_side", "front": "locker_front"}, [
+    {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {f: {"texture": "#front" if f == "north" else "#side", "cullface": f} for f in FACES}}])
+turned("locker", "Locker")
+
+lid = tile(shade(OAK, -40), 7)
+d = ImageDraw.Draw(lid)
+for x in (2, 13):
+    d.line((x, 0, x, 15), fill=IRON + (255,))
+d.rectangle((6, 6, 9, 10), fill=IRON + (255,))
+d.rectangle((7, 8, 8, 9), fill=COAL + (255,))
+save(lid, "textures/block/tool_chest.png")
+model("tool_chest", {"wood": "tool_chest"}, [element(1, 0, 3, 15, 8, 13, "wood", uv=[0, 0, 16, 16]), element(0.5, 8, 2.5, 15.5, 11, 13.5, "wood", uv=[0, 0, 16, 5])])
+turned("tool_chest", "The Miner's Tool Chest")
+
+save(tile((86, 86, 92), 12), "textures/block/cairn.png")
+model("cairn", {"stone": "cairn"}, [element(1, 0, 2, 9, 3, 11, "stone"), element(8, 0, 4, 15, 4, 14, "stone"), element(3, 3, 5, 12, 6, 12, "stone"),
+                                    element(5, 6, 6, 11, 8, 10, "stone"), element(7, 8, 7, 9.5, 9, 9.5, "stone")])
+turned("cairn", "Cairn")
+
 # ---------------------------------------------------------------- his things
 flat_item("letter", art(["", "", "  pppppppppppp  ", "  pPPPPPPPPPPp  ", "  pPiiiiiiiPPp  ", "  pPPPPPPPPPPp  ", "  pPiiiiiPPPPp  ", "  pPPPPPPPPPPp  ",
                          "  pPiiiiiiiiPp  ", "  pPPPPPPPPkkp  ", "  pPiiiiPPkkkp  ", "  pPPPPPPPkkPp  ", "  pppppppppppp  "],
@@ -197,6 +259,14 @@ flat_item("photograph", art(["", "  wwwwwwwwwwww  ", "  wssssssssssw  ", "  wsss
 flat_item("tin_whistle", art(["", "", "            tt  ", "           tTt  ", "          tTt   ", "         tdt    ", "        tTt     ", "       tdt      ", "      tTt       ",
                               "     tdt        ", "    tTt         ", "   rrr          ", "  rRr           ", "  rr            "],
                              {"t": shade(IRON, -10), "T": shade(IRON, 60), "d": COAL, "r": (120, 40, 36), "R": (170, 60, 50)}), "Tin Whistle")
+
+flat_item("miners_pick", art(["", "     iiiiii     ", "    iIIIIIIii   ", "    iii  iIIIi  ", "          iIIIi ", "         oOiiIi ", "        oOo  iIi", "       oOo   iIi",
+                              "      oOo    iIi", "     oOo      ii", "    oOo       i ", "   oOo          ", "  oOo           ", " rRo            ", " rr             "],
+                             {"i": shade(IRON, -50), "I": (130, 124, 140), "o": shade(OAK, -50), "O": OAK, "r": (90, 20, 20), "R": (140, 30, 30)}), "The Miner's Pick")
+write_json("models/item/miners_pick.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": "dontwakeit:item/miners_pick"}})
+flat_item("miners_lamp", art(["      kkkk      ", "     k    k     ", "     k    k     ", "     bbbbbb     ", "    bBBBBBBb    ", "    bggGGggb    ", "    bgGGGGgb    ",
+                              "    bGGWWGGb    ", "    bGWWWWGb    ", "    bGGWWGGb    ", "    bgGGGGgb    ", "    bggGGggb    ", "    bBBBBBBb    ", "   bBBBBBBBBb   ", "   bbbbbbbbbb   "],
+                             {"k": shade(IRON, -40), "b": shade(BRASS, -70), "B": BRASS, "g": (40, 90, 40), "G": (104, 214, 84), "W": (226, 255, 210)}), "The Miner's Good Lamp")
 
 # ---------------------------------------------------------------- the miner: every model pixel is 4x4 texels
 S = 4
@@ -288,6 +358,42 @@ save(miner.img, "textures/entity/miner.png")
 save(glow.img, "textures/entity/miner_glow.png")
 LANG["entity.dontwakeit.miner"] = "The Lost Miner"
 
+# ---------------------------------------------------------------- the eye: every model pixel is 2x2 texels, and the lids are rock
+S = 2
+eye = Skin(128, 128)
+x0, y0, w, h = eye.box(0, 0, 48, 48, 1, (176, 148, 60), 6)["front"]
+for y in range(h):
+    for x in range(w):
+        dx, dy = (x - w / 2) / (w / 2), (y - h / 2) / (h / 2)
+        r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+        c = (214, 190, 96) if r < 0.34 else (188, 120, 34) if r < 0.62 + 0.05 * math.sin(a * 23) else (96, 40, 20)
+        glow_ = 26 * math.sin(a * 41 + 3 * math.sin(a * 7)) * (r > 0.2) - 46 * max(0, r - 0.7)
+        eye.img.putpixel((x0 + x, y0 + y), shade(c, glow_ + rng.randint(-8, 8)) if r < 1.12 + rng.uniform(0, 0.05) else (0, 0, 0, 0))
+for _ in range(14):                                     # veins
+    a = rng.uniform(0, math.tau)
+    r = 1.3
+    while r > 0.62:
+        x, y = int(w / 2 + math.cos(a) * r * w / 2), int(h / 2 + math.sin(a) * r * h / 2)
+        if 0 <= x < w and 0 <= y < h and r < 1.12:
+            eye.img.putpixel((x0 + x, y0 + y), (120, 16, 12, 255))
+        r -= 0.012
+        a += rng.uniform(-0.05, 0.05)
+x0, y0, w, h = eye.box(100, 0, 8, 30, 1, (6, 4, 6), 2)["front"]
+for y in range(h):                                      # a slit, not a block
+    half = w / 2 * math.sin(math.pi * (y + 0.5) / h) ** 0.8
+    for x in range(w):
+        if abs(x - w / 2 + 0.5) > half:
+            eye.img.putpixel((x0 + x, y0 + y), (0, 0, 0, 0))
+for v in (50, 76):
+    x0, y0, w, h = eye.box(0, v, 48, 24, 1, (72, 72, 78), 10)["front"]
+    for _ in range(60):
+        x, y, n = rng.randrange(w - 8), rng.randrange(h), rng.randint(3, 8)
+        eye.d.line((x0 + x, y0 + y, x0 + x + n, y0 + min(h - 1, y + rng.randint(-1, 1))), fill=shade((72, 72, 78), rng.choice((-26, -18, 12))))
+    edge = y0 + h - 3 if v == 50 else y0
+    eye.d.rectangle((x0, edge, x0 + w - 1, edge + 2), fill=(48, 26, 26, 255))       # where the lids meet, wet
+save(eye.img, "textures/entity/eye.png")
+LANG["entity.dontwakeit.eye"] = "The Sleeper"
+
 # ---------------------------------------------------------------- icon, words, sounds
 icon = Image.new("RGBA", (128, 128), (8, 7, 9, 255))
 d = ImageDraw.Draw(icon)
@@ -304,7 +410,11 @@ save(icon, "icon.png")
 # name: (category, how many files, subtitle)
 SOUNDS = {"groan": ("hostile", 1, "Something shifts, far below"), "pick": ("hostile", 3, "Pick strikes rock"), "heartbeat": ("hostile", 1, "Your heart pounds"),
           "breath": ("hostile", 3, "Somebody breathes out dust"), "sob": ("hostile", 1, "The miner weeps"), "caught": ("hostile", 1, "You are carried down"),
-          "step": ("hostile", 3, "Heavy boots"), "dust": ("block", 1, "Dust settles"), "sting.face": ("hostile", 1, "HE HAS YOU")}
+          "step": ("hostile", 3, "Heavy boots"), "dust": ("block", 1, "Dust settles"), "lamp_pop": ("block", 1, "A lamp goes out"),
+          "rock_shift": ("block", 2, "Rock moves"), "lift_bell": ("block", 1, "A bell rings"), "slap": ("hostile", 3, "A hand hits the wall"),
+          "tool_hum": ("player", 1, "The tool hums"), "sleeping": ("ambient", 1, "Something breathes, very slowly"),
+          "sting.face": ("hostile", 1, "HE HAS YOU"), "sting.runs": ("hostile", 1, "HE'S RUNNING"), "sting.behind": ("hostile", 1, "HE'S BEHIND YOU"),
+          "sting.cave_in": ("hostile", 1, "THE ROOF GOES"), "sting.hands": ("hostile", 1, "EVERY HAND AT ONCE"), "sting.eye": ("hostile", 1, "IT LOOKS AT YOU")}
 write_json("sounds.json", {key: {"category": category, "subtitle": f"subtitles.dontwakeit.{key}",
                                  "sounds": [f"dontwakeit:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
                            for key, (category, count, _) in SOUNDS.items()})

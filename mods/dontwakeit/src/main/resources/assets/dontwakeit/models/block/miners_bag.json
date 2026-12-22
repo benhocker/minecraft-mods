@@ -1,0 +1,141 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "canvas": "dontwakeit:block/miners_bag",
+    "particle": "dontwakeit:block/miners_bag"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        5
+      ],
+      "to": [
+        12,
+        7,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#canvas"
+        },
+        "south": {
+          "texture": "#canvas"
+        },
+        "east": {
+          "texture": "#canvas"
+        },
+        "west": {
+          "texture": "#canvas"
+        },
+        "up": {
+          "texture": "#canvas"
+        },
+        "down": {
+          "texture": "#canvas"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        7,
+        6
+      ],
+      "to": [
+        11,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#canvas"
+        },
+        "south": {
+          "texture": "#canvas"
+        },
+        "east": {
+          "texture": "#canvas"
+        },
+        "west": {
+          "texture": "#canvas"
+        },
+        "up": {
+          "texture": "#canvas"
+        },
+        "down": {
+          "texture": "#canvas"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        6,
+        4.5
+      ],
+      "to": [
+        9,
+        9.2,
+        5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#canvas",
+          "uv": [
+            0,
+            3,
+            2,
+            6
+          ]
+        }
+      }
+    }
+  ]
+}

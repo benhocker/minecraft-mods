@@ -61,11 +61,91 @@
       "dontwakeit:dust"
     ]
   },
+  "lamp_pop": {
+    "category": "block",
+    "subtitle": "subtitles.dontwakeit.lamp_pop",
+    "sounds": [
+      "dontwakeit:lamp_pop"
+    ]
+  },
+  "rock_shift": {
+    "category": "block",
+    "subtitle": "subtitles.dontwakeit.rock_shift",
+    "sounds": [
+      "dontwakeit:rock_shift_1",
+      "dontwakeit:rock_shift_2"
+    ]
+  },
+  "lift_bell": {
+    "category": "block",
+    "subtitle": "subtitles.dontwakeit.lift_bell",
+    "sounds": [
+      "dontwakeit:lift_bell"
+    ]
+  },
+  "slap": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.slap",
+    "sounds": [
+      "dontwakeit:slap_1",
+      "dontwakeit:slap_2",
+      "dontwakeit:slap_3"
+    ]
+  },
+  "tool_hum": {
+    "category": "player",
+    "subtitle": "subtitles.dontwakeit.tool_hum",
+    "sounds": [
+      "dontwakeit:tool_hum"
+    ]
+  },
+  "sleeping": {
+    "category": "ambient",
+    "subtitle": "subtitles.dontwakeit.sleeping",
+    "sounds": [
+      "dontwakeit:sleeping"
+    ]
+  },
   "sting.face": {
     "category": "hostile",
     "subtitle": "subtitles.dontwakeit.sting.face",
     "sounds": [
       "dontwakeit:sting/face"
+    ]
+  },
+  "sting.runs": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.runs",
+    "sounds": [
+      "dontwakeit:sting/runs"
+    ]
+  },
+  "sting.behind": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.behind",
+    "sounds": [
+      "dontwakeit:sting/behind"
+    ]
+  },
+  "sting.cave_in": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.cave_in",
+    "sounds": [
+      "dontwakeit:sting/cave_in"
+    ]
+  },
+  "sting.hands": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.hands",
+    "sounds": [
+      "dontwakeit:sting/hands"
+    ]
+  },
+  "sting.eye": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.eye",
+    "sounds": [
+      "dontwakeit:sting/eye"
     ]
   }
 }

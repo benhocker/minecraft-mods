@@ -53,6 +53,8 @@ public final class Haunt {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             TASKS.clear();
             BUSY.clear();
+            Mine.forget();
+            Scares.forget();
         });
         ServerTickEvents.END_SERVER_TICK.register(Haunt::tick);
     }
@@ -60,7 +62,10 @@ public final class Haunt {
     private static void tick(MinecraftServer server) {
         runTasks(server);
         HauntState state = HauntState.get(server);
-        for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) Catch.tick(player, state);
+        for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+            Catch.tick(player, state);
+            Mine.tick(player, state);
+        }
         if (!state.enabled) return;
         if (state.quietUntil - clock(server) > LONGEST_QUIET) state.quietUntil = clock(server) + LONGEST_QUIET;
         if (active(server) && server.getTickCount() % CREEP == 0 && state.wake < HauntState.MOST) state.wake++;
@@ -69,6 +74,7 @@ public final class Haunt {
             Bait.tick(player, state);
             Signs.tick(player, state);
             Hunt.tick(player, state);
+            Scares.tick(player);
         }
         if (server.getTickCount() % 20 == 0) state.save(server);
     }

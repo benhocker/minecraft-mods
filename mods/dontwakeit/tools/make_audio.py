@@ -225,6 +225,124 @@ def sting_face():
     return np.tanh(2.6 * (0.5 * scream + slam + 0.7 * cluster + 1.1 * boom(t, 40)))
 
 
+def lamp_pop():
+    """A filament going: a tick, a pop, and glass ringing in a wire cage."""
+    rng = np.random.default_rng(50)
+    t = seconds(0.6)
+    ring = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d, g in ((3100, 22, .5), (4370, 30, .4), (1240, 26, .3)))
+    return shape_noise(rng, len(t), lambda f: f / (800 + f)) * np.exp(-t * 70) + 0.5 * ring + 0.6 * np.sin(2 * np.pi * 150 * t) * np.exp(-t * 40)
+
+
+def rock_shift(seed):
+    """Tonnes of stone sliding over stone, trying not to be heard."""
+    rng = np.random.default_rng(seed)
+    t = seconds(2.4)
+    s = shape_noise(rng, len(t), lambda f: f / (50 + f) / (1 + (f / 260) ** 2)) * swell(t / t[-1], 0.8) * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * t + 3 * np.sin(5 * t)))
+    for _ in range(26):
+        k = seconds(0.05)
+        mix_at(s, rng.uniform(0.3, 2.2), shape_noise(rng, len(k), lambda f: f / (600 + f)) * np.exp(-k * 90) * rng.uniform(0.05, 0.25))
+    return room(rng, s, 1.2, 0.5)
+
+
+def lift_bell():
+    rng = np.random.default_rng(53)
+    t = seconds(3)
+    out = np.zeros(len(t))
+    for at in (0, 0.5):
+        k = seconds(2.4)
+        mix_at(out, at, sum(g * np.sin(2 * np.pi * f * k) * np.exp(-k * d) for f, d, g in ((622, 1.8, 1), (746, 2.4, .5), (1244, 3.5, .5), (1871, 6, .35), (3320, 12, .2))))
+    return room(rng, out, 1.6, 0.6)
+
+
+def slap(seed):
+    rng = np.random.default_rng(seed)
+    t = seconds(0.35)
+    return room(rng, shape_noise(rng, len(t), lambda f: f / (250 + f) / (1 + (f / 2600) ** 2)) * np.exp(-t * 55) + 0.7 * np.sin(2 * np.pi * 130 * t) * np.exp(-t * 45), 0.3, 0.3)
+
+
+def tool_hum():
+    t = seconds(1.8)
+    return sum(g * np.sin(2 * np.pi * f * t + 2 * np.sin(2 * np.pi * 3 * t)) for f, g in ((110, 1), (165, .6), (220.7, .5), (331, .3))) * swell(t / t[-1], 1.2)
+
+
+def sleeping():
+    """The loop under everything: one breath in and one out, sixteen seconds long, and dripping. The ends meet."""
+    rng = np.random.default_rng(57)
+    n = int(16 * SR)
+    t = np.arange(n) / SR
+    x = t / 16
+    inn, out = np.maximum(0, np.sin(2 * np.pi * x)) ** 1.4, np.maximum(0, -np.sin(2 * np.pi * x)) ** 1.2
+    # Noise shaped by a whole-length transform wraps round, so the loop has no seam.
+    s = 0.8 * shape_noise(rng, n, low(170, 3)) * inn + shape_noise(rng, n, low(110, 3)) * out + 0.16 * shape_noise(rng, n, low(300))
+    s += 0.3 * out * np.sin(2 * np.pi * 38 * t) * (1 + 0.5 * np.sin(2 * np.pi * 6 * t))
+    for _ in range(9):
+        k = seconds(0.25)
+        f = rng.uniform(900, 1700)
+        mix_at(s, rng.uniform(0.2, 15.5), 0.10 * np.sin(2 * np.pi * np.cumsum(f * (1 + 0.5 * np.exp(-k * 60))) / SR) * np.exp(-k * 30))
+    return s
+
+
+def sting_runs():
+    """Boots, flat out, on you in half a second, and a bellow going past."""
+    rng = np.random.default_rng(61)
+    t = seconds(1.6)
+    out = np.zeros(len(t))
+    for i, at in enumerate(np.cumsum([0, .13, .12, .11, .10, .10, .10])):
+        k = seconds(0.12)
+        mix_at(out, at, (0.4 + 0.12 * i) * (np.sin(2 * np.pi * 72 * k) + shape_noise(rng, len(k), low(1200))) * np.exp(-k * 34))
+    late = np.maximum(0, t - 0.35)
+    f0 = 210 * (1.25 - 0.5 * np.minimum(1, late / 0.8)) * (1 + 0.1 * np.sin(2 * np.pi * 26 * t))
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    bellow = sum(formants(h * 200, [(700, 200, 1), (1300, 260, .8), (2700, 400, .4)]) * np.sin(h * phase) for h in range(1, 20)) * np.minimum(1, late / 0.05) * np.exp(-late * 2.2)
+    return np.tanh(2.4 * (0.9 * out + 0.6 * bellow + 0.6 * boom(t, 44)))
+
+
+def sting_behind():
+    """A breath in, right in your ear, and two saws of strings."""
+    rng = np.random.default_rng(62)
+    t = seconds(1.3)
+    gasp = shape_noise(rng, len(t), lambda f: formants(f, [(900, 250, 1), (2300, 500, .9)])) * np.minimum(1, t / 0.12) * (t < 0.2) + 0
+    late = np.maximum(0, t - 0.14)
+    cry = shriek(t, [1109, 1175, 1661, 1760, 2349], 1 - 0.15 * np.minimum(1, late / 0.8), rng) * (t > 0.14) * np.exp(-late * 2.8)
+    return np.tanh(2.6 * (0.7 * gasp + 1.2 * cry + 1.0 * boom(late, 46) * (t > 0.14)))
+
+
+def sting_cave_in():
+    """A crack like a rifle, then the roof."""
+    rng = np.random.default_rng(63)
+    t = seconds(3)
+    crack = shape_noise(rng, len(t), lambda f: f / (900 + f)) * np.exp(-t * 40)
+    fall = shape_noise(rng, len(t), low(420)) * np.minimum(1, t / 0.12) * np.exp(-t * 1.3)
+    for _ in range(40):
+        k = seconds(0.12)
+        mix_at(fall, 0.1 + rng.gamma(2, 0.35), (np.sin(2 * np.pi * rng.uniform(60, 170) * k) + shape_noise(rng, len(k), low(1500))) * np.exp(-k * 40) * rng.uniform(0.1, 0.5))
+    return np.tanh(2.2 * (1.2 * crack + fall + 0.9 * boom(t, 36)))
+
+
+def sting_hands():
+    """Every hand at once, flat, and a room full of people starting to shout and being stopped."""
+    rng = np.random.default_rng(64)
+    t = seconds(1.2)
+    hit = shape_noise(rng, len(t), low(2400)) * np.exp(-t * 30)
+    voices = np.zeros(len(t))
+    for _ in range(9):
+        f0 = rng.uniform(140, 320)
+        phase = 2 * np.pi * np.cumsum(f0 * (1 + 0.25 * np.minimum(1, t / 0.3)) * (1 + 0.03 * np.sin(2 * np.pi * rng.uniform(5, 9) * t))) / SR
+        voices += sum(formants(h * f0, [(780, 160, 1), (1300, 220, .7), (2800, 400, .4)]) * np.sin(h * phase + rng.uniform(0, 6)) for h in range(1, 14))
+    voices *= (t < 0.75) * np.minimum(1, t / 0.02) / np.abs(voices).max()
+    return np.tanh(2.6 * (1.3 * hit + 0.9 * voices + boom(t, 50)))
+
+
+def sting_eye():
+    """Something wet opening, and the deepest horn there is."""
+    rng = np.random.default_rng(65)
+    t = seconds(2.6)
+    wet = shape_noise(rng, len(t), lambda f: formants(f, [(420, 160, 1), (1500, 300, .5)])) * np.exp(-t * 14)
+    phase = 2 * np.pi * np.cumsum(55 * (1 - 0.18 * np.minimum(1, t / 1.6)) * (1 + 0.012 * np.sin(2 * np.pi * 6 * t))) / SR
+    horn = sum(np.sin(h * m * phase) / h ** 0.6 for m in (1, 1.0595, 1.414) for h in range(1, 16)) / 6 * np.minimum(1, t / 0.03) * np.exp(-t * 0.9)
+    return np.tanh(2.2 * (wet + 0.7 * horn + 0.8 * boom(t, 31)))
+
+
 # Vorbis overshoots a little on anything harsh, so nothing is written louder than 0.85.
 write_sound("groan", groan(), 0.8)
 for i in range(3):
@@ -236,3 +354,14 @@ write_sound("sob", sob(), 0.7)
 write_sound("caught", caught(), 0.8)
 write_sound("dust", dust(), 0.4)
 write_sound("sting/face", sting_face(), 0.85)
+for i in range(3):
+    write_sound(f"slap_{i + 1}", slap(70 + i), 0.75)
+for i in range(2):
+    write_sound(f"rock_shift_{i + 1}", rock_shift(75 + i), 0.6)
+write_sound("lamp_pop", lamp_pop(), 0.6)
+write_sound("lift_bell", lift_bell(), 0.6)
+write_sound("tool_hum", tool_hum(), 0.4)
+s = sleeping()
+encode("sleeping", s / np.abs(s).max() * 0.45)          # no fades: the ends have to meet
+for name, make in (("runs", sting_runs), ("behind", sting_behind), ("cave_in", sting_cave_in), ("hands", sting_hands), ("eye", sting_eye)):
+    write_sound(f"sting/{name}", make(), 0.85)

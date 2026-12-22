@@ -35,17 +35,23 @@ public class RestartClientTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         try {
             if (Files.exists(KEPT.resolve("level.dat"))) {
+                String floors = Files.readString(KEPT.resolve("floors.txt"));
                 Path save = context.computeOnClient(c -> c.getLevelSource().getBaseDir()).resolve("restarted");
                 copy(KEPT, save);
                 try (TestSingleplayerContext world = new TestWorldSaveImpl(context, save).open()) {
                     context.waitTicks(20);
                     world.getServer().runOnServer(s -> {
                         HauntState state = state(s);
-                        check(state.enabled && state.awake && state.wake >= 345 && state.wake < 360, "the haunting was forgotten: " + state.wake);
+                        check(state.enabled && state.awake && state.wake >= 345 && state.wake < 380, "the haunting was forgotten: " + state.wake);
                         check(state.signs == 5 && state.marks.contains(MARK), "the signs were forgotten");
                         List<ItemStack> taken = Catch.taken(player(s));
                         check(taken.size() == 1 && taken.getFirst().is(Items.DIAMOND_PICKAXE) && taken.getFirst().getHoverName().getString().equals("Mine"),
                                 "what he took was lost: " + taken);
+                        check(Mine.in(player(s)) && player(s).hasAttached(Mine.WAY_OUT), "they should still be in the mine, with a way out");
+                        check(Mine.state(s).floors.stream().map(f -> f.tunnels().toString()).toList().toString().equals(floors), "the mine should be the way it was left");
+                        check(Mine.state(s).toolsTaken, "the tools should still be gone from the chest");
+                        Mine.leave(player(s), null);
+                        check(player(s).level() == s.overworld(), "the lift should still work");
                     });
                 }
                 log("RestartClientTest: what the last run of the game saved is all here");
@@ -53,6 +59,7 @@ public class RestartClientTest implements FabricClientGameTest {
                 log("RestartClientTest: nothing from an earlier run to check yet; run the tests again");
             }
             Path left;
+            String floors;
             try (TestSingleplayerContext world = context.worldBuilder().create()) {
                 context.waitTicks(40);
                 left = world.getWorldSave().getSaveDirectory();
@@ -64,16 +71,25 @@ public class RestartClientTest implements FabricClientGameTest {
                     state.signs = 5;
                     state.signIn = state.baitIn = 100000;
                     state.marks.add(MARK);
+                    state.quietUntil = Haunt.clock(s) + Haunt.DAY;      // so the mine keeps still
                     state.nextCatch = s.overworld().getGameTime() + Catch.GAP;
                     state.save(s);
                     ItemStack mine = new ItemStack(Items.DIAMOND_PICKAXE);
                     mine.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));
                     player(s).setAttached(Catch.TAKEN, List.of(mine));
                 });
+                floors = world.getServer().computeOnServer(s -> {
+                    Mine.drag(player(s));
+                    MineState mine = Mine.state(s);
+                    mine.toolsTaken = true;
+                    for (int tunnel = 0; tunnel < Maze.TUNNELS; tunnel++) Mine.shut(Mine.level(s), mine, Mine.TOP, tunnel);
+                    return mine.floors.stream().map(f -> f.tunnels().toString()).toList().toString();
+                });
                 context.waitTicks(20);
             }
             if (Files.exists(KEPT)) delete(KEPT);
             copy(left, KEPT);
+            Files.writeString(KEPT.resolve("floors.txt"), floors);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

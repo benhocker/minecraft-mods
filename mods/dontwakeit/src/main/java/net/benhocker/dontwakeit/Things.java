@@ -4,26 +4,42 @@ import java.util.List;
 import java.util.function.Function;
 
 import net.benhocker.dontwakeit.block.FloorPropBlock;
+import net.benhocker.dontwakeit.block.MineLampBlock;
+import net.benhocker.dontwakeit.block.UsableBlock;
 import net.benhocker.dontwakeit.block.WallMarkBlock;
+import net.benhocker.dontwakeit.entity.EyeEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.item.CursedToolItem;
 import net.benhocker.dontwakeit.item.KeepsakeItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Every block, item, creature and sound the mod adds. */
 public final class Things {
+    private static final VoxelShape POST = Block.box(5, 0, 5, 11, 16, 11);
+    /** Harder than netherite and quicker than gold. It never wears out: something else pays for it. */
+    private static final ToolMaterial MINERS = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 4000, 13, 4, 18, ItemTags.NETHERITE_TOOL_MATERIALS);
     // ---- signs: anyone can wipe them away, and they leave nothing behind
     public static final Block PRINTS = block("coal_prints", p -> new FloorPropBlock(p, Block.box(0, 0, 0, 16, 0.5, 16), false), mark());
     public static final Block TALLY = block("tally_marks", WallMarkBlock::new, mark());
@@ -33,6 +49,17 @@ public final class Things {
     public static final Block OLD_LAMP = block("old_lamp", p -> new FloorPropBlock(p, Block.box(4, 0, 4, 12, 12, 12), true),
             mark().sound(BlockSoundSets.LANTERN).lightLevel(s -> 8));
     public static final Block PARCEL = block("parcel", p -> new FloorPropBlock(p, Block.box(3, 0, 4, 13, 6, 12), true), mark().sound(BlockSoundSets.WOOL));
+
+    // ---- the mine
+    public static final Block MINE_LAMP = block("mine_lamp", MineLampBlock::new, mark().sound(BlockSoundSets.LANTERN).lightLevel(s -> s.getValue(MineLampBlock.LIT) ? 11 : 0));
+    public static final Block MINERS_BAG = block("miners_bag", p -> new FloorPropBlock(p, Block.box(4, 0, 4, 12, 9, 12), true), mark().sound(BlockSoundSets.WOOL));
+    public static final Block LIFT_BELL = block("lift_bell", p -> new UsableBlock(p, POST, (player, pos, held) -> Mine.ring(player, pos, false)), fixture());
+    public static final Block FALSE_BELL = block("false_bell", p -> new UsableBlock(p, POST, (player, pos, held) -> Mine.ring(player, pos, true)), fixture());
+    public static final Block LOCKER = block("locker", p -> new UsableBlock(p, Shapes.block(), (player, pos, held) -> Mine.locker(player)), fixture());
+    public static final Block TOOL_CHEST = block("tool_chest", p -> new UsableBlock(p, Block.box(1, 0, 1, 15, 11, 15), (player, pos, held) -> Mine.tools(player)), fixture());
+    public static final Block CAIRN = block("cairn", p -> new UsableBlock(p, Block.box(1, 0, 1, 15, 9, 15), Things::cairn), fixture());
+    /** What the miner's lamp shows up. */
+    public static final TagKey<Block> FAKES = TagKey.create(Registries.BLOCK, DontWakeIt.id("fakes"));
 
     // ---- his things
     public static final TagKey<Item> KEEPSAKES = TagKey.create(Registries.ITEM, DontWakeIt.id("keepsakes"));
@@ -44,14 +71,23 @@ public final class Things {
     public static final Item TIN_WHISTLE = item("tin_whistle", KeepsakeItem::new, keepsake());
 
     /** Taller to look at than this, but he has to fit through a door. */
+    public static final Item MINERS_PICK = item("miners_pick", p -> new CursedToolItem(p, true), tool().pickaxe(MINERS, 1, -2.6f));
+    public static final Item MINERS_LAMP = item("miners_lamp", p -> new CursedToolItem(p, false), tool().stacksTo(1));
+
     public static final EntityType<MinerEntity> MINER = entity("miner",
             EntityType.Builder.<MinerEntity>of(MinerEntity::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.75f).clientTrackingRange(10).noSave().fireImmune());
 
+    public static final EntityType<EyeEntity> EYE = entity("eye", EntityType.Builder.<EyeEntity>of(EyeEntity::new, MobCategory.MISC).sized(3, 3).clientTrackingRange(6).noSave().fireImmune());
+
     // ---- sounds
     public static final SoundEvent GROAN = sound("groan"), PICK = sound("pick"), HEARTBEAT = sound("heartbeat"), BREATH = sound("breath"),
-            SOB = sound("sob"), CAUGHT = sound("caught"), STEP = sound("step"), DUST = sound("dust");
+            SOB = sound("sob"), CAUGHT = sound("caught"), STEP = sound("step"), DUST = sound("dust"),
+            LAMP_POP = sound("lamp_pop"), ROCK_SHIFT = sound("rock_shift"), LIFT_BELL_RING = sound("lift_bell"), SLAP = sound("slap"), TOOL_HUM = sound("tool_hum");
+    public static final Holder<SoundEvent> SLEEPING = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound("sleeping"));
+    static final SoundEvent STING_FACE = sound("sting.face"), STING_RUNS = sound("sting.runs"), STING_BEHIND = sound("sting.behind"), STING_CAVE_IN = sound("sting.cave_in"),
+            STING_HANDS = sound("sting.hands"), STING_EYE = sound("sting.eye");
     /** One for every jump scare. */
-    public static final List<SoundEvent> STINGS = List.of(sound("sting.face"));
+    public static final List<SoundEvent> STINGS = List.of(STING_FACE, STING_RUNS, STING_BEHIND, STING_CAVE_IN, STING_HANDS, STING_EYE);
 
     private Things() {}
 
@@ -60,6 +96,20 @@ public final class Things {
 
     private static BlockBehaviour.Properties mark() {
         return BlockBehaviour.Properties.of().instabreak().noOcclusion().noCollision().noLootTable().sound(BlockSoundSets.GRAVEL);
+    }
+
+    /** Too hard to break by accident, and nothing blows them up. */
+    private static BlockBehaviour.Properties fixture() {
+        return BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().noLootTable().sound(BlockSoundSets.LANTERN);
+    }
+
+    private static void cairn(ServerPlayer player, BlockPos pos, ItemStack held) {
+        if (held.is(KEEPSAKES) && Mine.remember(player, held)) return;
+        if (!held.is(KEEPSAKES)) Haunt.tell(player, "Stones, piled by somebody in a hurry. S. MARROW. There's room on top for something of his.");
+    }
+
+    private static Item.Properties tool() {
+        return new Item.Properties().rarity(Rarity.EPIC).fireResistant();
     }
 
     private static Item.Properties keepsake() {

@@ -3,6 +3,7 @@ package net.benhocker.dontwakeit.item;
 import java.util.List;
 import java.util.Map;
 
+import net.benhocker.dontwakeit.Mine;
 import net.benhocker.dontwakeit.Things;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -32,7 +33,7 @@ public class KeepsakeItem extends Item {
     private static final Map<String, String> LOOK = Map.of(
             "lunch_tin", "S. MARROW is scratched in the lid. Inside is a crust, wrapped in a page of a child's sums. All of them are right.",
             "old_lamp", "It has no oil in it and no wick. It is warm. The flame leans, very slightly, toward the ground.",
-            "brass_tally", "Number 41. You hand it in when you come up, so they know who's still below. Nobody ever came to ask for this one.",
+            "brass_tally", "Number 41. You hand it in when you come up, so they know who's still below. Nobody ever came to ask for this one. (Sneak and use it deep in a cave to go down the mine.)",
             "photograph", "A man, a woman and a small girl outside a chapel. Everybody behind them is looking at him.",
             "tin_whistle", "A child's whistle. If you hold it to your ear you can hear somebody humming, a long way down.");
 
@@ -58,6 +59,7 @@ public class KeepsakeItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer reader) {
             ItemStack stack = player.getItemInHand(hand);
+            if (stack.is(Things.BRASS_TALLY) && player.isShiftKeyDown() && Mine.handIn(reader, stack)) return InteractionResult.SUCCESS;
             String name = stack.getItem().builtInRegistryHolder().key().identifier().getPath();
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             String text = LOOK.getOrDefault(name, LETTERS.get(data == null ? 0 : Math.floorMod(data.copyTag().getIntOr("Page", 0), LETTERS.size())));

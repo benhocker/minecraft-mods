@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/miners_bag"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/miners_bag",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/miners_bag",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/miners_bag",
+      "y": 270
+    }
+  }
+}

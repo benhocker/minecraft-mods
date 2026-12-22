@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.benhocker.dontwakeit.Catch;
 import net.benhocker.dontwakeit.Haunt;
 import net.benhocker.dontwakeit.HauntState;
+import net.benhocker.dontwakeit.Scares;
 import net.benhocker.dontwakeit.Spots;
 import net.benhocker.dontwakeit.Things;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,7 @@ import net.minecraft.world.level.Level;
  */
 public class MinerEntity extends PathfinderMob {
     /** What he's doing. FACE is the one that fills the screen for a moment; the client draws it in front of the camera. */
-    public enum Mode { WATCH, HUNT, KNEEL, FACE, STILL }
+    public enum Mode { WATCH, HUNT, KNEEL, FACE, STILL, RUN, BEHIND }
 
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(MinerEntity.class, EntityDataSerializers.INT);
     /** How close he has to be to have you, how near a keepsake has to be to turn his head, and how long it holds him. */
@@ -42,7 +43,7 @@ public class MinerEntity extends PathfinderMob {
     private static final int GIVES_UP = 20 * 75, STARED_OFF = 50;
 
     private UUID prey;
-    private int time, seen, repath, lost;
+    private int time, seen, repath, lost, past;
     private double pace = 1;
     /** Whether a keepsake sends him away afterwards, or only holds him up. */
     private boolean leavesAfter = true;
@@ -120,6 +121,15 @@ public class MinerEntity extends PathfinderMob {
                 if (time > 24) discard();
             }
             case STILL -> {}
+            case RUN -> run(player);
+            case BEHIND -> {
+                // There until you look round, or for as long as he feels like it.
+                if (seen > 0 ? ++seen > 14 : time > 200) vanish();
+                else if (seen == 0 && Spots.seen(player, getEyePosition())) {
+                    seen = 1;
+                    Scares.turned(player);
+                }
+            }
         }
     }
 
@@ -127,6 +137,17 @@ public class MinerEntity extends PathfinderMob {
     private void watch(ServerPlayer player) {
         if (Spots.seen(player, getEyePosition())) seen++;
         if (distanceTo(player) < 9 || seen > STARED_OFF || time > 1500) vanish();
+    }
+
+    /** Straight past, close enough to feel, and away into the dark behind. */
+    private void run(ServerPlayer player) {
+        if (time > 60 || past > 0 && ++past > 16) {
+            vanish();
+            return;
+        }
+        if (past == 0 && distanceTo(player) < 2) past = 1;
+        if (past == 0) getNavigation().moveTo(player, 1.6);
+        else if (past == 1) getNavigation().moveTo(getX() + 3 * (player.getX() - xo), getY(), getZ() + 3 * (player.getZ() - zo), 1.6);
     }
 
     private void hunt(ServerLevel level, ServerPlayer player) {

@@ -20,8 +20,11 @@ public class DontWakeIt implements ModInitializer {
         // Everything a world saves has to be known before the first one opens, or it's thrown away as unknown.
         HauntState.register();
         Catch.register();
+        MineState.register();
+        Mine.register();
         FabricDefaultAttributeRegistry.register(Things.MINER, MinerEntity.createAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Reveal.TYPE, Reveal.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         Config.load();
         Haunt.register();

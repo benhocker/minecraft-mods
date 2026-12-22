@@ -67,6 +67,19 @@ final class Orders {
             Hunt.clear(server(player));
             return "He's gone.";
         }));
+        root.then(test("mine", player -> {
+            if (Mine.in(player)) Mine.leave(player, null);
+            else Mine.enter(player);
+            return Mine.in(player) ? "Down you go. /dontwakeit mine again brings you back." : "Back up.";
+        }));
+        LiteralArgumentBuilder<CommandSourceStack> scare = cheat("scare");
+        for (String name : Scares.ALL) scare.then(Commands.literal(name).executes(c -> run(c.getSource(), player -> Scares.play(player, name) ? "Now: " + name + "." : "This is no place for that one.")));
+        root.then(scare);
+        root.then(test("tools", player -> {
+            player.getInventory().add(new ItemStack(Things.MINERS_PICK));
+            player.getInventory().add(new ItemStack(Things.MINERS_LAMP));
+            return "His pick and his lamp.";
+        }));
         root.then(test("catch", player -> {
             Catch.take(player);
             return "He has you.";

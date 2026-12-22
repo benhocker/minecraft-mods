@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dontwakeit:block/false_bell"
+    },
+    "facing=east": {
+      "model": "dontwakeit:block/false_bell",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dontwakeit:block/false_bell",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dontwakeit:block/false_bell",
+      "y": 270
+    }
+  }
+}
