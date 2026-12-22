@@ -207,18 +207,37 @@ public class MimicClientTest implements FabricClientGameTest {
 		// switched off, it leaves
 		server.runCommand("execute as @a run mimic double sabotage");
 		context.waitTicks(5);
-		server.runCommand("mimic disable");
+		type(context, server, "mimic disable");
 		context.waitTicks(5);
 		if (doubles(server).getAsInt() != 0) {
 			throw new AssertionError("/mimic disable should send the double away");
 		}
-		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
-		context.waitTicks(5);
-		context.takeScreenshot("pause-menu-switch");
-		context.setScreen(() -> null);
-		server.runCommand("mimic enable");
+		plainPauseScreen(context);
+		type(context, server, "mimic enable");
 		server.runCommand("item replace entity @a armor.chest with minecraft:air");
 		server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+	}
+
+	/** Types it as the world's owner with cheats off. */
+	private static void type(ClientGameTestContext context, TestServerContext server, String command) {
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(false));
+		context.runOnClient(c -> c.player.connection.sendCommand(command));
+		context.waitTicks(10);
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(true));
+	}
+
+	/** The pause screen has Minecraft's own buttons and nothing else. Its own labels are all translatable; ours never were. */
+	private static void plainPauseScreen(ClientGameTestContext context) {
+		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+		context.waitTicks(10);
+		context.takeScreenshot("pause-screen");
+		String extra = context.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen()).stream()
+				.filter(w -> !(w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+				.map(w -> w.getMessage().getString()).toList().toString());
+		if (!extra.equals("[]")) {
+			throw new AssertionError("the pause screen should only have Minecraft's own buttons, but has " + extra);
+		}
+		context.setScreen(() -> null);
 	}
 
 	/** Every kind of fake runs without trouble, and a build leaves real blocks behind. */

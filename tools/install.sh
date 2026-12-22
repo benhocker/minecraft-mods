@@ -12,7 +12,7 @@
 #   tools/install.sh --disable tallman [more...]
 #   tools/install.sh --enable tallman [more...]
 # The choice is kept in <game folder>/config/minecraft-mods.conf and survives reinstalls.
-# Tallman and Vein Miner can also be switched off inside the game, without a restart.
+# Every mod of ours can also be switched off inside the game, without a restart: /tallman disable, and so on.
 set -eu
 cd "$(dirname "$0")/.."
 

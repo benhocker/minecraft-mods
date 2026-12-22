@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.entity.EntityRenderers;
 public class HollowReefClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        PauseMenuSwitch.init();
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.DRIFTER,
                 ctx -> new ReefHumanoidRenderer<DrifterEntity>(ctx, ModelLayers.ZOMBIE, 0.5f, 1.0f,
                         e -> 0, v -> HollowReef.id("textures/entity/drifter.png")));

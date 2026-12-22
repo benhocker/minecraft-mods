@@ -15,7 +15,7 @@ import java.nio.file.Path;
 
 /**
  * Tallman's on/off switch, kept as "enabled" in config/tallman.json and flipped in game with
- * {@code /tallman enable|disable} or the button in the pause menu. Off means he leaves right
+ * {@code /tallman enable|disable}. Off means he leaves right
  * away and stops spawning, talking, whispering and building his mansion. No restart needed.
  */
 public final class ModSwitch {

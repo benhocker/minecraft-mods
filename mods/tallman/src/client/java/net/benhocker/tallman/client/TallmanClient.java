@@ -12,6 +12,5 @@ public class TallmanClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(TallmanRenderer.LAYER, TallmanModel::createBodyLayer);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Tallman.TALLMAN, TallmanRenderer::new);
 		ShapeshiftClient.init();
-		PauseMenuSwitch.init();
 	}
 }

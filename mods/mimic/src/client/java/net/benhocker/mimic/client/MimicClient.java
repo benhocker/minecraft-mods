@@ -11,6 +11,5 @@ public class MimicClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Mimic.DOUBLE, DoubleRenderer::new);
 		ClientTickEvents.END_LEVEL_TICK.register(DoubleBodies::tick);
-		PauseMenuSwitch.init();
 	}
 }

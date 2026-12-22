@@ -95,7 +95,7 @@ public final class TallmanCommand {
 
 	private static int status(CommandContext<CommandSourceStack> c) {
 		c.getSource().sendSuccess(() -> Component.literal("Tallman is " + (ModSwitch.enabled() ? "on." : "off.")
-			+ " Switch with /tallman enable or /tallman disable, or the button in the pause menu."), false);
+			+ " Switch with /tallman enable or /tallman disable."), false);
 		return 1;
 	}
 

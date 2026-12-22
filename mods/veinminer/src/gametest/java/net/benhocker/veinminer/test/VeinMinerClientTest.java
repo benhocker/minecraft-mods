@@ -48,6 +48,17 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 air");
 			server.runCommand("kill @e[type=item]");
 
+			// Switched off, crouching breaks one block too.
+			plainPauseScreen(context);
+			type(context, server, "veinminer disable");
+			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 iron_ore");
+			mine(server, new BlockPos(0, Y, 0));
+			context.waitTicks(20);
+			check(server, "switched off: iron ore left of 3", count(server, new BlockPos(0, Y, 0), new BlockPos(2, Y, 0), Blocks.IRON_ORE), 2);
+			type(context, server, "veinminer enable");
+			server.runCommand("fill 0 " + Y + " 0 2 " + Y + " 0 air");
+			server.runCommand("kill @e[type=item]");
+
 			everyOreAndLog(context, server);
 			context.waitTicks(60);   // let the chunks back at the start load again
 
@@ -174,6 +185,28 @@ public class VeinMinerClientTest implements FabricClientGameTest {
 			player.gameMode.destroyBlock(pos);
 			player.setShiftKeyDown(false);
 		});
+	}
+
+	/** Types it as the world's owner with cheats off. */
+	private static void type(ClientGameTestContext context, TestServerContext server, String command) {
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(false));
+		context.runOnClient(c -> c.player.connection.sendCommand(command));
+		context.waitTicks(10);
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(true));
+	}
+
+	/** The pause screen has Minecraft's own buttons and nothing else. Its own labels are all translatable; ours never were. */
+	private static void plainPauseScreen(ClientGameTestContext context) {
+		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+		context.waitTicks(10);
+		context.takeScreenshot("pause-screen");
+		String extra = context.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen()).stream()
+				.filter(w -> !(w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+				.map(w -> w.getMessage().getString()).toList().toString());
+		if (!extra.equals("[]")) {
+			throw new AssertionError("the pause screen should only have Minecraft's own buttons, but has " + extra);
+		}
+		context.setScreen(() -> null);
 	}
 
 	private static ServerPlayer player(MinecraftServer s) {

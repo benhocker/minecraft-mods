@@ -44,16 +44,15 @@ Ported from Ben's 1.21.1 version to Minecraft 26.4.1.
   open them. Chunks that already exist aren't touched, so in an old world the flood starts where
   you haven't been yet, with a wall of water at the edge. The Nether and the End stay as they are.
   Change the height with `"flood_level"` in `config/hollowreef.json` (restart the game after).
-- **On/off switch**: Hollow Reef is **off until you turn it on**. "Hollow Reef: On/Off" button in the pause menu (single-player), or
-  `/hollowreef enable|disable|status`. Off sends anyone in the reef up to the Overworld, the
+- **On/off switch**: Hollow Reef is **off until you turn it on**. Type
+  `/hollowreef enable`, `disable` or `status` (no cheats needed in your own world). Off sends anyone in the reef up to the Overworld, the
   Hollow Shell stops working, new worlds don't start in the reef and new Overworld chunks
   generate dry. The reef is kept for when
   you switch it back on. Saved in `config/hollowreef.json`.
 
 ## How to play
 
-0. **Turn it on first**, in any world: Esc, then "Hollow Reef: Off" so it reads On (or
-   `/hollowreef enable`). It stays on for every world until you switch it off.
+0. **Turn it on first**, in any world: type `/hollowreef enable`. It stays on for every world until you switch it off.
 1. **New world:** a few ticks after you first join, you're moved into the reef inside the
    pineapple house (built at 0,0) with iron armor, an iron pickaxe, axe and shovel, 32 iron blocks, planks, a stack of 64 golden carrots and the Spatula Map. You
    respawn there too.

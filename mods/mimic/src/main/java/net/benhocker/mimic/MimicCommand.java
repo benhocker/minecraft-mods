@@ -108,7 +108,7 @@ public final class MimicCommand {
 
 	private static int status(CommandContext<CommandSourceStack> c) {
 		c.getSource().sendSuccess(() -> Component.literal("The mimic is " + (MimicSwitch.enabled() ? "on." : "off.")
-			+ " Switch with /mimic enable or /mimic disable, or the button in the pause menu."), false);
+			+ " Switch with /mimic enable or /mimic disable."), false);
 		return 1;
 	}
 

@@ -290,7 +290,7 @@ public class Merrydeep implements ModInitializer {
                         .then(Commands.literal("status").executes(c -> {
                             boolean on = ShowState.get(c.getSource().getServer()).enabled();
                             c.getSource().sendSuccess(() -> Component.literal("Merrydeep is " + (on ? "on" : "off")
-                                    + " in this world. Switch with /merrydeep enable or /merrydeep disable, or the button in the pause menu."), false);
+                                    + " in this world. Switch with /merrydeep enable or /merrydeep disable."), false);
                             return 1;
                         }))));
     }

@@ -112,9 +112,7 @@ him. Without Tallman the mimic works on its own.
 
 ## Turning it on and off
 
-Press Esc: the top-left of the pause menu has a **Mimic: On/Off** button (below Tallman's and
-Vein Miner's). Or `/mimic disable`, `/mimic enable`, `/mimic status`, no cheats needed in your
-own world. Off, the double leaves at once and nothing is faked. Saved in `config/mimic.json`.
+Type `/mimic disable`, `/mimic enable` or `/mimic status`, no cheats needed in your own world. Off, the double leaves at once and nothing is faked. Saved in `config/mimic.json`.
 
 ## Testing commands (cheats on)
 

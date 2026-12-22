@@ -12,7 +12,7 @@ import java.nio.file.Path;
 
 /**
  * Hollow Reef's on/off switch, off until you turn it on. Kept as "enabled" in config/hollowreef.json and flipped in game
- * with {@code /hollowreef enable|disable} or the pause menu button. No restart needed. Off: anyone
+ * with {@code /hollowreef enable|disable}. No restart needed. Off: anyone
  * in the reef is sent up to the Overworld, the Hollow Shell stops working, new worlds don't start
  * in the reef, loose Drifters outside it vanish, and new Overworld chunks generate dry again. The reef and its buildings are kept for when
  * you switch it back on.

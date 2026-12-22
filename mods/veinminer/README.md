@@ -19,6 +19,11 @@ Crouch and break one ore or log, and every connected block of the same kind brea
 - **Costs durability, not hunger.** One durability per extra ore or log (Unbreaking helps). It
   stops before your tool would break, and stops if you switch items.
 
+## Turning it on and off
+
+Type `/veinminer disable`, `/veinminer enable` or `/veinminer status`, no cheats needed in your own
+world. Off, blocks break one at a time. Saved in `config/veinminer.json`.
+
 Settings live as constants at the top of `VeinMiner.java`.
 
 ## Tests

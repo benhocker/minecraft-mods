@@ -56,12 +56,22 @@ set `JAVA_HOME` to the JDK 25 one.
 Minecraft and Fabric have no built-in switch: Fabric loads every jar in the `mods` folder, and
 jars can't be unloaded while the game runs. So there are two ways.
 
-**In game, no restart (Tallman and Vein Miner):** press Esc. The top-left corner of the pause
-menu has a **Tallman: On/Off** and a **Vein Miner: On/Off** button (single-player). Or type
-`/tallman disable`, `/tallman enable`, `/tallman status`, and the same with `/veinminer`. These
-work without cheats in your own world. Switched off, Tallman leaves at once and stops spawning,
-talking, whispering and running his mansion; Vein Miner breaks one block at a time. The choice
-is saved as `"enabled"` in `config/tallman.json` and `config/veinminer.json` in the game folder.
+**In game, no restart:** press T to open chat and type a command. Tab completes it, and it works
+without cheats in your own world.
+
+| Mod | On | Off | Which is it? | Where the choice is saved |
+|---|---|---|---|---|
+| Tallman | `/tallman enable` | `/tallman disable` | `/tallman status` | `config/tallman.json` |
+| Vein Miner | `/veinminer enable` | `/veinminer disable` | `/veinminer status` | `config/veinminer.json` |
+| The Mimic | `/mimic enable` | `/mimic disable` | `/mimic status` | `config/mimic.json` |
+| Hollow Reef | `/hollowreef enable` | `/hollowreef disable` | `/hollowreef status` | `config/hollowreef.json` |
+| Merrydeep | `/merrydeep enable` | `/merrydeep disable` | `/merrydeep status` | in each world |
+
+Hollow Reef and Merrydeep are off until you turn them on.
+
+Merrydeep can be left out of the game altogether with `tools/install.sh --disable merrydeep`, and brought
+back with `tools/install.sh --enable merrydeep`. In each world that has it on, type `/merrydeep disable` and save
+first, or you'll wake up underground.
 
 **Whole mods, any mod, needs a game restart:** the install script can turn a mod's jar off
 (renamed to `.jar.disabled`, which Fabric skips) and back on. Same commands on macOS and Ubuntu:

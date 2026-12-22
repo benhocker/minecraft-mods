@@ -18,6 +18,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /** Spawns Tallman in front of the camera, takes screenshots, and checks the stare-to-fade rule. */
@@ -260,13 +261,13 @@ public class TallmanClientTest implements FabricClientGameTest {
 		context.takeScreenshot("bloody-signs");
 	}
 
-	/** /tallman disable sends him away and keeps him away; the pause menu shows the switch. */
+	/** /tallman disable sends him away and keeps him away; nothing of ours is on the pause screen. */
 	private static void onOffSwitch(ClientGameTestContext context, TestSingleplayerContext world) {
 		var server = world.getServer();
 		java.util.function.IntSupplier count = () -> server.computeOnServer(s -> s.overworld().getEntities(Tallman.TALLMAN, e -> true).size());
 		server.runCommand("execute as @a at @s run summon tallman:tallman ^ ^ ^10");
 		context.waitTicks(5);
-		server.runCommand("tallman disable");
+		type(context, server, "tallman disable");
 		context.waitTicks(5);
 		if (count.getAsInt() != 0) {
 			throw new AssertionError("/tallman disable should remove Tallman");
@@ -276,11 +277,8 @@ public class TallmanClientTest implements FabricClientGameTest {
 		if (count.getAsInt() != 0) {
 			throw new AssertionError("Tallman shouldn't stay while switched off");
 		}
-		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
-		context.waitTicks(5);
-		context.takeScreenshot("pause-menu-switches");
-		context.setScreen(() -> null);
-		server.runCommand("tallman enable");
+		plainPauseScreen(context);
+		type(context, server, "tallman enable");
 		server.runCommand("execute as @a at @s run summon tallman:tallman ^ ^ ^10");
 		context.waitTicks(5);
 		if (count.getAsInt() != 1) {
@@ -288,6 +286,28 @@ public class TallmanClientTest implements FabricClientGameTest {
 		}
 		server.runCommand("kill @e[type=tallman:tallman]");
 		Tallman.LOGGER.info("[test] on/off switch works");
+	}
+
+	/** Types it as the world's owner with cheats off. */
+	private static void type(ClientGameTestContext context, TestServerContext server, String command) {
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(false));
+		context.runOnClient(c -> c.player.connection.sendCommand(command));
+		context.waitTicks(10);
+		server.runOnServer(s -> s.getWorldData().setAllowCommands(true));
+	}
+
+	/** The pause screen has Minecraft's own buttons and nothing else. Its own labels are all translatable; ours never were. */
+	private static void plainPauseScreen(ClientGameTestContext context) {
+		context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+		context.waitTicks(10);
+		context.takeScreenshot("pause-screen");
+		String extra = context.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen()).stream()
+				.filter(w -> !(w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+				.map(w -> w.getMessage().getString()).toList().toString());
+		if (!extra.equals("[]")) {
+			throw new AssertionError("the pause screen should only have Minecraft's own buttons, but has " + extra);
+		}
+		context.setScreen(() -> null);
 	}
 
 	private static void shot(ClientGameTestContext context, TestSingleplayerContext world, BlockPos o, String name,

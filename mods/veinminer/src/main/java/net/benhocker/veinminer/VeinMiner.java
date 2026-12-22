@@ -70,7 +70,7 @@ public class VeinMiner implements ModInitializer {
 				.then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
 				.then(Commands.literal("status").executes(c -> {
 					c.getSource().sendSuccess(() -> Component.literal("Vein Miner is " + (VeinSwitch.enabled() ? "on." : "off.")
-						+ " Switch with /veinminer enable or /veinminer disable, or the button in the pause menu."), false);
+						+ " Switch with /veinminer enable or /veinminer disable."), false);
 					return 1;
 				}))));
 		LOGGER.info("Vein Miner ready: up to {} blocks per break.", MAX_BLOCKS);

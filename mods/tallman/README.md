@@ -23,6 +23,11 @@ with a red ribbon. Dark eyes, black hair, a big toothy grin.
 
 Not yet: attacking (he'll wound you, then retreat) and breaking doors, glass, torches and leaves.
 
+## Turning him on and off
+
+Type `/tallman disable`, `/tallman enable` or `/tallman status`, no cheats needed in your own world.
+Off, he leaves at once and won't spawn, talk, whisper or run his mansion. Saved in `config/tallman.json`.
+
 ## Haunted places
 
 - **Tallman's mansion**: one per world, 300 to 500 blocks from spawn in new worlds. In a world you played before adding the mod, run `/tallman mansion` and it is built just ahead of you. When the upstairs candles burn, he's home and wandering the halls; when they're dark, he's out and it's the time to sneak in.

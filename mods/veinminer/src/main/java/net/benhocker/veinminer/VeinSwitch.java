@@ -12,7 +12,7 @@ import java.nio.file.Path;
 
 /**
  * Vein Miner's on/off switch, kept as "enabled" in config/veinminer.json and flipped in game
- * with {@code /veinminer enable|disable} or the pause menu button. No restart needed.
+ * with {@code /veinminer enable|disable}. No restart needed.
  */
 public final class VeinSwitch {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

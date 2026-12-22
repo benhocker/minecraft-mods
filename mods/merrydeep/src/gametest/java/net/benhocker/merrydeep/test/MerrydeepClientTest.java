@@ -16,9 +16,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -53,13 +50,12 @@ public class MerrydeepClientTest implements FabricClientGameTest {
             check(fresh.equals("minecraft:overworld on=false built=0 items=0"), "a new world should be untouched: " + fresh);
             check(track(context) == null, "no town music in the Overworld");
 
-            // The pause menu button, clear of every other widget at two window sizes.
+            // On by typing it. Nothing of ours on the pause screen, whatever other mods are in.
             server.runCommand("gamemode survival @a");
             server.runOnServer(s -> player(s).getInventory().add(new ItemStack(Items.DIAMOND, 5)));
             String before = server.computeOnServer(MerrydeepClientTest::where);
-            pause(context);
-            context.takeScreenshot("pause-menu-off");
-            click(context, "Merrydeep: Off");
+            plainPauseScreen(context);
+            type(context, server, "merrydeep enable");
             context.waitTicks(100);
             String lobby = server.computeOnServer(MerrydeepClientTest::where);
             log("from " + before + " to " + lobby);
@@ -252,35 +248,26 @@ public class MerrydeepClientTest implements FabricClientGameTest {
         context.runOnClient(c -> c.gui.hud.toggle());
     }
 
-    private static void pause(ClientGameTestContext context) {
-        context.setScreen(() -> new PauseScreen(true));
-        context.waitTicks(5);
-        String overlap = context.computeOnClient(c -> {
-            List<AbstractWidget> widgets = Screens.getWidgets(c.gui.screen());
-            AbstractWidget mine = widgets.stream().filter(w -> w.getMessage().getString().startsWith("Merry")).findFirst().orElse(null);
-            if (mine == null) return "no button";
-            // The other mods' buttons aren't loaded here; theirs end at y = 96.
-            if (mine.getY() < 96) return "the other mods' buttons";
-            for (AbstractWidget w : widgets) {
-                if (w != mine && mine.getRight() > w.getX() && w.getRight() > mine.getX() && mine.getBottom() > w.getY() && w.getBottom() > mine.getY()) {
-                    return w.getMessage().getString();
-                }
-            }
-            return "";
-        });
-        check(overlap.isEmpty(), "the pause button overlaps: " + overlap);
+    /** Types it as the world's owner with cheats off. */
+    private static void type(ClientGameTestContext context, TestServerContext server, String command) {
+        server.runOnServer(s -> s.getWorldData().setAllowCommands(false));
+        context.runOnClient(c -> c.player.connection.sendCommand(command));
+        context.waitTicks(10);
+        server.runOnServer(s -> s.getWorldData().setAllowCommands(true));
     }
 
-    private static void click(ClientGameTestContext context, String label) {
-        context.runOnClient(c -> {
-            for (AbstractWidget w : Screens.getWidgets(c.gui.screen())) {
-                if (w.getMessage().getString().equals(label) && w instanceof net.minecraft.client.gui.components.Button b) {
-                    b.onPress(null);
-                    return;
-                }
-            }
-            throw new AssertionError("no button " + label);
-        });
+    /** The pause screen has Minecraft's own buttons and nothing else. Its own labels are all translatable; ours never were. */
+    private static void plainPauseScreen(ClientGameTestContext context) {
+        context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        context.waitTicks(10);
+        context.takeScreenshot("pause-screen");
+        String extra = context.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen()).stream()
+                .filter(w -> !(w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+                .map(w -> w.getMessage().getString()).toList().toString());
+        if (!extra.equals("[]")) {
+            throw new AssertionError("the pause screen should only have Minecraft's own buttons, but has " + extra);
+        }
+        context.setScreen(() -> null);
     }
 
     static SoundEvent track(ClientGameTestContext context) {

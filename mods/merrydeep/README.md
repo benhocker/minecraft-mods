@@ -18,9 +18,9 @@ or to turn off the flicker.
 
 Merrydeep is **off in every world until you turn it on there**.
 
-- Press Esc and click **Merrydeep: Off** (single-player), or type `/merrydeep enable`.
+- Type `/merrydeep enable` (no cheats needed in your own world).
   You're taken to the post office. Works in new worlds and ones you've already played.
-- Click it again, or `/merrydeep disable`, to go back to the exact spot you left. Your progress is
+- Type `/merrydeep disable` to go back to the exact spot you left. Your progress is
   kept. `/merrydeep status` tells you which it is.
 - The choice and your progress are saved in the world, not in a config file. The Overworld, the
   Nether and the End are never changed.

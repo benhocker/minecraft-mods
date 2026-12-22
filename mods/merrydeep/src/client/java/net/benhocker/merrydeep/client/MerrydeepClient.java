@@ -39,7 +39,6 @@ public class MerrydeepClient implements ClientModInitializer {
             EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, cast.type, context -> new PuppetRenderer(context, cast));
         }
         ScareEffects.init();
-        PauseMenuSwitch.init();
         TitleCardHud.init();
         TownMusic.init();
     }

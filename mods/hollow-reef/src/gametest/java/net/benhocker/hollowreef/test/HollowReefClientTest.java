@@ -330,7 +330,7 @@ public class HollowReefClientTest implements FabricClientGameTest {
             context.takeScreenshot("spatula-map");
 
             // The off switch: everyone in the reef goes up, and the shell stops working until it's back on.
-            server.runCommand("hollowreef disable");
+            type(context, server, "hollowreef disable");
             context.waitTicks(20);
             String off = server.computeOnServer(s -> {
                 ServerPlayer p = player(s);
@@ -341,25 +341,8 @@ public class HollowReefClientTest implements FabricClientGameTest {
             });
             log("switched off: " + off);
             check(off.equals("minecraft:overworld after shell: minecraft:overworld"), "off should send you up and keep you up: " + off);
-            server.runCommand("hollowreef enable");
-            context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
-            context.waitTicks(10);
-            context.takeScreenshot("pause-menu-switch");
-            String pause = context.computeOnClient(c -> {
-                net.minecraft.client.gui.components.AbstractWidget mine = null, back = null;
-                for (var w : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen())) {
-                    String text = w.getMessage().getString();
-                    if (text.contains("Reef: ")) mine = w;
-                    if (text.equals("Back to Game")) back = w;
-                }
-                if (mine == null) return "no Hollow Reef button";
-                boolean overlap = back != null && mine.getRight() > back.getX() && back.getRight() > mine.getX()
-                        && mine.getBottom() > back.getY() && back.getBottom() > mine.getY();
-                return "button '" + mine.getMessage().getString() + "' overlap=" + overlap;
-            });
-            log("pause menu: " + pause);
-            check(pause.startsWith("button") && pause.endsWith("overlap=false"), "the pause menu needs the Hollow Reef button, clear of Back to Game: " + pause);
-            context.setScreen(() -> null);
+            type(context, server, "hollowreef enable");
+            plainPauseScreen(context);
             server.runCommand("execute in hollowreef:hollow_reef run tp @a 0 100 30");
             context.waitTicks(20);
 
@@ -436,6 +419,28 @@ public class HollowReefClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             context.takeScreenshot("overworld-underwater");
         }
+    }
+
+    /** Types it as the world's owner with cheats off. */
+    private static void type(ClientGameTestContext context, TestServerContext server, String command) {
+        server.runOnServer(s -> s.getWorldData().setAllowCommands(false));
+        context.runOnClient(c -> c.player.connection.sendCommand(command));
+        context.waitTicks(10);
+        server.runOnServer(s -> s.getWorldData().setAllowCommands(true));
+    }
+
+    /** The pause screen has Minecraft's own buttons and nothing else. Its own labels are all translatable; ours never were. */
+    private static void plainPauseScreen(ClientGameTestContext context) {
+        context.setScreen(() -> new net.minecraft.client.gui.screens.PauseScreen(true));
+        context.waitTicks(10);
+        context.takeScreenshot("pause-screen");
+        String extra = context.computeOnClient(c -> net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(c.gui.screen()).stream()
+                .filter(w -> !(w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents))
+                .map(w -> w.getMessage().getString()).toList().toString());
+        if (!extra.equals("[]")) {
+            throw new AssertionError("the pause screen should only have Minecraft's own buttons, but has " + extra);
+        }
+        context.setScreen(() -> null);
     }
 
     private static ServerPlayer player(MinecraftServer s) {

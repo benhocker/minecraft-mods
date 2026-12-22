@@ -114,7 +114,7 @@ public class HollowReef implements ModInitializer {
                         .then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
                         .then(Commands.literal("status").executes(c -> {
                             c.getSource().sendSuccess(() -> Component.literal("Hollow Reef is " + (HollowSwitch.enabled() ? "on." : "off.")
-                                    + " Switch with /hollowreef enable or /hollowreef disable, or the button in the pause menu."), false);
+                                    + " Switch with /hollowreef enable or /hollowreef disable."), false);
                             return 1;
                         }))));
 

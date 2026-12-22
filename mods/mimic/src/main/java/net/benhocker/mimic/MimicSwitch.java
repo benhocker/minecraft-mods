@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * The mimic's on/off switch, kept as "enabled" in config/mimic.json and flipped in game with
- * {@code /mimic enable|disable} or the button in the pause menu. Off means the double leaves at
+ * {@code /mimic enable|disable}. Off means the double leaves at
  * once and nothing is faked until it's switched back on. No restart needed.
  */
 public final class MimicSwitch {
