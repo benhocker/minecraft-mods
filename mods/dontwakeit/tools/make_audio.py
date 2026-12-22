@@ -343,6 +343,37 @@ def sting_eye():
     return np.tanh(2.2 * (wet + 0.7 * horn + 0.8 * boom(t, 31)))
 
 
+def singing():
+    """A dozen people humming a lullaby to a hole, none of them quite together, and one of them flat."""
+    rng = np.random.default_rng(80)
+    out = np.zeros(int(8.4 * SR))
+    tune = [(0, 1.3), (3, .65), (2, 1.3), (0, .65), (-4, 1.3), (-2, .65), (0, 1.9)]      # semitones over A, seconds
+    for voice in range(12):
+        part = (0, 0, 0, -12, -12, 7, 3)[voice % 7]
+        at, off = rng.uniform(0, 0.12), rng.normal(0, 0.12) - (0.6 if voice == 5 else 0)
+        for step_, length in tune:
+            t = seconds(length + 0.25)
+            f0 = 220 * 2 ** ((step_ + part + off) / 12) * (1 + 0.008 * np.sin(2 * np.pi * rng.uniform(4.5, 6) * t + rng.uniform(0, 6)))
+            phase = 2 * np.pi * np.cumsum(f0) / SR
+            hum = sum(formants(h * 220, [(280, 120, 1), (950, 160, .18)]) * np.sin(h * phase) for h in range(1, 7))
+            mix_at(out, at, hum * np.minimum(1, t / 0.15) * np.minimum(1, (t[-1] - t) / 0.25) * rng.uniform(0.6, 1))
+            at += length
+    return room(rng, out / np.abs(out).max(), 2.4, 0.9)
+
+
+def sting_crowd():
+    """A whole village breathing in, and then all of them."""
+    rng = np.random.default_rng(81)
+    t = seconds(1.9)
+    voices = np.zeros(len(t))
+    for _ in range(16):
+        f0 = rng.uniform(180, 520)
+        phase = 2 * np.pi * np.cumsum(f0 * (1 + 0.5 * np.minimum(1, t / 0.25) - 0.25 * t / t[-1]) * (1 + 0.04 * np.sin(2 * np.pi * rng.uniform(5, 11) * t))) / SR
+        voices += sum(formants(h * f0, [(850, 180, 1), (1500, 260, .8), (3000, 400, .6)]) * np.sin(h * phase + rng.uniform(0, 6)) for h in range(1, 12))
+    voices *= np.minimum(1, t / 0.015) * np.exp(-t * 1.6) / np.abs(voices).max()
+    return np.tanh(2.8 * (1.1 * voices + boom(t, 40) + 0.3 * shape_noise(rng, len(t), low(1800)) * np.exp(-t * 9)))
+
+
 # Vorbis overshoots a little on anything harsh, so nothing is written louder than 0.85.
 write_sound("groan", groan(), 0.8)
 for i in range(3):
@@ -363,5 +394,6 @@ write_sound("lift_bell", lift_bell(), 0.6)
 write_sound("tool_hum", tool_hum(), 0.4)
 s = sleeping()
 encode("sleeping", s / np.abs(s).max() * 0.45)          # no fades: the ends have to meet
-for name, make in (("runs", sting_runs), ("behind", sting_behind), ("cave_in", sting_cave_in), ("hands", sting_hands), ("eye", sting_eye)):
+for name, make in (("runs", sting_runs), ("behind", sting_behind), ("cave_in", sting_cave_in), ("hands", sting_hands), ("eye", sting_eye), ("crowd", sting_crowd)):
     write_sound(f"sting/{name}", make(), 0.85)
+write_sound("singing", singing(), 0.6)

@@ -394,6 +394,96 @@ for v in (50, 76):
 save(eye.img, "textures/entity/eye.png")
 LANG["entity.dontwakeit.eye"] = "The Sleeper"
 
+# ---------------------------------------------------------------- the people of Lull: by day, with their hoods up, and after
+S = 4
+
+
+def limbs(skin, coat, legs, hands, boots, rough):
+    for u, v in ((40, 16), (32, 48)):
+        for side, (x, y, w, h) in skin.box(u, v, 4, 12, 4, coat, rough).items():
+            if side in ("front", "back", "left", "right"):
+                grain(skin.img, (x, y + h - 10, w, 10), hands, 5)
+            elif side == "bottom":
+                grain(skin.img, (x, y, w, h), hands, 5)
+    for u, v in ((0, 16), (16, 48)):
+        for side, (x, y, w, h) in skin.box(u, v, 4, 12, 4, legs, rough).items():
+            if side != "top":
+                grain(skin.img, (x, y + h - 14, w, 14) if h > 16 else (x, y, w, h), boots, 5)
+
+
+def face(skin, x0, y0, tone, eye, smile):
+    d = skin.d
+    for x in (6, 20):
+        d.rectangle((x0 + x, y0 + 15, x0 + x + 5, y0 + 18), fill=(236, 232, 222, 255))
+        d.rectangle((x0 + x + 2, y0 + 15, x0 + x + 3, y0 + 18), fill=eye + (255,))
+        d.line((x0 + x - 1, y0 + 12, x0 + x + 6, y0 + 12), fill=shade(tone, -70), width=2)
+    d.rectangle((x0 + 14, y0 + 17, x0 + 17, y0 + 21), fill=shade(tone, -16))
+    d.line((x0 + 10, y0 + 25, x0 + 21, y0 + 25), fill=shade(tone, -80), width=1)
+    if smile:                                           # a little wider than it needs to be
+        d.line((x0 + 7, y0 + 23, x0 + 10, y0 + 25), fill=shade(tone, -80))
+        d.line((x0 + 21, y0 + 25, x0 + 24, y0 + 23), fill=shade(tone, -80))
+
+
+PEOPLE = [((206, 168, 140), (70, 60, 54), (34, 32, 36), (40, 38, 42)), ((190, 146, 116), (104, 70, 44), (96, 104, 84), (72, 62, 52)),
+          ((222, 184, 158), (150, 146, 140), (112, 72, 66), (64, 58, 60)), ((156, 112, 84), (38, 30, 28), (72, 88, 112), (66, 56, 48))]
+ROBE = (40, 34, 38)
+for n, (tone, hair, coat, legs) in enumerate(PEOPLE):
+    for look in ("day", "night", "given"):
+        who = Skin(64, 64)
+        pale = tone if look == "day" else shade(tone, -30)[:3] if look == "night" else (142, 138, 132)
+        head = who.box(0, 0, 8, 8, 8, pale, 5, 0.9 if look == "given" else 0)
+        x0, y0, w, h = head["front"]
+        for side, rows in (("top", 32), ("back", 24), ("left", 14), ("right", 14), ("front", 7)):
+            x, y, bw, bh = head[side]
+            grain(who.img, (x, y, bw, min(bh, rows)), hair if look != "given" else shade(hair, 30)[:3], 8)
+        if look == "given":
+            for x in (6, 20):                           # nothing in them at all
+                who.d.rectangle((x0 + x, y0 + 13, x0 + x + 5, y0 + 19), fill=(4, 3, 4, 255))
+                who.d.line((x0 + x + 2, y0 + 19, x0 + x + 2, y0 + 28), fill=shade(COAL, 0), width=2)
+            who.d.rectangle((x0 + 11, y0 + 23, x0 + 20, y0 + 30), fill=(6, 3, 4, 255))
+        else:
+            face(who, x0, y0, pale, (60, 80, 70), True)
+        grimy = 0.9 if look == "given" else 0
+        body = who.box(16, 16, 8, 12, 4, ROBE if look == "night" else coat if look == "day" else shade(coat, -20)[:3], 6, grimy)
+        x, y, bw, bh = body["front"]
+        if look == "night":
+            who.d.line((x + 16, y, x + 16, y + bh - 1), fill=shade(ROBE, -16), width=2)
+            for a in range(0, 360, 30):                 # an eye on the breast, in chalk
+                who.img.putpixel((int(x + 16 + 6 * math.cos(math.radians(a))), int(y + 14 + 3 * math.sin(math.radians(a)))), CHALK + (255,))
+            who.d.line((x + 16, y + 12, x + 16, y + 16), fill=CHALK + (255,))
+        elif n == 0:
+            who.d.rectangle((x + 12, y, x + 19, y + 3), fill=(230, 228, 220, 255))                 # a dog collar
+        else:
+            who.d.rectangle((x + 7, y + 12, x + 24, y + bh - 1), fill=shade(PAPER, -20 if look == "day" else -90))   # an apron
+            who.d.line((x + 7, y, x + 7, y + 12), fill=shade(PAPER, -40), width=2)
+            who.d.line((x + 24, y, x + 24, y + 12), fill=shade(PAPER, -40), width=2)
+        limbs(who, ROBE if look == "night" else coat, ROBE if look == "night" else legs, pale, (34, 28, 26), 6)
+        if look == "night":                             # the hood: the hat layer, open at the face
+            hood = who.box(32, 0, 8, 8, 8, ROBE, 6)
+            x, y, bw, bh = hood["front"]
+            who.d.polygon((x + 5, y + 31, x + 5, y + 12, x + 11, y + 6, x + 20, y + 6, x + 26, y + 12, x + 26, y + 31), fill=(0, 0, 0, 0))
+            for yy in range(y0, y0 + 16):               # and what light there is stops at the nose
+                for xx in range(x0, x0 + 32):
+                    r, g, b, a = who.img.getpixel((xx, yy))
+                    k = 0.25 + 0.4 * (yy - y0) / 16
+                    who.img.putpixel((xx, yy), (int(r * k), int(g * k), int(b * k), a))
+        save(who.img, f"textures/entity/townsfolk_{look}_{n}.png")
+LANG["entity.dontwakeit.townsfolk"] = "Somebody from Lull"
+
+line, d = blank(32, 32)
+d.line((8, 17, 24, 14), fill=(14, 12, 14, 255), width=3)
+d.line((9, 18, 23, 16), fill=(30, 28, 32, 255), width=1)
+wall("chalk_line", smear(line, 0.2), "Black Chalk Line")
+cloth = tile((44, 40, 46), 6)
+for i in range(16):
+    cloth.putpixel((i, 7), (150, 40, 40, 255))
+    cloth.putpixel((7, i), (150, 40, 40, 255))
+save(cloth, "textures/block/gift.png")
+model("gift", {"cloth": "gift"}, [element(3, 0, 3, 13, 6, 13, "cloth", uv=[0, 0, 16, 16]), element(6, 6, 6, 10, 8, 10, "cloth", uv=[4, 4, 10, 10])])
+turned("gift", "A Bundle on the Step")
+flat_item("black_chalk", art(["", "", "", "          kk    ", "         kKKk   ", "        kKKKk   ", "       kKKKk    ", "      kKKKk     ", "     kKKKk      ", "    kKKKk       ", "    kKKk        ", "     kk         "],
+                             {"k": (16, 14, 18), "K": (52, 48, 58)}), "Black Chalk")
+
 # ---------------------------------------------------------------- icon, words, sounds
 icon = Image.new("RGBA", (128, 128), (8, 7, 9, 255))
 d = ImageDraw.Draw(icon)
@@ -414,7 +504,8 @@ SOUNDS = {"groan": ("hostile", 1, "Something shifts, far below"), "pick": ("host
           "rock_shift": ("block", 2, "Rock moves"), "lift_bell": ("block", 1, "A bell rings"), "slap": ("hostile", 3, "A hand hits the wall"),
           "tool_hum": ("player", 1, "The tool hums"), "sleeping": ("ambient", 1, "Something breathes, very slowly"),
           "sting.face": ("hostile", 1, "HE HAS YOU"), "sting.runs": ("hostile", 1, "HE'S RUNNING"), "sting.behind": ("hostile", 1, "HE'S BEHIND YOU"),
-          "sting.cave_in": ("hostile", 1, "THE ROOF GOES"), "sting.hands": ("hostile", 1, "EVERY HAND AT ONCE"), "sting.eye": ("hostile", 1, "IT LOOKS AT YOU")}
+          "sting.cave_in": ("hostile", 1, "THE ROOF GOES"), "sting.hands": ("hostile", 1, "EVERY HAND AT ONCE"), "sting.eye": ("hostile", 1, "IT LOOKS AT YOU"),
+          "singing": ("hostile", 1, "A lullaby, a long way down"), "sting.crowd": ("hostile", 1, "THEY'RE ALL HERE")}
 write_json("sounds.json", {key: {"category": category, "subtitle": f"subtitles.dontwakeit.{key}",
                                  "sounds": [f"dontwakeit:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
                            for key, (category, count, _) in SOUNDS.items()})

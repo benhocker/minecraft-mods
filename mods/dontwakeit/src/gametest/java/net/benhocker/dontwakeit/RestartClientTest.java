@@ -52,7 +52,12 @@ public class RestartClientTest implements FabricClientGameTest {
                         check(Mine.state(s).toolsTaken, "the tools should still be gone from the chest");
                         Mine.leave(player(s), null);
                         check(player(s).level() == s.overworld(), "the lift should still work");
+                        LullState lull = LullState.get(s);
+                        check(lull.site.equals(new BlockPos(5000, 70, 5000)) && lull.built && lull.met && lull.gone.equals(List.of(3)) && lull.reached.getFirst().drawAt() == 77
+                                && lull.doors.equals(List.of(new LullState.Door(lull.site, lull.site.above(), true, 99999))), "what Lull remembers should be the same");
                     });
+                    Kit.until(context, world.getServer(), 100, "the widow", s -> Lull.living(s.overworld(), 4).size() == 1 && Lull.living(s.overworld(), 4).getFirst().place() == 6
+                            && Lull.living(s.overworld(), 4).getFirst().getName().getString().equals("Widow Crane"));
                 }
                 log("RestartClientTest: what the last run of the game saved is all here");
             } else {
@@ -80,6 +85,18 @@ public class RestartClientTest implements FabricClientGameTest {
                 });
                 floors = world.getServer().computeOnServer(s -> {
                     Mine.drag(player(s));
+                    LullState lull = LullState.get(s);
+                    lull.site = new BlockPos(5000, 70, 5000);
+                    lull.built = lull.met = true;
+                    lull.gone.add(3);
+                    lull.doors.add(new LullState.Door(lull.site, lull.site.above(), true, 99999));
+                    lull.reached.add(new LullState.Reached(lull.site, 77));
+                    lull.save(s);
+                    var person = Things.TOWNSFOLK.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                    person.snapTo(player(s).getX() + 2, player(s).getY(), player(s).getZ(), 0, 0);
+                    person.settle(4, 6, 2, "Widow Crane");
+                    person.setNoAi(true);
+                    s.overworld().addFreshEntity(person);
                     MineState mine = Mine.state(s);
                     mine.toolsTaken = true;
                     for (int tunnel = 0; tunnel < Maze.TUNNELS; tunnel++) Mine.shut(Mine.level(s), mine, Mine.TOP, tunnel);

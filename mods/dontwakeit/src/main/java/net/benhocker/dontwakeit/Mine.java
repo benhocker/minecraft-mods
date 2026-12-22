@@ -175,7 +175,13 @@ public final class Mine {
     static void ring(ServerPlayer player, BlockPos pos, boolean fake) {
         ServerLevel level = player.level();
         level.playSound(null, pos, Things.LIFT_BELL_RING, SoundSource.BLOCKS, 2f, fake ? 0.8f : 1f);
-        if (!in(player)) return;
+        if (!in(player)) {
+            // The one at the top of the shaft, in Lull.
+            if (!HauntState.get(level.getServer()).enabled) return;
+            Cue.send(player, Cue.Kind.BLACKOUT, 40);
+            Haunt.later(level.getServer(), 10, () -> enter(player));
+            return;
+        }
         if (fake) {
             Haunt.tell(player, "The bell rings. Nothing comes down. Something starts walking.");
             Haunt.later(level.getServer(), 40, () -> {

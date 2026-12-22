@@ -11,6 +11,7 @@ import net.benhocker.dontwakeit.block.MineLampBlock;
 import net.benhocker.dontwakeit.block.WallMarkBlock;
 import net.benhocker.dontwakeit.entity.EyeEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -31,8 +32,9 @@ import net.minecraft.world.phys.Vec3;
  * minutes' peace or less than one. Every one of them is over by itself in a few seconds, and leaves nothing behind.
  */
 public final class Scares {
-    static final List<String> MINE = List.of("lights", "runs", "behind", "cave_in", "hands", "eye", "hunt");
-    static final List<String> ALL = List.of("face", "lights", "runs", "behind", "cave_in", "hands", "eye");
+    static final List<String> MINE = List.of("lights", "runs", "behind", "cave_in", "hands", "eye", "crowd", "hunt");
+    static final List<String> LULL = List.of("runs", "behind", "hands", "crowd", "face");
+    static final List<String> ALL = List.of("face", "lights", "runs", "behind", "cave_in", "hands", "eye", "crowd");
 
     private static final Map<UUID, ScareClock> CLOCKS = new HashMap<>();
     /** Handprints on walls that have to come off again. */
@@ -41,7 +43,7 @@ public final class Scares {
     private Scares() {}
 
     static ScareClock clock(ServerPlayer player) {
-        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(MINE, Config.get().scareLevel(), player.getRandom()::nextInt, List.of()));
+        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(Mine.in(player) ? MINE : LULL, Config.get().scareLevel(), player.getRandom()::nextInt, List.of()));
     }
 
     /** Somewhere new: a whole wait before the first one. */
@@ -50,7 +52,12 @@ public final class Scares {
     }
 
     static void tick(ServerPlayer player) {
-        if (!Mine.in(player) || !Haunt.active(player.level().getServer()) || !Haunt.ready(player) || !Hunt.all(player.level()).isEmpty()) return;
+        boolean lull = !Mine.in(player) && Lull.cult(player.level()) && Lull.near(player, 48);
+        if (!Mine.in(player) && !lull) {
+            CLOCKS.remove(player.getUUID());
+            return;
+        }
+        if (!Haunt.active(player.level().getServer()) || !Haunt.ready(player) || !Hunt.all(player.level()).isEmpty()) return;
         ScareClock clock = clock(player);
         clock.advance(1);
         if (!clock.due() || player.level().getServer().getTickCount() % 10 != 0) return;
@@ -70,6 +77,7 @@ public final class Scares {
             case "cave_in" -> caveIn(player);
             case "hands" -> hands(player);
             case "eye" -> eye(player);
+            case "crowd" -> crowd(player);
             case "hunt" -> {
                 Hunt.begin(player);
                 yield true;
@@ -247,5 +255,33 @@ public final class Scares {
             return true;
         }
         return false;
+    }
+
+    /** Humming, close by. Then everybody who was ever given is standing there, looking at you. */
+    private static boolean crowd(ServerPlayer player) {
+        ServerLevel level = player.level();
+        Haunt.hear(player, Things.SINGING, player.getEyePosition(), 0.7f, 0.8f);
+        List<Vec3> spots = new ArrayList<>();
+        for (int i = 0; i < 40 && spots.size() < 7; i++) {
+            BlockPos at = Spots.stand(level, player, 2.5, 9, 40, false);
+            if (at == null) break;
+            Vec3 spot = Vec3.atBottomCenterOf(at);
+            if (!Spots.blocked(player, spot.add(0, 1.6, 0)) && spots.stream().noneMatch(s -> s.distanceTo(spot) < 1)) spots.add(spot);
+        }
+        if (spots.size() < 4) return false;
+        later(player, 40, () -> {
+            for (Vec3 spot : spots) {
+                TownsfolkEntity given = Things.TOWNSFOLK.create(level, EntitySpawnReason.EVENT);
+                if (given == null) return;
+                float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - spot.z, player.getX() - spot.x)) - 90;
+                given.snapTo(spot.x, spot.y, spot.z, yaw, 0);
+                given.setYHeadRot(yaw);
+                given.setYBodyRot(yaw);
+                given.given(player.getRandom().nextInt(TownsfolkEntity.FACES), 50);
+                level.addFreshEntity(given);
+            }
+            sting(player, Things.STING_CROWD);
+        });
+        return true;
     }
 }

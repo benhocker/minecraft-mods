@@ -147,5 +147,19 @@
     "sounds": [
       "dontwakeit:sting/eye"
     ]
+  },
+  "singing": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.singing",
+    "sounds": [
+      "dontwakeit:singing"
+    ]
+  },
+  "sting.crowd": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.sting.crowd",
+    "sounds": [
+      "dontwakeit:sting/crowd"
+    ]
   }
 }

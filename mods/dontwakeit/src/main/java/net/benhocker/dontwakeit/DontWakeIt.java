@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.minecraft.resources.Identifier;
 
 public class DontWakeIt implements ModInitializer {
@@ -21,8 +22,10 @@ public class DontWakeIt implements ModInitializer {
         HauntState.register();
         Catch.register();
         MineState.register();
+        LullState.register();
         Mine.register();
         FabricDefaultAttributeRegistry.register(Things.MINER, MinerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(Things.TOWNSFOLK, TownsfolkEntity.createAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Reveal.TYPE, Reveal.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);

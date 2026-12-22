@@ -37,6 +37,31 @@ or a shulker box or bundle, and never keeps more than five things. It's a couple
 ![His face](docs/screenshots/caught.png)
 ![The sleeper](docs/screenshots/scare-eye.png)
 
+## Lull
+
+The village over the mine. There's one in each world, 600 blocks or more from spawn, **only ever on land nobody has been to**. If you
+switch the mod on in a world you've played for years, it's out past the edge of what you've explored. His letters say which way.
+
+- **By day** they're glad to see you. Talk to everybody. The Reverend, by the chapel, has something for you.
+- **After dark** they put their hoods up and stand round the shaft, singing. If they notice you they come for you, slowly, all of
+  them. They never hurt you or take anything. They only push. Sneaking halves how far off they notice, and in quiet days they leave you be.
+- The bell by the shaft is the lift down to the mine.
+
+![Lull by day](docs/screenshots/lull-above.png)
+![Lull after dark](docs/screenshots/lull-night.png)
+
+### Black chalk
+
+Draw a line on somebody's door after dark, in Lull or in any village, and go away. After midnight, once nobody's looking, they're gone.
+You get **a week of quiet** and a bundle of good loot on the step. The neighbors know: ordinary villagers put their prices up. It
+won't take children, or anybody with a name tag.
+
+### It spreads
+
+If things get bad (level 2 or more) and you do nothing, it finds the village you spend time in, your own included. **You're told in the
+chat, with the door it has marked, at least two nights before anybody goes.** Wipe the line off for another day's grace, or buy some
+quiet. It never takes anybody with a name tag, children, or the last two. To stop this for good set `"spread": false` in the config.
+
 ## The mine
 
 It's a place of its own, so nothing it does can touch your world. You get there by being dragged, or by sneaking and using a
@@ -67,11 +92,12 @@ In the chest where he died, once per world. Every use wakes the sleeper a little
 | `scare_level` | `low`, `normal`, `high` | How often the big scares come: every 8 to 15, 2 to 4, or 1 to 2 minutes |
 | `scare_volume` | 0 to 1 | The loudest a jump scare may be |
 | `flashing` | `true`, `false` | `false` makes the lights fade out instead of snapping off |
+| `spread` | `true`, `false` | Whether it may reach villages other than Lull, yours included |
 
 ## Trying it out
 
 With cheats on, `/dontwakeit` also has: `info`, `rouse` (wake it), `wake <0-1000>` (set how close the sleeper is to waking),
-`calm <days>`, `mine` (in and out), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch` and `keepsakes`.
+`calm <days>`, `mine` (in and out), `village` (takes you to Lull), `chalk`, `spread`, `midnight` (every marked door is due), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch` and `keepsakes`.
 
 ## Developing
 

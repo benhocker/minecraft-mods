@@ -75,6 +75,13 @@ final class Orders {
         LiteralArgumentBuilder<CommandSourceStack> scare = cheat("scare");
         for (String name : Scares.ALL) scare.then(Commands.literal(name).executes(c -> run(c.getSource(), player -> Scares.play(player, name) ? "Now: " + name + "." : "This is no place for that one.")));
         root.then(scare);
+        root.then(test("village", player -> Lull.visit(player) ? "This is Lull." : "There's nowhere for it: everywhere near is water, mountains or already explored. Try again."));
+        root.then(test("chalk", player -> {
+            player.getInventory().add(new ItemStack(Things.BLACK_CHALK));
+            return "Sneak and use it on a door, after dark.";
+        }));
+        root.then(test("spread", player -> Doors.reach(player, LullState.get(server(player)), true) ? "It has found this village." : "Not here: it needs three grown villagers with beds, and a door you can't see."));
+        root.then(test("midnight", player -> Doors.hurry(server(player)) + " doors are due. Look away."));
         root.then(test("tools", player -> {
             player.getInventory().add(new ItemStack(Things.MINERS_PICK));
             player.getInventory().add(new ItemStack(Things.MINERS_LAMP));

@@ -55,6 +55,7 @@ public final class Haunt {
             BUSY.clear();
             Mine.forget();
             Scares.forget();
+            Lull.forget();
         });
         ServerTickEvents.END_SERVER_TICK.register(Haunt::tick);
     }
@@ -76,6 +77,8 @@ public final class Haunt {
             Hunt.tick(player, state);
             Scares.tick(player);
         }
+        Lull.tick(server);
+        Doors.tick(server);
         if (server.getTickCount() % 20 == 0) state.save(server);
     }
 
@@ -143,6 +146,7 @@ public final class Haunt {
             Hunt.clear(server);
             Bait.remove(server, state);
             Signs.removeAll(server, state);
+            Doors.removeAll(server);
         }
         state.save(server);
     }

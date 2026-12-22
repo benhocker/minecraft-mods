@@ -3,6 +3,7 @@ package net.benhocker.dontwakeit.item;
 import java.util.List;
 import java.util.Map;
 
+import net.benhocker.dontwakeit.Lull;
 import net.benhocker.dontwakeit.Mine;
 import net.benhocker.dontwakeit.Things;
 import net.minecraft.ChatFormatting;
@@ -64,6 +65,7 @@ public class KeepsakeItem extends Item {
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             String text = LOOK.getOrDefault(name, LETTERS.get(data == null ? 0 : Math.floorMod(data.copyTag().getIntOr("Page", 0), LETTERS.size())));
             reader.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (stack.is(Things.LETTER)) Lull.bearing(reader).ifPresent(way -> reader.sendSystemMessage(Component.literal(way).withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC)));
         }
         return InteractionResult.SUCCESS;
     }

@@ -9,6 +9,8 @@ import net.benhocker.dontwakeit.block.UsableBlock;
 import net.benhocker.dontwakeit.block.WallMarkBlock;
 import net.benhocker.dontwakeit.entity.EyeEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.TownsfolkEntity;
+import net.benhocker.dontwakeit.item.ChalkItem;
 import net.benhocker.dontwakeit.item.CursedToolItem;
 import net.benhocker.dontwakeit.item.KeepsakeItem;
 import net.minecraft.core.BlockPos;
@@ -50,6 +52,11 @@ public final class Things {
             mark().sound(BlockSoundSets.LANTERN).lightLevel(s -> 8));
     public static final Block PARCEL = block("parcel", p -> new FloorPropBlock(p, Block.box(3, 0, 4, 13, 6, 12), true), mark().sound(BlockSoundSets.WOOL));
 
+    // ---- the village
+    public static final Block CHALK_LINE = block("chalk_line", WallMarkBlock::new, mark());
+    public static final Block GIFT = block("gift", p -> new UsableBlock(p, Block.box(3, 0, 3, 13, 8, 13), (player, pos, held) -> Doors.gift(player, pos)), fixture().sound(BlockSoundSets.WOOL));
+    public static final Item BLACK_CHALK = item("black_chalk", ChalkItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
     // ---- the mine
     public static final Block MINE_LAMP = block("mine_lamp", MineLampBlock::new, mark().sound(BlockSoundSets.LANTERN).lightLevel(s -> s.getValue(MineLampBlock.LIT) ? 11 : 0));
     public static final Block MINERS_BAG = block("miners_bag", p -> new FloorPropBlock(p, Block.box(4, 0, 4, 12, 9, 12), true), mark().sound(BlockSoundSets.WOOL));
@@ -79,15 +86,19 @@ public final class Things {
 
     public static final EntityType<EyeEntity> EYE = entity("eye", EntityType.Builder.<EyeEntity>of(EyeEntity::new, MobCategory.MISC).sized(3, 3).clientTrackingRange(6).noSave().fireImmune());
 
+    /** Unlike the rest, these are saved: they live there. */
+    public static final EntityType<TownsfolkEntity> TOWNSFOLK = entity("townsfolk",
+            EntityType.Builder.<TownsfolkEntity>of(TownsfolkEntity::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10));
+
     // ---- sounds
     public static final SoundEvent GROAN = sound("groan"), PICK = sound("pick"), HEARTBEAT = sound("heartbeat"), BREATH = sound("breath"),
             SOB = sound("sob"), CAUGHT = sound("caught"), STEP = sound("step"), DUST = sound("dust"),
-            LAMP_POP = sound("lamp_pop"), ROCK_SHIFT = sound("rock_shift"), LIFT_BELL_RING = sound("lift_bell"), SLAP = sound("slap"), TOOL_HUM = sound("tool_hum");
+            LAMP_POP = sound("lamp_pop"), ROCK_SHIFT = sound("rock_shift"), LIFT_BELL_RING = sound("lift_bell"), SLAP = sound("slap"), TOOL_HUM = sound("tool_hum"), SINGING = sound("singing");
     public static final Holder<SoundEvent> SLEEPING = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound("sleeping"));
     static final SoundEvent STING_FACE = sound("sting.face"), STING_RUNS = sound("sting.runs"), STING_BEHIND = sound("sting.behind"), STING_CAVE_IN = sound("sting.cave_in"),
-            STING_HANDS = sound("sting.hands"), STING_EYE = sound("sting.eye");
+            STING_HANDS = sound("sting.hands"), STING_EYE = sound("sting.eye"), STING_CROWD = sound("sting.crowd");
     /** One for every jump scare. */
-    public static final List<SoundEvent> STINGS = List.of(STING_FACE, STING_RUNS, STING_BEHIND, STING_CAVE_IN, STING_HANDS, STING_EYE);
+    public static final List<SoundEvent> STINGS = List.of(STING_FACE, STING_RUNS, STING_BEHIND, STING_CAVE_IN, STING_HANDS, STING_EYE, STING_CROWD);
 
     private Things() {}
 
