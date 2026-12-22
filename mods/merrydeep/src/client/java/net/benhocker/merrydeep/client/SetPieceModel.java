@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 
 /** The big things that appear in a scare. The boxes and texture offsets match tools/make_assets.py. */
 public class SetPieceModel extends EntityModel<SetPieceRenderer.State> {
-    public static final ModelLayerLocation FACE = layer("wrong_house"), LEAVES = layer("wrong_house_door"), HAND = layer("pudding_hand"), SUN = layer("falling_sun");
+    public static final ModelLayerLocation FACE = layer("wrong_house"), LEAVES = layer("wrong_house_door"), HAND = layer("pudding_hand"), SUN = layer("falling_sun"), SPOTLIGHT = layer("spotlight");
     private final BiConsumer<ModelPart, SetPieceRenderer.State> pose;
 
     public SetPieceModel(ModelPart root, BiConsumer<ModelPart, SetPieceRenderer.State> pose) {
@@ -141,6 +141,21 @@ public class SetPieceModel extends EntityModel<SetPieceRenderer.State> {
                     PartPose.offset(side * 10, -14, 3));
         }
         return LayerDefinition.create(mesh, 96, 208);
+    }
+
+    /** A pool of light on the floor, and the beam it comes down in: two sheets of dots, crossed. */
+    public static LayerDefinition spotlight() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        root.addOrReplaceChild("pool", CubeListBuilder.create().texOffs(0, 0).addBox(-32, 0, -32, 64, 0, 64), PartPose.offset(0, 23.4f, 0));
+        for (int i = 0; i < 2; i++) {
+            root.addOrReplaceChild("beam" + i, CubeListBuilder.create().texOffs(0, 64).addBox(-32, -160, 0, 64, 160, 0), PartPose.offsetAndRotation(0, 24, 0, 0, i * Mth.HALF_PI, 0));
+        }
+        return LayerDefinition.create(mesh, 256, 256);
+    }
+
+    static void poseSpotlight(ModelPart root, SetPieceRenderer.State s) {
+        root.getChild("pool").yRot = s.age * 0.02f;
     }
 
     /** Blocks above where it stops. */

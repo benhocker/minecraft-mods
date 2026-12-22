@@ -119,7 +119,7 @@ public final class Town {
         houses();
         cart();
         backdrop();
-        sun(false, false);
+        sun(false, false, true);
         new Backlot(this).blocks();
     }
 
@@ -170,7 +170,27 @@ public final class Town {
     public static void hangSun(ServerLevel level, boolean slipped, boolean out) {
         Town t = new Town(level, false);
         t.fill(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
-        t.sun(slipped, out);
+        t.sun(slipped, out, true);
+    }
+
+    /** After the last episode: ordinary lamps, and a sun that doesn't have to smile. What fell off stays off. */
+    static void settle(ServerLevel level) {
+        swap(level, Merrydeep.RED_LIGHT, Blocks.SEA_LANTERN);
+        Town t = new Town(level, false);
+        t.fill(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
+        t.sun(true, false, false);
+    }
+
+    /** Before it again. */
+    static void stir(ServerLevel level) {
+        swap(level, Blocks.SEA_LANTERN, Merrydeep.RED_LIGHT);
+        hangSun(level, true, false);
+    }
+
+    private static void swap(ServerLevel level, Block from, Block to) {
+        for (BlockPos p : BlockPos.betweenClosed(0, FLOOR + 1, -20, STREET_END, FLOOR + 22, 20)) {
+            if (level.getBlockState(p).is(from)) level.setBlock(p, to.defaultBlockState(), FLAGS);
+        }
     }
 
     /** The middle of a front door, on the street side of it. */
@@ -322,7 +342,7 @@ public final class Town {
     }
 
     /** The painted wooden sun, on two ropes from a beam. Slipped, it hangs from one. */
-    private void sun(boolean slipped, boolean out) {
+    private void sun(boolean slipped, boolean out, boolean smiling) {
         fill(SUN_X, BEAM_Y, -16, SUN_X, BEAM_Y + 1, 16, paint(DyeColor.BROWN));
         double turn = slipped ? 0.45 : 0;
         int cy = slipped ? SUN_Y - 7 : SUN_Y, cz = slipped ? 3 : 0;
@@ -334,8 +354,8 @@ public final class Town {
                 double r = Math.hypot(a, b);
                 boolean ray = Math.floorMod((int) Math.round(Math.atan2(b, a) / (Math.PI / 12)), 2) == 0;
                 if (r > (ray ? 9.6 : 7.2)) continue;
-                boolean eye = Math.hypot((Math.abs(a) - 2.6) / 1.15, (b - 2) / 1.9) < 1;
-                boolean smile = r > 3.4 && r < 5 && b < -1.4;
+                boolean eye = smiling ? Math.hypot((Math.abs(a) - 2.6) / 1.15, (b - 2) / 1.9) < 1 : Math.abs(Math.abs(a) - 2.8) < 1.6 && Math.abs(b - 1.4) < 0.6;  // shut, at last
+                boolean smile = smiling ? r > 3.4 && r < 5 && b < -1.4 : Math.abs(a) < 2.4 && b <= -2.6 && b > -3.6;
                 boolean cheek = Math.hypot(Math.abs(a) - 4.6, b + 0.4) < 1.2;
                 set(SUN_X, cy + dy, cz + dz, out ? paint(eye || r > 6.6 ? DyeColor.BLACK : DyeColor.GRAY) : eye || smile ? paint(DyeColor.BLACK) : cheek ? paint(DyeColor.PINK)
                         : r > 6.6 ? paint(DyeColor.ORANGE) : paint(DyeColor.YELLOW));

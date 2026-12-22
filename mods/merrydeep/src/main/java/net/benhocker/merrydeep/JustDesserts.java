@@ -76,6 +76,10 @@ public final class JustDesserts {
         ServerLevel level = player.level();
         Progress p = Missions.progress(level);
         int delivered = p.step(M);
+        if (Finale.calm(level)) {
+            say(player, Finale.voice(level, M));
+            return;
+        }
         level.playSound(null, nan.blockPosition(), SoundEvents.DOLPHIN_AMBIENT, SoundSource.NEUTRAL, 0.8f,
                 delivered < 3 ? 0.6f : 0.6f - 0.04f * delivered);
         Scares.joke(player);

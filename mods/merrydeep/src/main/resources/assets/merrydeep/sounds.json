@@ -49,6 +49,16 @@
       }
     ]
   },
+  "music.off_air": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.off_air",
+    "sounds": [
+      {
+        "name": "merrydeep:music/off_air",
+        "stream": true
+      }
+    ]
+  },
   "laugh": {
     "category": "ambient",
     "subtitle": "subtitles.merrydeep.laugh",
@@ -162,6 +172,16 @@
     "subtitle": "subtitles.merrydeep.clock.stop",
     "sounds": [
       "merrydeep:clock/stop"
+    ]
+  },
+  "pearl.theme": {
+    "category": "record",
+    "subtitle": "subtitles.merrydeep.pearl.theme",
+    "sounds": [
+      {
+        "name": "merrydeep:pearl/theme",
+        "stream": true
+      }
     ]
   }
 }

@@ -36,6 +36,10 @@ final class Decay {
         ShowState state = ShowState.get(server);
         int from = state.decay(), to = state.progress().fuses();
         if (from == to) return;
+        if (to < Mission.values().length) {
+            Finale.cancel(level);
+            state = ShowState.get(server);
+        }
         if (to < from) {
             command(level, "kill @e[type=minecraft:text_display,tag=merrydeep_decay]");
             Town.restore(level);

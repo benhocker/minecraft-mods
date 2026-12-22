@@ -15,18 +15,20 @@ import net.minecraft.server.level.ServerLevel;
  *
  * @param built  which town is standing: 0 for none, 1 for the one with only Nan in it, 2 for all four neighbors
  * @param decay  how many fuses' worth of falling apart has been done to it
+ * @param finale which cue the last episode has got to: see Finale
  */
-public record ShowState(boolean enabled, int built, int decay, Progress progress) {
+public record ShowState(boolean enabled, int built, int decay, Progress progress, int finale) {
     public static final int CURRENT_TOWN = 2;
-    public static final ShowState NEW = new ShowState(false, 0, 0, Progress.NONE);
+    public static final ShowState NEW = new ShowState(false, 0, 0, Progress.NONE, 0);
     private static final Codec<ShowState> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.BOOL.fieldOf("enabled").forGetter(ShowState::enabled),
             Codec.BOOL.fieldOf("built").forGetter(s -> s.built > 0),
             Codec.INT.optionalFieldOf("town", 1).forGetter(ShowState::built),
             Codec.INT.optionalFieldOf("decay", -1).forGetter(ShowState::decay),
-            Progress.CODEC.forGetter(ShowState::progress)).apply(i, (enabled, built, town, decay, progress) ->
+            Progress.CODEC.forGetter(ShowState::progress),
+            Codec.INT.optionalFieldOf("finale", 0).forGetter(ShowState::finale)).apply(i, (enabled, built, town, decay, progress, finale) ->
                     // Older worlds: the only thing that could have happened to the town was the sun slipping.
-                    new ShowState(enabled, built ? town : 0, decay >= 0 ? decay : progress.fuses(), progress)));
+                    new ShowState(enabled, built ? town : 0, decay >= 0 ? decay : progress.fuses(), progress, finale)));
     public static final AttachmentType<ShowState> TYPE = AttachmentRegistry.create(Merrydeep.id("show"),
             b -> b.persistent(CODEC).syncWith(ByteBufCodecs.fromCodecWithRegistries(CODEC), AttachmentSyncPredicate.all()));
 
@@ -44,18 +46,27 @@ public record ShowState(boolean enabled, int built, int decay, Progress progress
     }
 
     public ShowState withEnabled(boolean on) {
-        return new ShowState(on, built, decay, progress);
+        return new ShowState(on, built, decay, progress, finale);
     }
 
     public ShowState withBuilt(int town) {
-        return new ShowState(enabled, town, decay, progress);
+        return new ShowState(enabled, town, decay, progress, finale);
     }
 
     public ShowState withDecay(int stage) {
-        return new ShowState(enabled, built, stage, progress);
+        return new ShowState(enabled, built, stage, progress, finale);
     }
 
     public ShowState with(Progress p) {
-        return new ShowState(enabled, built, decay, p);
+        return new ShowState(enabled, built, decay, p, finale);
+    }
+
+    public ShowState withFinale(int cue) {
+        return new ShowState(enabled, built, decay, progress, cue);
+    }
+
+    /** Off the air for good, and none the worse for it. */
+    public boolean calm() {
+        return finale == Finale.OFF_THE_AIR;
     }
 }

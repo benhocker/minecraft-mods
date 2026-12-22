@@ -3,7 +3,7 @@ the creepy noises and the stings. No samples, no recordings.
 
 Run:  python3 tools/make_audio.py      (needs: pip install numpy soundfile)
 
-Writes five music loops of the same 36 bars at 120 bpm (72 s): the full band, then one for each fuse,
+Writes six music loops of the same 36 bars at 120 bpm (72 s): the full band, then one for each fuse,
 with an instrument fewer every time. The steel drum (it carries the tune) goes first, and in the end
 there's only a marimba, not quite in tune. Every note is
 mixed in with wrap-around, so ringing tails cross the loop point and the seam is silent.
@@ -190,9 +190,14 @@ write_music("main_street_missing", ["marimba", "guitar", "bass", "shaker"], GAIN
 write_music("main_street_missing_2", ["marimba", "bass", "shaker"], GAIN)
 write_music("main_street_missing_3", ["marimba", "bass"], GAIN)
 write_music("main_street_missing_4", ["flat"], GAIN)
+write_music("off_air", ["guitar", "bass"], 1.3)        # afterwards: whoever is left, playing because they like it
 
 
 # ---------------------------------------------------------------- everything below is mono
+# The pearl's own copy of the tune: mono, so it comes from the lamp.
+encode("pearl/theme", np.tanh(sum(tracks[p] for p in ("steel", "marimba", "bass")).mean(axis=1) * 0.9))
+
+
 def seconds(n):
     return np.arange(int(n * SR)) / SR
 

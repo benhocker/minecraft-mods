@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 public class NanRenderer extends MobRenderer<NanEntity, LivingEntityRenderState, NanModel> {
-    private static final Identifier TEXTURE = Merrydeep.id("textures/entity/nan_dollop.png");
+    private static final Identifier TEXTURE = Merrydeep.id("textures/entity/nan_dollop.png"), OFF = Merrydeep.id("textures/entity/nan_dollop_off.png");
 
     public NanRenderer(EntityRendererProvider.Context context) {
         super(context, new NanModel(context.bakeLayer(NanModel.LAYER)), 0.8f);
@@ -21,6 +21,6 @@ public class NanRenderer extends MobRenderer<NanEntity, LivingEntityRenderState,
 
     @Override
     public Identifier getTextureLocation(LivingEntityRenderState state) {
-        return TEXTURE;
+        return ScareEffects.calm() ? OFF : TEXTURE;
     }
 }

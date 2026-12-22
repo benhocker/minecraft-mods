@@ -149,6 +149,7 @@ public final class Scares {
             s.requested = null;
             return;
         }
+        if (Finale.calm(level)) return;     // after the last episode, only if you ask
         if (s.clock.due()) {
             for (String scare : s.clock.choices()) if (start(level, player, s, scare, s.clock.overdue())) return;
         }
@@ -319,7 +320,7 @@ public final class Scares {
     }
 
     /** An extra: one of the Audience who isn't one of the town's. */
-    private static AudienceEntity extra(ServerLevel level, EntityType<AudienceEntity> type, double x, double y, double z, float yaw) {
+    static AudienceEntity extra(ServerLevel level, EntityType<AudienceEntity> type, double x, double y, double z, float yaw) {
         AudienceEntity a = type.create(level, EntitySpawnReason.EVENT);
         a.setNoAi(true);
         a.setNoGravity(true);
@@ -341,7 +342,7 @@ public final class Scares {
         return piece;
     }
 
-    private static void turn(AudienceEntity a, float yaw) {
+    static void turn(AudienceEntity a, float yaw) {
         a.setYRot(yaw);
         a.setYBodyRot(yaw);
         a.setYHeadRot(yaw);

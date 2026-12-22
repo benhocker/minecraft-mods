@@ -5,6 +5,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.benhocker.merrydeep.Merrydeep;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -40,7 +41,7 @@ public class SetPieceEntity extends Entity {
     public void tick() {
         super.tick();
         // Scares takes these away itself; this is for anything that stops it from getting there.
-        if (!level().isClientSide() && tickCount > LONGEST) discard();
+        if (!level().isClientSide() && tickCount > LONGEST && getType() != Merrydeep.SPOTLIGHT) discard();
     }
 
     @Override

@@ -8,8 +8,8 @@ Everything in it is original: the characters, town, art, writing and music.
 ![Main street](docs/screenshots/main-street.png)
 ![Nan Dollop at her pudding cart](docs/screenshots/nan.png)
 
-So far: the switch, the post office, main street, all four errands, the town falling apart, and the
-scares. The stage door at the end of the street doesn't open yet.
+So far: the switch, the post office, main street, all four errands, the town falling apart, the
+scares and the finale.
 
 **This mod has loud, sudden jump scares.** See [Settings](#settings) to make them rarer or quieter,
 or to turn off the flicker.
@@ -95,11 +95,41 @@ For trying things out, with cheats on: `/merrydeep fuses <0 to 4>`, and
 `/merrydeep mission <name> start`, `finish` or `reset`, where the name is `just_desserts`,
 `big_hair_day`, `wrong_oclock` or `sunny_forever`. Fewer fuses mends the town.
 
+## The Big Applause
+
+With all four fuses, right-click the stage door at the end of the street. **This is the only part that
+can hurt you**, and only for breaking a cue: two and a half hearts each time. The sign over the stage gives the cue, the bar
+at the top says how close they are to getting up, and there are a few seconds' warning before each new
+one. Weapons do nothing. If you die you wake up in the post office with everything you had, and start
+again from the cue you'd got to, with the fuses it needs.
+
+<details>
+<summary>The three cues, and the ending (spoilers)</summary>
+
+1. **LAUGH**: keep moving, and stay out of the spotlights. Hold right-click on two of the sockets to jam a
+   fuse in each, the wrong way round.
+2. **CLAP**: the shell is closing. Hit whichever floor drum is lit, by punching or right-clicking it, to push it
+   open again; hitting one that isn't lit makes it worse. Jam the last two.
+3. **QUIET**: everything goes silent. Sneak over the seats to the pearl at the back and snip its cable three times
+   with Coco's scissors, resting between snips. If you've lost the scissors there's a spare pair.
+
+Then the show goes off the air. The town stays, without the big scares, and the neighbors say what
+they like. You keep the pearl: a lamp that plays the town theme when you right-click it, anywhere.
+
+![The clam](docs/screenshots/clam.png)
+![Laugh](docs/screenshots/cue-laugh.png)
+![Clap](docs/screenshots/cue-clap.png)
+![Quiet](docs/screenshots/cue-quiet.png)
+</details>
+
+With cheats on, `/merrydeep finale start` puts the show back on so you can play it again. `laugh`, `clap` and
+`quiet` go straight to a cue, and `finish` to the ending.
+
 ## The scares
 
 A big one comes every 1 to 2 minutes (by default), and never one of the last two again. Only time
-you're actually playing counts: not in the post office, a menu, a title card or spectator mode, up on the rigging, or while an errand has
-something of its own to show you. They
+you're actually playing counts: not in the post office, a menu, a title card or spectator mode, up on the rigging, in the Big Applause, or while an errand has
+something of its own to show you. There are none once the show is off the air. They
 never hurt you or cost you a pudding, and jumping or running from one is forgiven for two seconds.
 
 <details>
@@ -160,7 +190,7 @@ python3 tools/make_audio.py    # the town theme, laugh track, creepy noises and 
 ```
 
 Everyone's lines are at the top of their errand (`JustDesserts.java`, `BigHairDay.java`,
-`WrongOclock.java`, `SunnyForever.java`), the letter is in `Show.java`, and the town is built in
+`WrongOclock.java`, `SunnyForever.java`), the finale's are in `Finale.java`, the letter is in `Show.java`, and the town is built in
 `Town.java` and `Backlot.java`. A town that's already built in a world isn't rebuilt when that code changes.
 
 ## Test
@@ -171,5 +201,6 @@ save and reload in the middle, the reward, and the music. It also checks when sc
 come, that all eight show up and clean up after themselves (switching off, dying or quitting halfway
 included), the settings, and the flicker limit. A third test plays the
 other three errands in two different orders, tries each reward, looks at every stage of the town, and
-checks it can all be put back. `./gradlew :merrydeep:test` runs the timing, progress and settings
+checks it can all be put back. A fourth plays the finale to the credits, dying in every cue and
+quitting in the middle of one. `./gradlew :merrydeep:test` runs the timing, progress, cue and settings
 checks alone, in a second or two.

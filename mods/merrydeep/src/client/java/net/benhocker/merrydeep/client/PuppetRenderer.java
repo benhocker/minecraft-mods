@@ -38,6 +38,6 @@ public class PuppetRenderer extends MobRenderer<PuppetEntity, PuppetRenderer.Sta
 
     @Override
     public Identifier getTextureLocation(State state) {
-        return Merrydeep.id("textures/entity/" + cast.id + (cast == Cast.CUSTOMER ? "_" + Math.floorMod(state.variant, 3) : "") + ".png");
+        return Merrydeep.id("textures/entity/" + cast.id + (cast == Cast.CUSTOMER ? "_" + Math.floorMod(state.variant, 3) : cast.smiles && ScareEffects.calm() ? "_off" : "") + ".png");
     }
 }

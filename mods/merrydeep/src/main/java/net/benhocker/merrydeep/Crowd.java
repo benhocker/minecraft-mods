@@ -14,7 +14,12 @@ final class Crowd {
 
     static void tick(ServerLevel level) {
         boolean creeping = Missions.progress(level).fuses() >= 2;
+        boolean calm = Finale.calm(level);
         for (AudienceEntity a : level.getEntities(Merrydeep.AUDIENCE, e -> true)) {
+            if (calm) {
+                a.goHome();
+                continue;
+            }
             ServerPlayer player = Missions.nearest(level, a);
             if (player == null || a.getMood() != AudienceEntity.Mood.CALM) continue;
             double dx = player.getX() - a.getX(), dz = player.getZ() - a.getZ(), distance = Math.hypot(dx, dz);

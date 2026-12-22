@@ -9,6 +9,7 @@ import net.benhocker.merrydeep.Config;
 import net.benhocker.merrydeep.Cue;
 import net.benhocker.merrydeep.Merrydeep;
 import net.benhocker.merrydeep.ShowState;
+import net.benhocker.merrydeep.Town;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -23,7 +24,7 @@ import net.minecraft.util.ARGB;
 
 /** The client's half of the scares: the stings, the music cutting out, the color slips, and telling the server when a menu is up. */
 public final class ScareEffects {
-    public static final Identifier SLIP = Merrydeep.id("slip"), DRAINED = Merrydeep.id("drained"), EMERGENCY = Merrydeep.id("emergency");
+    public static final Identifier SLIP = Merrydeep.id("slip"), DRAINED = Merrydeep.id("drained"), EMERGENCY = Merrydeep.id("emergency"), THEATER = Merrydeep.id("theater");
     /** With flashing on, a slip is on for five ticks in every ten: two a second, under the three that are unsafe. */
     private static final int FLICKER = 10;
     private static final List<SoundEvent> SOUNDS = Stream.concat(Merrydeep.STINGS.stream(), Stream.of(Merrydeep.LAUGH, Merrydeep.LAUGH_WRONG,
@@ -31,7 +32,7 @@ public final class ScareEffects {
     /** Without flashing the lights fade: down over this many ticks, and up over twice as many. */
     private static final int FADE = 14;
 
-    private static int cut, slip;
+    private static int cut, slip, hush;
     /** How long the slip has been going. Counted from its start, or it could begin mid-flicker and fit in a third. */
     private static int slipping;
     /** How long the lights are out for, and how long they have been. */
@@ -63,6 +64,10 @@ public final class ScareEffects {
             case BLACKOUT_AGAIN -> {
                 if (Config.get().flashing()) lightsOut(cue.ticks());
             }
+            case HUSH -> {
+                if (hush == 0) client.getSoundManager().stop(null, null);
+                hush = cue.ticks();
+            }
             case CLEAR -> clear(client);
         }
     }
@@ -81,7 +86,7 @@ public final class ScareEffects {
     }
 
     private static void clear(Minecraft client) {
-        cut = slip = black = 0;
+        cut = slip = black = hush = 0;
         for (SoundEvent sound : SOUNDS) client.getSoundManager().stop(sound.location(), null);
     }
 
@@ -101,11 +106,17 @@ public final class ScareEffects {
         slipping++;
         if (cut > 0) cut--;
         if (slip > 0) slip--;
+        if (hush > 0) hush--;
         if (black > 0 && ++dark >= (Config.get().flashing() ? black : black + 2 * FADE)) black = 0;
     }
 
     public static boolean musicCut() {
-        return cut > 0;
+        return cut > 0 || hush > 0;
+    }
+
+    /** Whether a sound has to keep to itself. */
+    public static boolean hushed(SoundInstance sound) {
+        return hush > 0 && !sound.getIdentifier().equals(Merrydeep.LAUGH_WRONG.location());
     }
 
     /** How dark it is: 0 not at all, 1 pitch black. Off and on again like a switch or, without flashing, one slow fade. */
@@ -121,13 +132,20 @@ public final class ScareEffects {
         return slip > 0 && (!Config.get().flashing() || slipping % FLICKER < FLICKER / 2);
     }
 
+    /** Whether the last episode is over, and everyone can put their smile down. */
+    public static boolean calm() {
+        Minecraft client = Minecraft.getInstance();
+        return client.level != null && client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW).calm();
+    }
+
     /** What's been done to the picture as a whole: the color drains at two fuses, and it's emergency lighting at four. */
     public static List<Identifier> looks() {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null || !client.level.dimension().equals(Merrydeep.LEVEL)) return List.of();
         int decay = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW).decay();
         List<Identifier> looks = new ArrayList<>();
-        if (decay >= 2) looks.add(decay >= 4 ? EMERGENCY : DRAINED);
+        if (client.player != null && client.player.getX() > Town.STREET_END + 12) looks.add(THEATER);     // its own lighting
+        else if (decay >= 2 && !calm()) looks.add(decay >= 4 ? EMERGENCY : DRAINED);
         if (slipped()) looks.add(SLIP);
         return looks;
     }

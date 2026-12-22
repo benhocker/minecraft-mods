@@ -74,7 +74,7 @@ public class AudienceEntity extends PathfinderMob {
         super.tick();
         if (held > 0 && --held == 0 && getMood() == Mood.FROZEN) setMood(Mood.CALM);
         // Scares takes the extras away itself; this is for anything that stops it from getting there.
-        if (getType() != Merrydeep.AUDIENCE && !level().isClientSide() && tickCount > 500) discard();
+        if (getType() != Merrydeep.AUDIENCE && getType() != Merrydeep.AUDIENCE_SEATED && !level().isClientSide() && tickCount > 500) discard();
     }
 
     /** Holds still for a while, then goes on. */

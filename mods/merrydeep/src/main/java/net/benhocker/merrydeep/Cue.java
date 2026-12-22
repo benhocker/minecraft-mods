@@ -20,6 +20,8 @@ public record Cue(Kind kind, int ticks) implements CustomPacketPayload {
         BLACKOUT,
         /** The lights go out again. Skipped by anyone who has turned flashing off. */
         BLACKOUT_AGAIN,
+        /** Not a sound, not even your own footsteps. Said again and again for as long as it lasts. */
+        HUSH,
         /** Stop all of it, sounds included. */
         CLEAR
     }

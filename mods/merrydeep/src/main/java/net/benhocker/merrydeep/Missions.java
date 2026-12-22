@@ -7,6 +7,7 @@ import net.benhocker.merrydeep.entity.NanEntity;
 import net.benhocker.merrydeep.entity.PuppetEntity;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
@@ -33,7 +34,9 @@ public final class Missions {
 
     public static void register() {
         ServerTickEvents.END_LEVEL_TICK.register(level -> {
-            if (!level.dimension().equals(Merrydeep.LEVEL) || level.players().isEmpty()) return;
+            if (!level.dimension().equals(Merrydeep.LEVEL)) return;
+            Finale.tick(level);
+            if (level.players().isEmpty()) return;
             BigHairDay.tick(level);
             WrongOclock.tick(level);
             SunnyForever.tick(level);
@@ -43,15 +46,18 @@ public final class Missions {
             if (!level.dimension().equals(Merrydeep.LEVEL) || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             BlockPos pos = hit.getBlockPos();
             BlockState state = level.getBlockState(pos);
+            if (player instanceof ServerPlayer p ? Finale.touch(p, pos, state) : pos.getX() > Town.STREET_END && Finale.isSocket(state)) return InteractionResult.SUCCESS;
             boolean wig = Merrydeep.WIGS.contains(state.getBlock()), smudge = state.is(Merrydeep.SMUDGE);
             if (!wig && !smudge && !state.is(Merrydeep.STAGE_DOOR) && !state.is(Merrydeep.FUSE_SOCKET)) return InteractionResult.PASS;
             if (player instanceof ServerPlayer p) {
                 if (wig) BigHairDay.pickUp(p, Merrydeep.WIGS.indexOf(state.getBlock()));
                 else if (smudge) SunnyForever.polish(p, pos);
-                else p.sendOverlayMessage(Component.literal("Locked. Four sockets, four fuses, and somebody clapping, a long way in.").withStyle(ChatFormatting.RED));
+                else Finale.knock(p);
             }
             return InteractionResult.SUCCESS;
         });
+        AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> level.dimension().equals(Merrydeep.LEVEL) && player instanceof ServerPlayer p
+                && Clam.drumAt(pos) >= 0 && Finale.touch(p, pos, level.getBlockState(pos)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
         // The game ignores clicks on anyone while what you're holding is on a cooldown, and Mr. Thimble's clock has a long one.
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
                 player instanceof ServerPlayer && !player.isSpectator() && (entity instanceof PuppetEntity || entity instanceof NanEntity)
@@ -59,6 +65,7 @@ public final class Missions {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             WrongOclock.forget();
             SunnyForever.forget();
+            Finale.forget();
         });
     }
 
@@ -85,6 +92,10 @@ public final class Missions {
         Progress p = progress(level);
         String[] intro, busy, after;
         String other;
+        if (Finale.calm(level)) {
+            say(player, m, Finale.voice(level, m));
+            return;
+        }
         switch (m) {
             case BIG_HAIR_DAY -> {
                 level.playSound(null, giver.blockPosition(), SoundEvents.PARROT_AMBIENT, SoundSource.NEUTRAL, 0.7f, 1.5f);
@@ -236,11 +247,12 @@ public final class Missions {
         JustDesserts.takePudding(player);
         BigHairDay.takeWigs(player);
         SunnyForever.leave(player);
+        Finale.leave(player);
     }
 
     /** An errand is already doing something frightening, or is about to. */
     static boolean scaring(ServerPlayer player) {
-        return WrongOclock.stopped() || SunnyForever.dark(player.level()) || Town.onRigging(player)
+        return Finale.busy(player) || WrongOclock.stopped() || SunnyForever.dark(player.level()) || Town.onRigging(player)
                 || Mission.BIG_HAIR_DAY.equals(progress(player.level()).active().orElse(null)) && progress(player.level()).step(Mission.BIG_HAIR_DAY) == 5;
     }
 

@@ -3,7 +3,8 @@
 	"package": "net.benhocker.merrydeep.client.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
-		"LocalPlayerMixin"
+		"LocalPlayerMixin",
+		"SoundManagerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

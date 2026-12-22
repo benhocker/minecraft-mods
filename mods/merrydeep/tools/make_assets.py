@@ -934,6 +934,80 @@ for x0, y0, w, h in s.box(60, 0, 1, 60, 1, (206, 170, 110), 8).values():
         s.d.line((x0, y, x0 + w - 1, y + 1), fill=(150, 116, 66, 255))
 save(s.img, "textures/entity/rope_thing.png")
 
+# ---------------------------------------------------------------- the Big Applause
+jam = Image.open(A + "textures/block/fuse_socket.png").convert("RGBA")
+d = ImageDraw.Draw(jam)
+d.polygon(((5, 1), (12, 3), (10, 14), (3, 12)), fill=(188, 236, 232, 255), outline=(96, 140, 146, 255))   # the wrong fuse, hammered in
+d.line((5, 2, 11, 4), fill=(214, 160, 64, 255), width=2); d.line((4, 11, 9, 13), fill=(214, 160, 64, 255), width=2)
+for x, y in ((1, 4), (2, 9), (13, 2), (14, 11), (13, 7)):
+    d.point((x, y), fill=(255, 240, 150, 255))
+shaded("fuse_socket_jammed", jam)
+for name, skin, ring in (("floor_drum", (206, 186, 158), (112, 74, 60)), ("floor_drum_lit", (255, 250, 190), (255, 158, 66))):
+    img = tile(skin, 4)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 15, 15), outline=ring + (255,), width=2)
+    d.line((5, 5, 10, 10), fill=ring + (255,)); d.line((10, 5, 5, 10), fill=ring + (255,))
+    shaded(name, img)
+img = tile((255, 246, 250), 3)
+for y in range(16):
+    for x in range(16):                                # a sheen that turns pink, then blue
+        k = math.sin((x + y) * math.pi / 8)
+        img.putpixel((x, y), (255, int(246 + 9 * k), int(250 - 14 * min(0, k)) if k > 0 else 255, 255))
+shaded("pearl", img)
+save(tile((58, 48, 66), 6), "textures/block/power_cable.png")
+write_json("models/block/power_cable.json", {"textures": {"cable": "merrydeep:block/power_cable", "tape": "merrydeep:block/paint_yellow", "particle": "merrydeep:block/power_cable"},
+           "elements": [element(5, 0, 5, 11, 16, 11, "cable"), element(4.5, 2, 4.5, 11.5, 4, 11.5, "tape"), element(4.5, 10, 4.5, 11.5, 12, 11.5, "tape")]})
+write_json("models/block/clam_seat.json", {"textures": {"tooth": "merrydeep:block/paint_white", "gum": "merrydeep:block/felt_red", "particle": "merrydeep:block/paint_white"},
+           "elements": [element(1, 0, 1, 15, 6, 15, "tooth"), element(2, 6, 2, 14, 8, 14, "gum")]})
+write_json("models/block/pearl_lamp.json", {"parent": "minecraft:block/block", "textures": {"pearl": "merrydeep:block/pearl", "shell": "merrydeep:block/paint_purple", "lip": "merrydeep:block/paint_white", "particle": "merrydeep:block/pearl"},
+           "elements": [element(3, 0, 3, 13, 2, 13, "shell"), element(2, 2, 2, 14, 3, 14, "lip"), element(5, 3, 5, 11, 12, 11, "pearl"), element(4, 4, 4, 12, 11, 12, "pearl"),
+                        element(2, 3, 13, 14, 12, 14, "shell"), element(4, 12, 13, 12, 13, 14, "lip")]})
+for name in ("power_cable", "clam_seat", "pearl_lamp"):
+    write_json(f"blockstates/{name}.json", {"variants": {"": {"model": f"merrydeep:block/{name}"}}})
+write_json("items/pearl_lamp.json", {"model": {"type": "minecraft:model", "model": "merrydeep:block/pearl_lamp"}})
+
+light = Image.new("RGBA", (256, 256), (0, 0, 0, 0))    # a spotlight, all in dots: see-through things wash out under water
+GLOW = (255, 246, 190, 255)
+for y in range(64):
+    for x in range(64):
+        r = math.hypot(x - 31.5, y - 31.5)
+        if r < 31 and (r > 28 or (x + y) % 2 == 0 or r < 6):
+            for ox in (64, 128):
+                light.putpixel((ox + x, y), GLOW if r <= 28 else (255, 226, 110, 255))
+for y in range(160):
+    half = 5 + 26 * y / 160
+    for x in range(64):
+        if abs(x - 31.5) < half and x % 4 == (y // 2 % 2) * 2 and y % 2 == 0:
+            for ox in (0, 64):
+                light.putpixel((ox + x, 64 + y), GLOW)
+save(light, "textures/entity/spotlight.png")
+
+c = Image.new("RGBA", (W, H))                          # the credits: the same card, with room for everybody
+c.paste(bare, (0, 0))
+d = ImageDraw.Draw(c)
+d.rounded_rectangle((26, 12, W - 27, H - 13), 14, fill=(255, 250, 234, 255), outline=(92, 200, 192, 255), width=2)
+save(c, "textures/gui/title_card_credits.png")
+
+# The same four faces once nobody's telling them to smile. Drawn over the finished ones, at four texels to a unit.
+S = 4
+def unsmile(name, *marks):
+    img = Image.open(A + f"textures/entity/{name}.png").convert("RGBA")
+    d = ImageDraw.Draw(img)
+    for kind, box, color in marks:
+        box = tuple(int(n) for n in box)
+        d.rectangle(box, fill=color + (255,)) if kind == "patch" else d.line(box, fill=color + (255,), width=2)
+    save(img, f"textures/entity/{name}_off.png")
+
+mx, my = (46 + 4) * S, (52 + 4) * S
+unsmile("nan_dollop", ("patch", (mx + 5, my + 8, mx + 34, my + 18), (192, 182, 212)), ("line", (mx + 13, my + 13, mx + 26, my + 13), INK))
+mx, my = 8 * S, (26 + 8) * S
+unsmile("coco_plume", ("patch", (mx + 8, my + 19, mx + 23, my + 30), CORAL), ("line", (mx + 12, my + 25, mx + 19, my + 25), (170, 50, 70)))
+mx, my = (22 + 5) * S, 5 * S
+unsmile("mr_thimble", ("patch", (mx + 1, my, mx + 22, my + 5), SHRIMP), ("patch", (mx + 9, my + 5, mx + 11, my + 6), SHRIMP), ("line", (mx + 3, my + 4, mx + 9, my + 4), INK), ("line", (mx + 14, my + 4, mx + 20, my + 4), INK),
+        ("patch", (mx + 7, my + 12, mx + 16, my + 15), SHRIMP), ("line", (mx + 9, my + 13, mx + 14, my + 13), (110, 26, 40)))
+mx, my = 4 * S, 4 * S
+unsmile("gale_flatly", ("patch", (mx + 21, my + 37, mx + 61, my + 43), GALE_SKIN), ("patch", (mx + 53, my + 34, mx + 62, my + 38), GALE_SKIN), ("line", (mx + 34, my + 40, mx + 48, my + 40), (70, 30, 62)))
+
 # ---------------------------------------------------------------- sounds and names
 SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambient", 2, "An audience laughs at nothing"),
           "creepy.rope_creak": ("ambient", 1, "A rope creaks"), "creepy.felt_drag": ("ambient", 1, "Felt drags on wood"),
@@ -942,15 +1016,18 @@ SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambien
           "sting.wrong_house": ("hostile", 1, "Someone was home"), "sting.understudy": ("hostile", 1, "Someone runs at you"),
           "sting.cut_to_black": ("hostile", 1, "They're all around you"), "sting.pudding_surprise": ("hostile", 1, "Something comes out of a pudding"),
           "sting.sun_drop": ("hostile", 1, "The sun comes down"), "sting.behind_you": ("hostile", 1, "It was behind you"),
-          "clock.ring": ("neutral", 1, "An alarm clock panics"), "clock.stop": ("neutral", 1, "Everything stops")}
+          "clock.ring": ("neutral", 1, "An alarm clock panics"), "clock.stop": ("neutral", 1, "Everything stops"),
+          "pearl.theme": ("record", 1, "The pearl hums the town theme")}
 MUSIC = {"music.main_street": "A cheerful band plays", "music.main_street_missing": "The band plays on, one short",
          "music.main_street_missing_2": "The band plays on, two short", "music.main_street_missing_3": "What's left of the band plays on",
-         "music.main_street_missing_4": "One marimba plays on, a little flat"}
+         "music.main_street_missing_4": "One marimba plays on, a little flat",
+         "music.off_air": "Someone plays a guitar, for nobody"}
 write_json("sounds.json", {
     **{key: {"category": "music", "subtitle": f"subtitles.merrydeep.{key}", "sounds": [{"name": f"merrydeep:{key.replace('.', '/')}", "stream": True}]}
        for key in MUSIC},
     **{key: {"category": category, "subtitle": f"subtitles.merrydeep.{key}",
-             "sounds": [f"merrydeep:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
+             "sounds": [{"name": "merrydeep:pearl/theme", "stream": True}] if key == "pearl.theme"
+             else [f"merrydeep:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
        for key, (category, count, _) in SOUNDS.items()}})
 write_json("lang/en_us.json", {
     "item.merrydeep.wobbling_pudding": "Wobbling Pudding", "item.merrydeep.nans_pudding": "Nan's Pudding",
@@ -971,6 +1048,9 @@ write_json("lang/en_us.json", {
     **{f"{kind}.merrydeep.{wig}": words for kind in ("item", "block") for wig, words in (("wig_lighthouse", "The Lighthouse"), ("wig_spill", "The Spill"), ("wig_wedding_cake", "The Wedding Cake"))},
     "block.merrydeep.red_light": "Emergency Light", "block.merrydeep.stage_door": "Stage Door", "block.merrydeep.fuse_socket": "Fuse Socket",
     "block.merrydeep.smudge": "Smudge",
+    "block.merrydeep.fuse_socket_jammed": "Jammed Socket", "block.merrydeep.clam_seat": "Clam Seat", "block.merrydeep.floor_drum": "Floor Drum",
+    "block.merrydeep.floor_drum_lit": "Floor Drum", "block.merrydeep.pearl": "The Pearl", "block.merrydeep.power_cable": "Power Cable",
+    "block.merrydeep.pearl_lamp": "Pearl Lamp", "entity.merrydeep.audience_seated": "Audience", "entity.merrydeep.spotlight": "Spotlight",
     "entity.merrydeep.coco_plume": "Coco Plume", "entity.merrydeep.mr_thimble": "Mr. Thimble", "entity.merrydeep.gale_flatly": "Gale Flatly",
     "entity.merrydeep.customer": "Customer", "entity.merrydeep.runaway_clock": "Runaway Clock", "entity.merrydeep.last_carrier": "The Last Mail Carrier",
     "entity.merrydeep.rope_thing": "The Sun's Smile"})

@@ -44,7 +44,7 @@ public final class TownMusic {
         SoundEvent want = null;
         if (client.level != null && client.level.dimension().equals(Merrydeep.LEVEL)) {
             ShowState state = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW);
-            want = Merrydeep.MUSIC.get(Math.clamp(state.progress().fuses(), 0, Merrydeep.MUSIC.size() - 1));
+            want = state.calm() ? Merrydeep.OFF_AIR_MUSIC : Merrydeep.MUSIC.get(Math.clamp(state.progress().fuses(), 0, Merrydeep.MUSIC.size() - 1));
         }
         if (playing != null && playing.event != want) {
             client.getSoundManager().stop(playing);

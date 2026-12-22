@@ -37,6 +37,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.Consumables;
@@ -68,10 +69,19 @@ public class Merrydeep implements ModInitializer {
     /** Taller than its block, like a fence. */
     public static final Block MAILBOX = prop("mailbox", Block.box(3, 0, 2, 13, 24, 14));
 
-    public static final Block RED_LIGHT = Registry.register(BuiltInRegistries.BLOCK, blockKey("red_light"),
-            new Block(BlockBehaviour.Properties.of().strength(1.5f).lightLevel(state -> 13).noLootTable().setId(blockKey("red_light"))));
+    public static final Block RED_LIGHT = glowing("red_light", 13);
     public static final Block STAGE_DOOR = block("stage_door");
     public static final Block FUSE_SOCKET = block("fuse_socket");
+    // The Big Applause
+    public static final Block FUSE_SOCKET_JAMMED = block("fuse_socket_jammed");
+    public static final Block CLAM_SEAT = prop("clam_seat", Block.box(1, 0, 1, 15, 8, 15));
+    public static final Block FLOOR_DRUM = block("floor_drum");
+    public static final Block FLOOR_DRUM_LIT = glowing("floor_drum_lit", 15);
+    public static final Block PEARL = glowing("pearl", 15);
+    public static final Block POWER_CABLE = prop("power_cable", Block.box(4, 0, 4, 12, 16, 12));
+    /** What's left of it afterwards: yours to keep, and to put down anywhere. */
+    public static final Block PEARL_LAMP = Registry.register(BuiltInRegistries.BLOCK, blockKey("pearl_lamp"),
+            new PearlLampBlock(BlockBehaviour.Properties.of().strength(0.6f).lightLevel(state -> 15).noOcclusion().setId(blockKey("pearl_lamp"))));
     /** Something on the sun that shouldn't be. */
     public static final Block SMUDGE = prop("smudge", Block.box(13, 1, 1, 16, 15, 15));
     /** Coco's wigs, in the order she wants them: the Lighthouse, the Spill, the Wedding Cake. */
@@ -91,6 +101,8 @@ public class Merrydeep implements ModInitializer {
     public static final Item SET_SCISSORS = item("set_scissors", new ScissorsItem(named("set_scissors").stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final Item STOPPED_CLOCK = item("stopped_clock", new StoppedClockItem(named("stopped_clock").stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final Item SUN_LAMP = item("sun_lamp", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+    public static final Item PEARL_LAMP_ITEM = item("pearl_lamp", new BlockItem(PEARL_LAMP, named("pearl_lamp").useBlockDescriptionPrefix().rarity(Rarity.EPIC)));
 
     public static final EntityType<PuppetEntity> COCO = puppet("coco_plume", 1.0f, 2.3f, true);
     public static final EntityType<PuppetEntity> THIMBLE = puppet("mr_thimble", 0.8f, 0.9f, true);
@@ -116,6 +128,10 @@ public class Merrydeep implements ModInitializer {
     /** One of them in your skin and your cap. */
     public static final EntityType<AudienceEntity> UNDERSTUDY = entity("understudy",
             EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
+    /** The ones with seats at the Big Applause. */
+    public static final EntityType<AudienceEntity> AUDIENCE_SEATED = entity("audience_seated",
+            EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.7f, 1.6f).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
+    public static final EntityType<SetPieceEntity> SPOTLIGHT = setPiece("spotlight");
     public static final EntityType<SetPieceEntity> WRONG_HOUSE = setPiece("wrong_house");
     public static final EntityType<SetPieceEntity> PUDDING_HAND = setPiece("pudding_hand");
     public static final EntityType<SetPieceEntity> FALLING_SUN = setPiece("falling_sun");
@@ -123,6 +139,10 @@ public class Merrydeep implements ModInitializer {
     /** The town theme, by how many fuses are out: each one takes an instrument with it. */
     public static final List<SoundEvent> MUSIC = List.of(sound("music.main_street"), sound("music.main_street_missing"),
             sound("music.main_street_missing_2"), sound("music.main_street_missing_3"), sound("music.main_street_missing_4"));
+
+    /** After the last episode: just the guitar and the bass. */
+    public static final SoundEvent OFF_AIR_MUSIC = sound("music.off_air");
+    public static final SoundEvent PEARL_THEME = sound("pearl.theme");
 
     public static final SoundEvent LAUGH = sound("laugh");
     public static final SoundEvent LAUGH_WRONG = sound("laugh_wrong");
@@ -147,6 +167,11 @@ public class Merrydeep implements ModInitializer {
         ResourceKey<Block> key = blockKey(name);
         return Registry.register(BuiltInRegistries.BLOCK, key,
                 new Block(BlockBehaviour.Properties.of().strength(1.5f).noLootTable().setId(key)));
+    }
+
+    private static Block glowing(String name, int light) {
+        return Registry.register(BuiltInRegistries.BLOCK, blockKey(name),
+                new Block(BlockBehaviour.Properties.of().strength(1.5f).lightLevel(state -> light).noLootTable().setId(blockKey(name))));
     }
 
     private static Map<DyeColor, Block> colors(String prefix) {
@@ -196,7 +221,7 @@ public class Merrydeep implements ModInitializer {
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(NAN, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40));
         FabricDefaultAttributeRegistry.register(AUDIENCE, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20));
-        for (EntityType<AudienceEntity> extra : List.of(AUDIENCE_FACE, AUDIENCE_RING, UNDERSTUDY)) FabricDefaultAttributeRegistry.register(extra, Mob.createMobAttributes());
+        for (EntityType<AudienceEntity> extra : List.of(AUDIENCE_FACE, AUDIENCE_RING, UNDERSTUDY, AUDIENCE_SEATED)) FabricDefaultAttributeRegistry.register(extra, Mob.createMobAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TitleCard.TYPE, TitleCard.CODEC);
@@ -211,7 +236,7 @@ public class Merrydeep implements ModInitializer {
 
         // It's a set, not a quarry: only creative players can take it apart.
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
-                !level.dimension().equals(LEVEL) || player.hasInfiniteMaterials());
+                !level.dimension().equals(LEVEL) || player.hasInfiniteMaterials() || state.is(PEARL_LAMP));
 
         // For trying them out: /merrydeep scare <name>, with cheats on.
         LiteralArgumentBuilder<CommandSourceStack> scare = Commands.literal("scare")
@@ -233,9 +258,16 @@ public class Merrydeep implements ModInitializer {
                     .then(Commands.literal("reset").executes(c -> errandCommand(c.getSource(), player -> Missions.reset(player.level(), m)))));
         }
 
+        LiteralArgumentBuilder<CommandSourceStack> finale = Commands.literal("finale")
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
+        for (String[] cue : new String[][] {{"start", "1"}, {"laugh", "1"}, {"clap", "2"}, {"quiet", "3"}}) {
+            finale.then(Commands.literal(cue[0]).executes(c -> errandCommand(c.getSource(), player -> Finale.begin(player.level(), Integer.parseInt(cue[1])))));
+        }
+        finale.then(Commands.literal("finish").executes(c -> errandCommand(c.getSource(), Finale::finish)));
+
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
                 Commands.literal("merrydeep")
-                        .then(scare).then(fuses).then(mission)
+                        .then(scare).then(fuses).then(mission).then(finale)
                         .then(Commands.literal("enable").executes(c -> switchCommand(c.getSource(), true)))
                         .then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
                         .then(Commands.literal("status").executes(c -> {

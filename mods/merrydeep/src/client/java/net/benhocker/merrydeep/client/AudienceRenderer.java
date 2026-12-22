@@ -37,7 +37,7 @@ public class AudienceRenderer extends MobRenderer<AudienceEntity, AudienceRender
     public void extractRenderState(AudienceEntity entity, State state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.variant = Math.floorMod(entity.getVariant(), AudienceEntity.VARIANTS);
-        state.waving = entity.level().getNearestPlayer(entity, WAVE_RANGE) != null;
+        state.waving = entity.level().getNearestPlayer(entity, WAVE_RANGE) != null && !ScareEffects.calm();
         state.face = entity.getType() == Merrydeep.AUDIENCE_FACE;
         if (state.face) {
             inYourFace(entity, state, partialTicks);

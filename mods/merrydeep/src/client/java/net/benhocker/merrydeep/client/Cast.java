@@ -26,6 +26,8 @@ public enum Cast {
     LAST_CARRIER(Merrydeep.LAST_CARRIER, "last_carrier", 0.5f, 64, 64, Cast::carrier, Cast::poseCarrier),
     ROPE_THING(Merrydeep.ROPE_THING, "rope_thing", 0f, 64, 64, Cast::ropeThing, Cast::poseRopeThing);
 
+    /** Has a second face, for afterwards. */
+    final boolean smiles;
     final EntityType<PuppetEntity> type;
     final String id;
     final float shadow;
@@ -36,6 +38,7 @@ public enum Cast {
 
     Cast(EntityType<PuppetEntity> type, String id, float shadow, int width, int height, Consumer<PartDefinition> parts, BiConsumer<ModelPart, State> pose) {
         this.type = type;
+        this.smiles = type == Merrydeep.COCO || type == Merrydeep.THIMBLE || type == Merrydeep.GALE;
         this.id = id;
         this.shadow = shadow;
         this.layer = new ModelLayerLocation(Merrydeep.id(id), "main");
