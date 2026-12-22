@@ -17,6 +17,7 @@ import java.util.function.BooleanSupplier;
 
 import net.benhocker.merrydeep.Config;
 import net.benhocker.merrydeep.Merrydeep;
+import net.benhocker.merrydeep.Mission;
 import net.benhocker.merrydeep.ScareClock;
 import net.benhocker.merrydeep.Scares;
 import net.benhocker.merrydeep.ShowState;
@@ -258,7 +259,7 @@ public class ScareClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             check(heard("laugh") == 1, "a laugh");
             check(Math.abs(behind(context, "laugh")) < 0.3, "should come from all around: " + behind(context, "laugh"));
-            server.runOnServer(s -> ShowState.get(s).withDelivered(5).save(s));
+            server.runOnServer(s -> ShowState.get(s).with(ShowState.get(s).progress().withStep(Mission.JUST_DESSERTS, 5)).save(s));
             server.runCommand("execute as @p run merrydeep scare laugh");
             context.waitTicks(20);
             check(heard("laugh_wrong") == 1, "by the last pudding it should be the wrong laugh");
@@ -306,7 +307,27 @@ public class ScareClientTest implements FabricClientGameTest {
         }
         try (TestSingleplayerContext world = save.open()) {
             context.waitTicks(100);
-            clean(context, world.getServer(), "quitting in a ring");
+            TestServerContext server = world.getServer();
+            clean(context, server, "quitting in a ring");
+
+            // The town falls apart, and they still work.
+            for (int fuses = 1; fuses <= 4; fuses++) {
+                server.runCommand("execute as @p run merrydeep fuses " + fuses);
+                context.waitTicks(20);
+                for (String scare : Scares.SCARES) {
+                    boolean house = scare.equals(Scares.HOUSE);
+                    server.runOnServer(s -> at(s, house ? 20.5 : 40.5, house ? 1.5 : 0.5, house ? 165 : -90));
+                    context.waitTicks(10);
+                    HEARD.clear();
+                    play(context, server, scare);
+                    if (fuses == 4) {
+                        for (int i = 0; i < 300 && heard("sting." + scare) == 0; i++) context.waitTick();
+                        context.waitTicks(4);
+                        context.takeScreenshot("fuses-4-" + scare);
+                    }
+                    after(context, server, scare);
+                }
+            }
         } finally {
             config("{\"scare_level\": \"high\", \"scare_volume\": 1, \"flashing\": true}");
         }
@@ -372,7 +393,7 @@ public class ScareClientTest implements FabricClientGameTest {
 
         // The sun, hanging straight and hanging by one rope.
         for (boolean slipped : new boolean[] {false, true}) {
-            if (slipped) server.runOnServer(s -> Town.slipSun(ShowState.level(s)));
+            if (slipped) server.runOnServer(s -> Town.hangSun(ShowState.level(s), true, false));
             server.runOnServer(s -> at(s, 55.5, 0.5, -90));
             context.waitTicks(20);
             String sun = sun(server);
@@ -512,7 +533,7 @@ public class ScareClientTest implements FabricClientGameTest {
 
     // ---------------------------------------------------------------- helpers
 
-    private static void config(String json) {
+    static void config(String json) {
         config(json, true);
     }
 
@@ -525,7 +546,7 @@ public class ScareClientTest implements FabricClientGameTest {
         if (load) Config.load();
     }
 
-    private static void at(MinecraftServer s, double x, double z, float yaw) {
+    static void at(MinecraftServer s, double x, double z, float yaw) {
         player(s).teleportTo(ShowState.level(s), x, Town.FLOOR + 1, z, Set.of(), yaw, 0f, true);
     }
 
