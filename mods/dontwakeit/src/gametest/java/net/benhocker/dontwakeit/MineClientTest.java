@@ -210,6 +210,7 @@ public class MineClientTest implements FabricClientGameTest {
                     case "lights" -> 0;
                     case "runs" -> 12;
                     case "hands" -> 65;
+                    case "crowd" -> 52;
                     case "eye" -> EyeEntity.OPENS + 20;
                     default -> 6;
                 });

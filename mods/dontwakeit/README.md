@@ -3,7 +3,7 @@
 Something huge sleeps under an old mine. The village above keeps it asleep by giving it people. Years ago it took a
 miner they left behind, and his is the face it sends.
 
-![The lost miner](docs/screenshots/miner.png)
+![The lost miner](docs/screenshots/miner-daylight.png)
 
 Everything in it is original: the characters, art, writing and sound. **This mod has loud, sudden jump scares.** See
 [Settings](#settings) to make them rarer or quieter.
@@ -24,7 +24,8 @@ nothing happens. Take it and you've woken something.
 **The signs.** Small things at your base that weren't there before. They start far off and get closer. They only go in
 empty space: nothing you built is ever changed.
 
-**The miner.** On a bad night you hear a pick striking stone, closer each time, and then he comes. He opens doors. He's
+**The miner.** On a bad night you hear a pick striking stone, closer each time, and then he comes. He's nearly three
+blocks tall and thin as a pit prop, still in his hat and overalls, and he folds himself up to get through your door. He's
 quicker than a walk and a little slower than a sprint. Weapons do nothing.
 
 **Keepsakes.** His letters, lunch tin, lamp, tally, photograph and whistle. Right-click one to look at it. **Drop one near him

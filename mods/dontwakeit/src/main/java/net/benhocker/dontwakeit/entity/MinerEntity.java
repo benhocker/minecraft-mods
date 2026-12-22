@@ -27,6 +27,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 /**
  * The lost miner. He watches, or he comes for you, or he kneels over something of his that you dropped. Nothing hurts him.
@@ -48,6 +49,9 @@ public class MinerEntity extends PathfinderMob {
     /** Whether a keepsake sends him away afterwards, or only holds him up. */
     private boolean leavesAfter = true;
     private int patience = GIVES_UP;
+    /** Blocks from his feet to the top of his hat, standing and folded. The same as in MinerModel. */
+    public static final float TALL = 44.5f / 16, LOW = 1.84f;
+    private float stoop, stoopWas;
 
     public MinerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -98,6 +102,34 @@ public class MinerEntity extends PathfinderMob {
 
     public void setPace(double pace) {
         this.pace = pace;
+    }
+
+    /** How far he has to fold up to be under the ceiling: 0 standing, 1 as low as he goes. Only for looks, so only the client keeps it. */
+    public float stoop(float partialTicks) {
+        return stoopWas + (stoop - stoopWas) * partialTicks;
+    }
+
+    /** The least room over his feet, here and a little way round. */
+    private float headroom() {
+        float least = TALL;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            if (x != 0 && z != 0) continue;
+            double px = getX() + x * 0.8, pz = getZ() + z * 0.8;
+            // Stone at the height of his chest is a wall, not a ceiling: he isn't going that way.
+            if (!level().noCollision(this, new AABB(px - 0.2, getY() + 1.1, pz - 0.2, px + 0.2, getY() + LOW, pz + 0.2))) continue;
+            for (float up = LOW + 0.1f; up < least; up += 0.1f) if (!level().noCollision(this, new AABB(px - 0.2, getY() + LOW, pz - 0.2, px + 0.2, getY() + up, pz + 0.2))) least = up - 0.1f;
+        }
+        return least;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide()) return;
+        stoopWas = stoop;
+        float wanted = Math.clamp((TALL - headroom()) / (TALL - LOW), 0, 1);
+        if (tickCount < 2) stoop = stoopWas = wanted;
+        else stoop += Math.clamp(wanted - stoop, -0.12f, 0.34f);        // down in a hurry, up again slowly
     }
 
     @Override

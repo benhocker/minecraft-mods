@@ -1,7 +1,7 @@
 """Paints every Don't Wake It texture (our own art) and writes the model, item, language and sound JSON.
 
 Run:  python3 tools/make_assets.py      (needs: pip install pillow)
-Box layouts must match MinerModel.
+Patches must match MinerModel, and boxes EyeRenderer.
 """
 import json
 import math
@@ -134,12 +134,13 @@ for row, count in ((4, 5), (13, 5), (22, 3)):
         d.line((3, row + 5, 25, row + 1), fill=CHALK + (255,))
 wall("tally_marks", smear(tally, 0.3), "Tally Marks")
 
-hand, d = blank(32, 32)
-d.ellipse((10, 14, 22, 27), fill=COAL + (255,))
-for x0, y0, x1, y1 in ((11, 17, 8, 5), (14, 15, 13, 2), (17, 15, 18, 2), (20, 17, 23, 6), (12, 23, 4, 16)):   # fingers too long
-    d.line((x0, y0, x1, y1), fill=COAL + (255,), width=3)
-d.line((14, 27, 13, 31), fill=COAL + (255,), width=2)
-wall("coal_hand", smear(hand), "Coal Handprint")
+hand, d = blank(64, 64)
+d.ellipse((24, 40, 41, 60), fill=COAL + (255,))
+for line in ((27, 44, 17, 30, 13, 12), (31, 42, 27, 24, 27, 3), (35, 42, 38, 23, 41, 4), (39, 45, 49, 31, 54, 15), (26, 53, 15, 47, 7, 38)):       # fingers too long, with too many joints
+    d.line(line, fill=COAL + (255,), width=4)
+    for x, y in zip(line[2::2], line[3::2]):
+        d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=COAL + (255,))
+wall("coal_hand", smear(hand, 0.5), "Coal Handprint")
 
 
 # ---------------------------------------------------------------- lamps and the parcel
@@ -294,68 +295,244 @@ class Skin:
         return f
 
 
-SKIN = (150, 144, 134)
-miner, glow = Skin(128, 128), Skin(128, 128)
-x0, y0, w, h = miner.box(0, 0, 8, 8, 8, SKIN, 7, 0.9)["front"]
-for side in (0, 1):                                     # two holes with a point of light a long way in
-    cx, cy = x0 + (9 if side == 0 else 23), y0 + 15
-    miner.d.ellipse((cx - 6, cy - 5, cx + 6, cy + 6), fill=shade(COAL, 8))
-    miner.d.ellipse((cx - 5, cy - 4, cx + 5, cy + 5), fill=(4, 3, 4, 255))
-    miner.d.line((cx - 2, cy + 6, cx - 3 + side * 2, cy + 14), fill=shade(COAL, 0), width=2)     # and what ran out of them
-    glow.d.rectangle((cx - 1, cy, cx, cy + 1), fill=(255, 240, 200, 255))
-miner.d.polygon((x0 + 14, y0 + 20, x0 + 17, y0 + 20, x0 + 18, y0 + 24, x0 + 13, y0 + 24), fill=shade(COAL, 6))
-miner.d.rectangle((x0 + 4, y0 + 26, x0 + 27, y0 + 31), fill=(6, 3, 4, 255))                      # the top of the mouth
-for i in range(7):
-    if i != 4:
-        tx = x0 + 5 + i * 3
-        miner.d.polygon((tx, y0 + 26, tx + 2, y0 + 26, tx + 1, y0 + 29 + i % 2), fill=shade(BONE, rng.randint(-50, -10)))
-f = miner.box(0, 20, 7, 3, 7, SKIN, 7, 1.2)
-x0, y0, w, h = f["top"]
-miner.d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=(10, 4, 5, 255))
-for i in range(6):
-    miner.d.polygon((x0 + 2 + i * 4, y0 + h - 1, x0 + 5 + i * 4, y0 + h - 1, x0 + 3 + i * 4, y0 + h - 5), fill=shade(BONE, rng.randint(-60, -20)))
-x0, y0, w, h = f["front"]
-miner.d.rectangle((x0 + 2, y0, x0 + w - 3, y0 + 1), fill=(6, 3, 4, 255))
-for y in range(y0 + 3, y0 + h):                         # stubble
-    for x in range(x0, x0 + w):
-        if rng.random() < 0.35:
-            miner.img.putpixel((x, y), shade(SOOT, 0))
-HAT = (104, 84, 50)
-miner.box(36, 0, 9, 4, 9, HAT, 8, 0.8)
-miner.box(36, 14, 11, 1, 12, shade(HAT, -20), 8, 0.8)
-x0, y0, w, h = miner.box(74, 0, 3, 3, 2, BRASS, 10, 0.3)["front"]
-miner.d.ellipse((x0 + 2, y0 + 2, x0 + 9, y0 + 9), fill=FLAME + (255,))
-glow.d.ellipse((x0 + 2, y0 + 2, x0 + 9, y0 + 9), fill=(255, 214, 130, 255))
-f = miner.box(0, 40, 9, 15, 5, CLOTH, 7, 0.9)
-x0, y0, w, h = f["front"]
-miner.d.rectangle((x0 + 12, y0, x0 + 23, y0 + h - 1), fill=shade((112, 104, 92), -10))            # shirt, and what it's stuck to
-for i in range(5):
-    miner.d.line((x0 + 12, y0 + 10 + i * 7, x0 + 23, y0 + 8 + i * 7), fill=shade(SOOT, 10), width=2)
-for x in (8, 26):                                       # braces
-    miner.d.rectangle((x0 + x, y0, x0 + x + 2, y0 + h - 1), fill=shade(RUST, -40))
-miner.box(0, 62, 10, 8, 6, shade(CLOTH, -12), 7, 1.0)
-for r in miner.box(40, 40, 3, 18, 3, shade(CLOTH, -4), 7, 0.9).items():
-    if r[0] in ("front", "back", "left", "right"):      # hands, black to the wrist
-        bx, by, bw, bh = r[1]
-        grain(miner.img, (bx, by + bh - 16, bw, 16), COAL, 8)
-        for x in range(bx + 2, bx + bw, 4):
-            miner.d.line((x, by + bh - 9, x, by + bh - 1), fill=(8, 8, 8, 255))
-for r in miner.box(56, 40, 4, 15, 4, shade(CLOTH, -22), 7, 0.9).items():
-    if r[0] in ("front", "back", "left", "right"):      # boots
-        bx, by, bw, bh = r[1]
-        grain(miner.img, (bx, by + bh - 16, bw, 16), (34, 28, 26), 6)
-miner.box(90, 0, 1, 17, 1, OAK, 9, 0.5)
-miner.box(74, 8, 1, 2, 16, IRON, 12, 0.6)
-for r in miner.box(96, 0, 4, 6, 4, RUST, 9, 0.5).items():
-    if r[0] in ("front", "back", "left", "right"):
-        bx, by, bw, bh = r[1]
-        miner.d.rectangle((bx + 3, by + 5, bx + bw - 4, by + bh - 6), fill=FLAME + (255,))
-        miner.d.line((bx + 7, by + 5, bx + 7, by + bh - 6), fill=RUST + (255,))
-        glow.d.rectangle((bx + 3, by + 5, bx + bw - 4, by + bh - 6), fill=(235, 176, 90, 255))
-        glow.d.line((bx + 7, by + 5, bx + 7, by + bh - 6), fill=(0, 0, 0, 0))
-miner.box(96, 12, 3, 2, 1, RUST, 9)
-save(miner.img, "textures/entity/miner.png")
-save(glow.img, "textures/entity/miner_glow.png")
+
+# He isn't boxes: MinerModel hangs smooth tubes on him, and each of these patches goes once round one, front in the middle.
+class Blotches(list):
+    def __getitem__(self, at):
+        return super().__getitem__(at[1])[at[0]]
+
+
+def rough(w, h, size, seed):
+    """Soft blotches from 0 to 1 that meet up again at the left and right edges."""
+    r = random.Random(seed)
+    total = [[0.0] * w for _ in range(h)]
+    for scale, weight in ((size, 0.6), (max(2, size // 3), 0.3), (max(1, size // 8), 0.1)):
+        cw, ch = max(2, w // scale), max(2, h // scale)
+        small = Image.new("F", (cw + 1, ch + 1))
+        for y in range(ch + 1):
+            for x in range(cw):
+                small.putpixel((x, y), r.random() * weight)
+            small.putpixel((cw, y), small.getpixel((0, y)))
+        soft = small.resize((w, h), Image.BICUBIC).load()
+        for y in range(h):
+            for x in range(w):
+                total[y][x] += soft[x, y]
+    return Blotches(total)
+
+
+def cloth_patch(w, h, color, seed, dirt=60):
+    """Heavy cotton: a weave, folds running down it, and years of coal."""
+    blot, fold, img = rough(w, h, 40, seed), rough(w, h * 4, 24, seed + 1), Image.new("RGBA", (w, h))
+    for y in range(h):
+        for x in range(w):
+            n = 9 * ((x + y) % 2) + 7 * (y % 3 == 0) + 34 * (fold[x, y // 3] - 0.5) - dirt * max(0, blot[x, y] - 0.42) * 2 + rng.randint(-5, 5)
+            img.putpixel((x, y), shade(color, n))
+    return img
+
+
+def tear(img, seed, depth, top=False):
+    """Eats a ragged edge into the bottom (or top) of a patch, with threads left hanging."""
+    r, w, h = random.Random(seed), img.width, img.height
+    edge, x = [], 0
+    while len(edge) < w:
+        n, d = r.randint(3, 13), r.uniform(0.1, 1) ** 1.5 * depth
+        edge += [d * (1 - abs(2 * k / n - 1)) + r.uniform(0, 3) for k in range(n)]
+    for x in range(w):
+        for y in range(int(edge[x])):
+            if not (r.random() < 0.05):
+                img.putpixel((x, y if top else h - 1 - y), (0, 0, 0, 0))
+    return img
+
+
+def holes(img, seed, count):
+    r = random.Random(seed)
+    d = ImageDraw.Draw(img)
+    for _ in range(count):
+        x, y, a, b = r.randrange(10, img.width - 10), r.randrange(8, img.height - 8), r.randint(3, 9), r.randint(3, 13)
+        d.polygon([(x + a * math.cos(k) * r.uniform(0.5, 1), y + b * math.sin(k) * r.uniform(0.5, 1)) for k in (i * math.tau / 11 for i in range(11))], fill=(13, 12, 14, 255), outline=(150, 138, 116, 255))
+    return img
+
+
+def bone_face(gape):
+    """The mask: old bone, two staring eyes a long way back in the dark, and the grin."""
+    k = 2                                               # painted twice the size and shrunk, so the lines are smooth
+    w, h = 512 * k, 384 * k
+    img = Image.new("RGBA", (w, h))
+    big, fine = rough(w, h, 150, 5), rough(w, h, 26, 6)
+    for y in range(h):
+        for x in range(w):
+            n = 30 * (big[x, y] - 0.5) + 26 * (fine[x, y] - 0.5) - 80 * max(0, big[x, y] - 0.56) * 2
+            side = abs(x / w - 0.5)
+            img.putpixel((x, y), shade((214, 204, 180), n - 90 * max(0, side - 0.17) - 40 * max(0, y / h - 0.85) * 4))
+    r = random.Random(77)
+
+    def stain(points, color, width, soft):
+        layer = Image.new("RGBA", (w, h), color + (0,))
+        ImageDraw.Draw(layer).line([(x * k, y * k) for x, y in points], fill=color + (230,), width=int(width * k), joint="curve")
+        img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(soft * k)))
+
+    def blob(points, color, soft, alpha=255):
+        layer = Image.new("RGBA", (w, h), color + (0,))
+        ImageDraw.Draw(layer).polygon([(x * k, y * k) for x, y in points], fill=color + (alpha,))
+        img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(soft * k)))
+
+    dark = (9, 7, 8)
+    for _ in range(30):                                 # cracks
+        x, y = r.uniform(100, 410), r.uniform(60, 370)
+        line = [(x, y)]
+        for _ in range(r.randint(3, 7)):
+            x, y = x + r.uniform(-9, 9), y + r.uniform(2, 12)
+            line.append((x, y))
+        stain(line, (96, 80, 62), 0.7, 0.4)
+    for cx, tilt in ((221, -1), (291, 1)):              # sockets: not quite round, not quite the same
+        for grow, soft, alpha in ((1.35, 8, 150), (1.0, 2, 255)):
+            pts = []
+            for i in range(28):
+                a = i * math.tau / 28
+                rag = 1 + 0.10 * math.sin(3 * a + cx) + r.uniform(-0.05, 0.05)
+                pts.append((cx + 25 * grow * rag * math.cos(a), 193 + (30 if tilt > 0 else 27) * grow * rag * math.sin(a) - 4 * tilt * math.cos(a)))
+            blob(pts, dark, soft, alpha)
+        for _ in range(6):                              # and what's run out of them
+            x = cx + r.uniform(-17, 17)
+            stain([(x, 212), (x + r.uniform(-3, 3), 225), (x + r.uniform(-5, 5), r.uniform(235, 275))], dark, r.uniform(0.8, 2.4), 0.8)
+    stain([(257, 212), (254, 224), (258, 233), (250, 238)], dark, 5, 1.6)                          # where a nose was
+    stain([(258, 206), (256, 232)], dark, 2.5, 0.8)
+    # The mouth, as a height for each place along it: low on the left, and up past the cheekbone on the right.
+    left, right = 172, 360
+
+    def middle(x):
+        f = (x - left) / (right - left)
+        return 266 + 14 * math.sin(math.pi * min(1, f * 1.25)) - 64 * max(0, f - 0.42) ** 1.6 * 2
+
+    def half(x):
+        f = (x - left) / (right - left)
+        return (max(0.0, math.sin(math.pi * f)) ** 0.55) * (11 if not gape else 11 + 38 * math.sin(math.pi * f) ** 1.3)
+
+    xs = [left + i * (right - left) / 60 for i in range(61)]
+    drop = 0.45 if not gape else 1.35
+    lips = [(x, middle(x) - half(x) - 4 - r.uniform(0, 2)) for x in xs] + [(x, middle(x) + half(x) * (0.6 + drop) + 4 + r.uniform(0, 3)) for x in reversed(xs)]
+    blob(lips, dark, 3.5, 200)
+    blob(lips, dark, 0.8)
+    if gape:
+        blob([(x, middle(x) + half(x) * 0.25) for x in xs[8:-8]] + [(x, middle(x) + half(x) * 1.5) for x in reversed(xs[8:-8])], (46, 8, 10), 5)
+
+    def teeth(upper):
+        x = left + 7
+        while x < right - 9:
+            wide = r.uniform(5.5, 9.5)
+            c = x + wide / 2
+            room_, gum = half(c), middle(c) - half(c) + 1 if upper else middle(c) + half(c) * (0.6 + drop) - 1
+            long_ = min(room_ * 0.98, 12 if not gape else 17) * r.uniform(0.75, 1.08) * (1 if upper else 0.8)
+            if room_ > 2.5 and r.random() > 0.07:
+                way = 1 if upper else -1
+                lean, tip = r.uniform(-1.3, 1.3), wide * r.uniform(0.28, 0.42)
+                tone = shade((206, 188, 138), r.randint(-42, 16))[:3]
+                blob([(x + 0.5, gum), (x + wide - 0.5, gum), (c + tip + lean, gum + way * long_ * 0.8), (c + lean, gum + way * long_), (c - tip + lean, gum + way * long_ * 0.8)], tone, 0.35)
+                stain([(x + 1, gum), (x + wide - 1, gum)], (70, 40, 26), 1.6, 0.8)                 # dirt at the root
+                stain([(c + r.uniform(-2, 2), gum), (c + lean, gum + way * long_ * 0.6)], (128, 104, 66), 0.5, 0.4)
+            x += wide
+    teeth(True)
+    teeth(False)
+    for x, y, dx in ((right - 4, middle(right - 4), 1), (left + 2, middle(left + 2), -1)):          # it goes on a bit further than it should
+        stain([(x, y), (x + 9 * dx, y - 8), (x + 13 * dx, y - 19)], dark, 1.6, 0.7)
+    for _ in range(16):
+        x = r.uniform(left + 15, right - 15)
+        y = middle(x) + half(x) * (0.6 + drop)
+        stain([(x, y), (x + r.uniform(-2, 2), y + r.uniform(8, 34))], dark, r.uniform(0.6, 2), 0.7)
+    return img.resize((512, 384), Image.LANCZOS)
+
+
+miner, glow = Image.new("RGBA", (1024, 768)), Image.new("RGBA", (1024, 768))
+miner.paste(bone_face(False), (0, 0))
+miner.paste(bone_face(True), (512, 0))
+
+SHIRT, DENIM, PITCH = (134, 122, 100), (62, 68, 82), (15, 14, 17)
+shirt = holes(cloth_patch(512, 256, SHIRT, 11), 12, 9)
+d = ImageDraw.Draw(shirt)
+bib = holes(cloth_patch(150, 146, DENIM, 13), 14, 1)
+shirt.paste(bib, (181, 110))                            # overalls: a bib, straps over the shoulders, and the waist all round
+band = cloth_patch(512, 60, DENIM, 15)
+shirt.paste(band, (0, 196))
+for x0, x1 in ((190, 176), (306, 320)):
+    for y in range(0, 118):
+        x = int(x0 + (x1 - x0) * (118 - y) / 118)
+        for i in range(15):
+            shirt.putpixel((x + i, y), shade(DENIM, -16 + 20 * (i in (1, 13)) + rng.randint(-7, 7)))
+for x0, x1 in ((40, 90), (456, 406)):                   # and crossed behind
+    for y in range(0, 200):
+        x = int(x0 + (x1 - x0) * y / 200) % 512
+        for i in range(14):
+            shirt.putpixel(((x + i) % 512, y), shade(DENIM, -22 + rng.randint(-7, 7)))
+stitch = shade(DENIM, 62)
+for x in range(186, 326, 6):
+    d.line((x, 115, x + 3, 115), fill=stitch)
+for y in range(118, 196, 6):
+    d.line((185, y, 185, y + 3), fill=stitch)
+    d.line((326, y, 326, y + 3), fill=stitch)
+d.rectangle((226, 140, 286, 182), outline=shade(DENIM, -34), width=2)                              # a pocket, with his number on it
+for x in (190, 308):
+    d.ellipse((x, 112, x + 12, 124), fill=BRASS + (255,), outline=shade(BRASS, -80))
+d.ellipse((244, 148, 268, 172), fill=shade(BRASS, -26), outline=shade(BRASS, -90))
+d.line((251, 154, 249, 162, 255, 162), fill=(40, 28, 14, 255), width=2)
+d.line((254, 156, 254, 167), fill=(40, 28, 14, 255), width=2)
+d.line((261, 154, 261, 167), fill=(40, 28, 14, 255), width=2)
+d.line((256, 4, 256, 108), fill=shade(SHIRT, -46), width=2)
+for y in (22, 52, 82):
+    d.ellipse((253, y, 260, y + 7), fill=(44, 38, 32, 255))
+miner.paste(shirt, (0, 384))
+miner.paste(holes(cloth_patch(256, 128, DENIM, 16), 17, 3), (512, 384))
+thigh = holes(cloth_patch(256, 128, DENIM, 18, 80), 19, 4)
+patch_ = cloth_patch(54, 46, (104, 84, 60), 20)
+thigh.paste(patch_, (100, 74))
+ImageDraw.Draw(thigh).rectangle((100, 74, 153, 119), outline=stitch)
+miner.paste(thigh, (768, 384))
+miner.paste(tear(holes(cloth_patch(256, 128, DENIM, 21, 90), 22, 4), 23, 62), (512, 512))
+skin, vein = Image.new("RGBA", (256, 128)), rough(256, 512, 18, 24)
+for y in range(128):                                    # black, dry, and grained like charred wood
+    for x in range(256):
+        n = vein[x, y // 2]
+        skin.putpixel((x, y), shade(PITCH, 26 * max(0, n - 0.52) * 3 - 6 + rng.randint(-3, 3)))
+miner.paste(skin, (768, 512))
+miner.paste(tear(holes(cloth_patch(256, 128, SHIRT, 25, 80), 26, 5), 27, 50), (0, 640))
+hat = Image.new("RGBA", (256, 128))
+wear = rough(256, 128, 34, 28)
+for y in range(128):
+    for x in range(256):
+        n = wear[x, y]
+        hat.putpixel((x, y), shade((126, 98, 48) if n < 0.6 else (74, 62, 48), 40 * (0.5 - n) + rng.randint(-7, 7) - 16 * (y > 108)))
+d = ImageDraw.Draw(hat)
+for x in (0, 64, 192, 255):                             # ribs, and the band
+    d.line((x, 0, x, 127), fill=shade((126, 98, 48), -46), width=2)
+d.rectangle((0, 106, 255, 116), fill=(40, 30, 24, 255))
+for _ in range(16):
+    x, y = rng.randrange(256), rng.randrange(20, 100)
+    d.line((x, y, x + rng.randint(-14, 14), y + rng.randint(-5, 9)), fill=shade((60, 46, 30), rng.randint(-10, 10)))
+miner.paste(hat, (256, 640))
+brim = Image.new("RGBA", (256, 128))
+for y in range(128):
+    for x in range(256):
+        n = wear[x, y]
+        brim.putpixel((x, y), shade((104, 80, 42) if y < 84 else (40, 32, 26), 40 * (0.5 - n) + rng.randint(-7, 7)))
+miner.paste(brim, (512, 640))
+grain(miner, (768, 640, 128, 64), shade(BRASS, -34)[:3], 14)
+grain(miner, (896, 640, 64, 64), FLAME, 6)
+eye = Image.new("RGBA", (64, 64), (222, 214, 196, 255))
+d = ImageDraw.Draw(eye)
+for _ in range(12):                                     # bloodshot
+    x, y = rng.uniform(4, 60), rng.choice((rng.uniform(4, 18), rng.uniform(46, 60)))
+    d.line((x, y, x + (32 - x) * 0.18, y + (32 - y) * 0.25), fill=(188, 128, 112, 255))
+d.ellipse((29, 26, 35, 38), fill=(64, 52, 38, 255))    # twice as wide as it's tall on the ball, so narrow here
+d.ellipse((30, 28, 34, 36), fill=(4, 3, 4, 255))
+miner.paste(eye, (960, 640))
+grain(miner, (768, 704, 64, 64), shade(OAK, -34)[:3], 12)
+grain(miner, (832, 704, 64, 64), IRON, 16)
+for _ in range(220):
+    miner.putpixel((832 + rng.randrange(64), 704 + rng.randrange(64)), shade(RUST, rng.randint(-20, 20)))
+miner.paste(cloth_patch(128, 64, (46, 36, 30), 29), (896, 704))
+save(miner, "textures/entity/miner.png")
+grain(glow, (896, 640, 64, 64), (255, 214, 130), 0)
+glow.paste(Image.eval(eye.convert("RGB"), lambda v: int(v * 0.42)).convert("RGBA"), (960, 640))   # just enough to find you by in the dark
+save(glow, "textures/entity/miner_glow.png")
 LANG["entity.dontwakeit.miner"] = "The Lost Miner"
 
 # ---------------------------------------------------------------- the eye: every model pixel is 2x2 texels, and the lids are rock

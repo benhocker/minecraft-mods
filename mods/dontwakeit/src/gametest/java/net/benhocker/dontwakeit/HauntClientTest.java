@@ -142,6 +142,7 @@ public class HauntClientTest implements FabricClientGameTest {
             });
             context.waitTicks(20);
             context.takeScreenshot("miner");
+            daylight(context, server, x, y, z);
             server.runOnServer(s -> {
                 MinerEntity miner = Hunt.all(s.overworld()).getFirst();
                 miner.hurtServer(s.overworld(), player(s).damageSources().playerAttack(player(s)), 1000);
@@ -231,6 +232,53 @@ public class HauntClientTest implements FabricClientGameTest {
             });
         }
         log("HauntClientTest finished");
+    }
+
+    /** All of him, where he can be seen; and how he manages under things. */
+    private static void daylight(ClientGameTestContext context, TestServerContext server, int x, int y, int z) {
+        server.runCommand("time set noon");
+        server.runOnServer(s -> {
+            goTo(s, x + 4.5, y, z + 14.1, 0, 2);
+            miner(s, MinerEntity.Mode.STILL, x + 4.5, y, z + 18);
+        });
+        context.waitTicks(70);
+        check(stoop(context) == 0, "he should stand up straight out here: " + stoop(context));
+        context.takeScreenshot("miner-daylight");
+        server.runOnServer(s -> goTo(s, x + 4.5, y, z + 16.6, 0, -18));
+        context.waitTicks(10);
+        context.takeScreenshot("miner-close");
+        server.runOnServer(s -> {
+            goTo(s, x + 4.5, y, z + 14.1, 0, 2);
+            miner(s, MinerEntity.Mode.HUNT, x + 4.5, y, z + 26);
+        });
+        until(context, server, 60, "him to come close", s -> Hunt.all(s.overworld()).getFirst().distanceTo(player(s)) < 5.5);
+        context.takeScreenshot("miner-daylight-hunting");
+        server.runOnServer(s -> miner(s, MinerEntity.Mode.STILL, x + 4.5, y, z + 18));
+        // A tunnel three high, then a doorway two high.
+        for (int high = 3; high >= 2; high--) {
+            int roof = y + high;
+            server.runOnServer(s -> {
+                for (int dx = 2; dx <= 6; dx++) for (int dz = 16; dz <= 20; dz++) s.overworld().setBlockAndUpdate(new BlockPos(x + dx, roof, z + dz), Blocks.OAK_PLANKS.defaultBlockState());
+                goTo(s, x + 1.2, y, z + 14.5, -43, 5);
+            });
+            context.waitTicks(30);
+            float stoop = stoop(context);
+            check(high == 3 ? stoop == 0 : stoop > 0.8, "under " + high + " blocks he's folded " + stoop);
+            context.takeScreenshot("miner-under-" + high);
+        }
+        server.runOnServer(s -> {
+            for (int dx = 2; dx <= 6; dx++) for (int dz = 16; dz <= 20; dz++) for (int up = 2; up <= 3; up++) s.overworld().removeBlock(new BlockPos(x + dx, y + up, z + dz), false);
+            goTo(s, x + 4.5, y, z + 14.5, 0, 0);
+        });
+        server.runCommand("time set midnight");
+        context.waitTicks(20);
+    }
+
+    private static float stoop(ClientGameTestContext context) {
+        return context.computeOnClient(c -> {
+            for (var e : c.level.entitiesForRendering()) if (e instanceof MinerEntity miner) return miner.stoop(1);
+            throw new AssertionError("he isn't there");
+        });
     }
 
     private static void miner(MinecraftServer server, MinerEntity.Mode mode, double x, double y, double z) {
