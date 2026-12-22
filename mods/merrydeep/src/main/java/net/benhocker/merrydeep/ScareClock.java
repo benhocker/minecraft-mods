@@ -7,7 +7,7 @@ import java.util.function.IntUnaryOperator;
  * When the next big scare is due, and which. Counts ticks of active play and knows nothing about
  * Minecraft, so the limits can be tested over hours of pretend play.
  *
- * <p>It starts on arrival and the shortest wait is two minutes, so nobody is scared in their first two.
+ * <p>It starts on arrival and the shortest wait is a minute, so nobody is scared in their first one.
  */
 public final class ScareClock {
     public static final int MINUTE = 20 * 60;
@@ -15,7 +15,7 @@ public final class ScareClock {
     public static final int PATIENCE = 20 * 20;
 
     public enum Level {
-        LOW(8, 15), NORMAL(4, 8), HIGH(2, 4);
+        LOW(8, 15), NORMAL(2, 4), HIGH(1, 2);
 
         public final int min, max;
 

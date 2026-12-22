@@ -80,9 +80,9 @@ public class ScareClientTest implements FabricClientGameTest {
             context.setScreen(() -> null);
             context.waitTicks(5);
 
-            // First scare: at least two minutes of play after arriving, four at most.
+            // First scare: at least a minute of play after arriving, two at most.
             int left = server.computeOnServer(s -> Scares.clock(player(s)).left());
-            check(left >= 2300 && left <= 4800, "the first scare should be two to four minutes off: " + left);
+            check(left >= 1100 && left <= 2400, "the first scare should be one to two minutes off: " + left);
 
             // The post office is safe, and time there doesn't count.
             context.waitTicks(100);
@@ -116,7 +116,7 @@ public class ScareClientTest implements FabricClientGameTest {
             clean(context, server, "opening a menu");
             context.setScreen(() -> null);
 
-            // Left to itself: never the same one twice, and the next is always two to four minutes away.
+            // Left to itself: never the same one twice, and the next is always one to two minutes away.
             String last = second;
             for (int i = 0; i < 4; i++) {
                 context.waitTicks(5);
@@ -128,7 +128,7 @@ public class ScareClientTest implements FabricClientGameTest {
                 check(!now.equals(last), "the same scare twice in a row: " + now);
                 last = now;
                 int next = server.computeOnServer(s -> Scares.clock(player(s)).left());
-                check(next >= 2400 && next <= 4800, "the next scare is " + next + " ticks off");
+                check(next >= 1200 - 1 && next <= 2400, "the next scare is " + next + " ticks off");
                 over(context, server);
             }
 
@@ -164,7 +164,10 @@ public class ScareClientTest implements FabricClientGameTest {
             check(server.computeOnServer(s -> player(s).getHealth()) == health, "or any health");
 
             // "Special delivery", at a mailbox. It gives the pudding back too, and doesn't push.
-            context.waitTicks(60);
+            // A breather, whatever the small ones had planned.
+            HEARD.clear();
+            context.waitTicks(100);
+            check(HEARD.stream().allMatch(x -> x.getIdentifier().getPath().startsWith("music.")), "nothing should happen right after a scare: " + HEARD);
             server.runOnServer(s -> at(s, 23, -1.2, -140));
             context.waitTicks(20);
             context.takeScreenshot("mailbox");

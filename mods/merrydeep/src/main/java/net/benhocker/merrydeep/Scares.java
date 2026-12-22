@@ -50,6 +50,8 @@ public final class Scares {
     private static final double SIGHT = 24, MAILBOX_RANGE = 4.8;
     /** How long after a scare a jump or a dash is forgiven. */
     private static final int FLINCH = 40;
+    /** Nothing at all happens for this long after a scare. */
+    private static final int BREATHER = 8 * 20;
 
     /** The last scare a player had, kept so a new session doesn't open with the same one. */
     private static final AttachmentType<String> LAST = AttachmentRegistry.create(Merrydeep.id("last_scare"),
@@ -62,7 +64,7 @@ public final class Scares {
         /** Until the client says otherwise. */
         boolean busy = true;
         String running, requested;
-        int time, flinch;
+        int time, flinch, breather;
         final List<AudienceEntity> audience = new ArrayList<>();
         Entity prop;
         int glitchIn, creepyIn, strayLaughIn;
@@ -73,8 +75,8 @@ public final class Scares {
         Session(ServerPlayer player) {
             RandomSource random = player.getRandom();
             this.clock = new ScareClock(SCARES, Config.get().scareLevel(), random::nextInt, player.getAttached(LAST));
-            this.glitchIn = seconds(random, 50, 110);
-            this.creepyIn = seconds(random, 30, 80);
+            this.glitchIn = seconds(random, 30, 70);
+            this.creepyIn = seconds(random, 20, 60);
             this.strayLaughIn = seconds(random, 40, 90);
         }
     }
@@ -114,6 +116,7 @@ public final class Scares {
             if (s.running != null) stop(player, s);
             return;
         }
+        s.clock.advance(1);     // counted from the start of one to the start of the next
         if (s.running != null) {
             run(level, player, s);
             return;
@@ -125,16 +128,19 @@ public final class Scares {
             s.requested = null;
             return;
         }
-        s.clock.advance(1);
         if (s.clock.due() && start(level, player, s, s.clock.next(), s.clock.overdue())) return;
+        if (s.breather > 0) {
+            s.breather--;
+            return;
+        }
         // Now and then a warning. Glitches come at other times too, so it can't be trusted.
         if (s.clock.left() == 60 && random.nextBoolean()) glitch(level, player, s, random.nextBoolean() ? SLIP : DROPOUT);
         if (--s.glitchIn <= 0) {
-            s.glitchIn = seconds(random, 50, 110);
+            s.glitchIn = seconds(random, 30, 70);
             glitch(level, player, s, List.of(SLIP, DROPOUT, REPEAT).get(random.nextInt(3)));
         }
         if (--s.creepyIn <= 0) {
-            s.creepyIn = seconds(random, 45, 100);
+            s.creepyIn = seconds(random, 35, 80);
             creepy(level, player);
         }
         if (stage(level) >= 2 && --s.strayLaughIn <= 0) {
@@ -238,6 +244,7 @@ public final class Scares {
         s.prop = null;
         for (AudienceEntity a : s.audience) a.setMood(AudienceEntity.Mood.CALM);
         s.audience.clear();
+        if (s.running != null) s.breather = BREATHER;
         s.running = null;
     }
 

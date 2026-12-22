@@ -47,7 +47,7 @@ and six puddings that heal you.
 
 ## The scares
 
-A big one comes every 2 to 4 minutes (by default), and never the same one twice in a row. Only time
+A big one comes every 1 to 2 minutes (by default), and never the same one twice in a row. Only time
 you're actually playing counts: not in the post office, a menu, a title card or spectator mode. They
 never hurt you or cost you a pudding, and jumping or running from one is forgiven for two seconds.
 
@@ -77,7 +77,7 @@ It's read again every time you open a world, so there's no need to restart the g
 
 | Setting | Default | What it does |
 |---|---|---|
-| `scare_level` | `"high"` | How often the big scares come: `"high"` every 2 to 4 minutes, `"normal"` 4 to 8, `"low"` 8 to 15 |
+| `scare_level` | `"high"` | How often the big scares come: `"high"` every 1 to 2 minutes, `"normal"` 2 to 4, `"low"` 8 to 15 |
 | `scare_volume` | `1.0` | The loudest a jump scare may be, from 0 (silent) to 1. The "Hostile Creatures" volume slider applies too |
 | `flashing` | `true` | Lets the colors flicker, at most twice a second. `false`: they change once and change back, with no flicker |
 

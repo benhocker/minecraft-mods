@@ -41,10 +41,12 @@ class ScareClockTest {
     }
 
     @Test
-    void highIsEveryTwoToFourMinutesAndNoLevelIsSooner() {
-        assertEquals(2400, ScareClock.Level.HIGH.min);
-        assertEquals(4800, ScareClock.Level.HIGH.max);
-        for (ScareClock.Level level : ScareClock.Level.values()) assertTrue(level.min >= 2 * ScareClock.MINUTE);
+    void highIsEveryOneToTwoMinutesAndNoLevelIsSooner() {
+        assertEquals(1200, ScareClock.Level.HIGH.min);
+        assertEquals(2400, ScareClock.Level.HIGH.max);
+        assertEquals(2400, ScareClock.Level.NORMAL.min);
+        assertEquals(4800, ScareClock.Level.NORMAL.max);
+        for (ScareClock.Level level : ScareClock.Level.values()) assertTrue(level.min >= ScareClock.MINUTE);
     }
 
     @Test
