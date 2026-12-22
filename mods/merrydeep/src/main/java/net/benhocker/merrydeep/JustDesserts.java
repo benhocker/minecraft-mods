@@ -76,6 +76,7 @@ public final class JustDesserts {
         ShowState state = ShowState.get(level.getServer());
         level.playSound(null, nan.blockPosition(), SoundEvents.DOLPHIN_AMBIENT, SoundSource.NEUTRAL, 0.8f,
                 state.delivered() < 3 ? 0.6f : 0.6f - 0.04f * state.delivered());
+        Scares.joke(player);
         if (state.fuse()) {
             say(player, AFTER[nan.getRandom().nextInt(AFTER.length)]);
         } else if (state.delivered() >= Town.HOUSES.length) {
@@ -106,7 +107,8 @@ public final class JustDesserts {
     }
 
     private static void carry(ServerLevel level, ServerPlayer player) {
-        if (player.isSprinting() || player.getLastClientInput().jump()) {
+        // A jolt is allowed to make you jump: it's never the reason you lose a pudding.
+        if (!Scares.flinching(player) && (player.isSprinting() || player.getLastClientInput().jump())) {
             drop(player);
             return;
         }
@@ -156,10 +158,12 @@ public final class JustDesserts {
         ServerLevel level = player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1f, 0.7f);
         level.sendParticles(ParticleTypes.ITEM_SLIME, player.getX(), player.getY() + 0.8, player.getZ(), 20, 0.3, 0.3, 0.3, 0.1);
+        Scares.joke(player);
         player.sendOverlayMessage(Component.literal("Splat! The pudding got away. Nan has another.").withStyle(ChatFormatting.RED));
     }
 
-    private static void say(ServerPlayer player, String line) {
+    static void say(ServerPlayer player, String line) {
+        Scares.heard(player, line);
         player.sendSystemMessage(Component.literal("Nan Dollop: ").withStyle(ChatFormatting.LIGHT_PURPLE)
                 .append(Component.literal(line).withStyle(ChatFormatting.WHITE)));
     }

@@ -1,5 +1,6 @@
 package net.benhocker.merrydeep.entity;
 
+import net.benhocker.merrydeep.Merrydeep;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,11 +12,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** One of the Audience: a felt fish person who stands by the path and waves when you come near. */
+/**
+ * One of the Audience: a felt fish person who stands by the path and waves when you come near.
+ * The same class is the face that appears in front of you, as its own entity type that is never saved.
+ */
 public class AudienceEntity extends PathfinderMob {
     public static final int VARIANTS = 4;
     private static final EntityDataAccessor<Integer> VARIANT =
             SynchedEntityData.defineId(AudienceEntity.class, EntityDataSerializers.INT);
+
+    /** Not saved, so whatever happens they come back waving. */
+    public enum Mood { CALM, FROZEN, STARING }
+
+    private static final EntityDataAccessor<Integer> MOOD =
+            SynchedEntityData.defineId(AudienceEntity.class, EntityDataSerializers.INT);
+    /** Client side: the moment the animation stopped at while frozen, or -1. */
+    public float stoppedAt = -1;
 
     public AudienceEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -30,6 +42,32 @@ public class AudienceEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(VARIANT, 0);
+        builder.define(MOOD, 0);
+    }
+
+    public Mood getMood() {
+        return Mood.values()[this.entityData.get(MOOD)];
+    }
+
+    public void setMood(Mood mood) {
+        this.entityData.set(MOOD, mood.ordinal());
+    }
+
+    @Override
+    public boolean isEffectiveAi() {
+        return super.isEffectiveAi() && getMood() == Mood.CALM;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && getType() != Merrydeep.AUDIENCE_FACE;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // Scares takes the face away itself; this is for anything that stops it from getting there.
+        if (getType() == Merrydeep.AUDIENCE_FACE && !level().isClientSide() && tickCount > 60) discard();
     }
 
     public int getVariant() {

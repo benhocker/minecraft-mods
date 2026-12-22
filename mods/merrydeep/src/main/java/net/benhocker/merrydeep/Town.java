@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.DyeColor;
@@ -46,6 +47,19 @@ public final class Town {
     /** Cold puddings already waiting at each house when you get there. */
     public static final int[] OLD_PUDDINGS = {0, 0, 2, 5, 9, 14};
 
+    /** Where the mailboxes stand, either side of the path and clear of doors, lamps and people. */
+    public static final BlockPos[] MAILBOXES = {
+            box(11, -4), box(15, 4), box(19, -4), box(25, -4), box(33, -4), box(45, 4), box(48, 4), box(53, -4),
+            box(65, 4), box(69, -4), box(75, -4), box(84, 4)};
+
+    private static BlockPos box(int x, int z) {
+        return new BlockPos(x, FLOOR + 1, z);
+    }
+
+    public static boolean inPostOffice(Entity entity) {
+        return entity.getX() > -18 && entity.getX() < -1 && Math.abs(entity.getZ() - 0.5) < 9.5 && entity.getY() < FLOOR + 12;
+    }
+
     private static final Block WATER = Blocks.WATER;
 
     private final ServerLevel level;
@@ -73,6 +87,13 @@ public final class Town {
         t.backdrop();
         t.sun(false);
         t.people();
+    }
+
+    /** Also for towns built before there were any, so only where there's still open water. */
+    public static void addMailboxes(ServerLevel level) {
+        for (BlockPos pos : MAILBOXES) {
+            if (level.getBlockState(pos).is(WATER)) level.setBlock(pos, Merrydeep.MAILBOX.defaultBlockState(), FLAGS);
+        }
     }
 
     // ---------------------------------------------------------------- changes during the round

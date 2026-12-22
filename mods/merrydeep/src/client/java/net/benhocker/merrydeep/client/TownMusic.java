@@ -4,19 +4,20 @@ import net.benhocker.merrydeep.Merrydeep;
 import net.benhocker.merrydeep.ShowState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 /** Loops the town theme while you're in Merrydeep, with an instrument missing once the fuse is out. */
 public final class TownMusic {
+    private static final float VOLUME = 0.7f;
     private static Loop playing;
     private static int retry;
 
     private TownMusic() {}
 
-    private static final class Loop extends AbstractSoundInstance {
+    private static final class Loop extends AbstractTickableSoundInstance {
         private final SoundEvent event;
 
         Loop(SoundEvent event) {
@@ -25,7 +26,13 @@ public final class TownMusic {
             this.looping = true;
             this.relative = true;
             this.attenuation = SoundInstance.Attenuation.NONE;
-            this.volume = 0.7f;
+            this.volume = VOLUME;
+        }
+
+        /** A scare can cut it off; it keeps running underneath and comes back in time. */
+        @Override
+        public void tick() {
+            this.volume = ScareEffects.musicCut() ? 0f : VOLUME;
         }
     }
 

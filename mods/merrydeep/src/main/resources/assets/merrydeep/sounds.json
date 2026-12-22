@@ -18,5 +18,64 @@
         "stream": true
       }
     ]
+  },
+  "laugh": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.laugh",
+    "sounds": [
+      "merrydeep:laugh_1",
+      "merrydeep:laugh_2",
+      "merrydeep:laugh_3"
+    ]
+  },
+  "laugh_wrong": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.laugh_wrong",
+    "sounds": [
+      "merrydeep:laugh_wrong_1",
+      "merrydeep:laugh_wrong_2"
+    ]
+  },
+  "creepy.rope_creak": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.creepy.rope_creak",
+    "sounds": [
+      "merrydeep:creepy/rope_creak"
+    ]
+  },
+  "creepy.felt_drag": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.creepy.felt_drag",
+    "sounds": [
+      "merrydeep:creepy/felt_drag"
+    ]
+  },
+  "creepy.studio_hum": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.creepy.studio_hum",
+    "sounds": [
+      "merrydeep:creepy/studio_hum"
+    ]
+  },
+  "creepy.whisper": {
+    "category": "ambient",
+    "subtitle": "subtitles.merrydeep.creepy.whisper",
+    "sounds": [
+      "merrydeep:creepy/whisper"
+    ]
+  },
+  "sting.hold_for_laughs": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.hold_for_laughs",
+    "sounds": [
+      "merrydeep:sting/hold_for_laughs"
+    ]
+  },
+  "sting.special_delivery": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.special_delivery",
+    "sounds": [
+      "merrydeep:sting/special_delivery"
+    ]
   }
 }

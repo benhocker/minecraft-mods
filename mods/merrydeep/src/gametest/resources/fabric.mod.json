@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
+      "net.benhocker.merrydeep.test.ScareClientTest",
       "net.benhocker.merrydeep.test.MerrydeepClientTest"
     ]
   },

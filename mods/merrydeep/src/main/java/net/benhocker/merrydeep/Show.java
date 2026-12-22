@@ -84,6 +84,7 @@ public final class Show {
             if (!from.dimension().equals(Merrydeep.LEVEL)) return;
             gills(player, false);
             JustDesserts.takePudding(player);
+            Scares.forget(player);
         });
 
         // Nobody dies on air. Not dying at all is what keeps every item, whatever keepInventory says.
@@ -111,6 +112,7 @@ public final class Show {
     }
 
     private static void place(ServerPlayer player, boolean on) {
+        if (on && inTown(player)) Town.addMailboxes(ShowState.level(player.level().getServer()));
         if (on && !inTown(player)) enter(player);
         if (!on && inTown(player)) leave(player);
     }
@@ -123,6 +125,7 @@ public final class Show {
             Town.build(town);
             ShowState.get(server).withBuilt().save(server);
         }
+        Town.addMailboxes(town);
         player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), player.getX(), player.getY(), player.getZ(),
                 player.getYRot(), player.getXRot()));
         player.stopRiding();

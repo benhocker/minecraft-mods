@@ -1,10 +1,12 @@
-"""Composes and synthesizes Merrydeep's town theme (our own tune, no samples).
+"""Composes and synthesizes all of Merrydeep's sound: the town theme (our own tune), the laugh track,
+the creepy noises and the stings. No samples, no recordings.
 
 Run:  python3 tools/make_audio.py      (needs: pip install numpy soundfile)
 
-Writes two loops of the same 36 bars at 120 bpm (72 s): the full band, and the one that plays
+Writes two music loops of the same 36 bars at 120 bpm (72 s): the full band, and the one that plays
 after the first fuse, where the steel drum (it carries the tune) has gone missing. Every note is
 mixed in with wrap-around, so ringing tails cross the loop point and the seam is silent.
+Everything else is mono, so the game can place it somewhere in the world.
 """
 import os
 import struct
@@ -13,7 +15,7 @@ import numpy as np
 import soundfile as sf
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-OUT = "src/main/resources/assets/merrydeep/sounds/music"
+OUT = "src/main/resources/assets/merrydeep/sounds"
 
 SR = 44100
 BEAT = 0.5
@@ -158,22 +160,223 @@ def fix_serial(path):
     open(path, "wb").write(data)
 
 
-def write(name, parts, gain):
-    mix = np.tanh(sum(tracks[p] for p in parts) * gain)
+def encode(name, samples):
+    """Writes sounds/<name>.ogg and returns what a player will actually hear, decoded again."""
     path = f"{OUT}/{name}.ogg"
-    os.makedirs(OUT, exist_ok=True)
-    with sf.SoundFile(path, "w", SR, 2, format="OGG", subtype="VORBIS", compression_level=0.7) as f:
-        for i in range(0, N, SR):  # libsndfile overflows its stack on very long Vorbis writes
-            f.write(mix[i:i + SR])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with sf.SoundFile(path, "w", SR, samples.ndim, format="OGG", subtype="VORBIS", compression_level=0.7 if samples.ndim == 2 else 0.2) as f:
+        for i in range(0, len(samples), SR):  # libsndfile overflows its stack on very long Vorbis writes
+            f.write(samples[i:i + SR])
     fix_serial(path)
     back, _ = sf.read(path)
-    assert len(back) == N, "the loop must keep its exact length"
+    assert len(back) == len(samples), "the length must survive encoding"
+    peak = np.abs(back).max()
+    assert peak < 0.99, f"{name} clips: {peak:.2f}"
+    print(f"{path}: {len(back) / SR:.1f} s, peak {peak:.2f}, rms {np.sqrt((back ** 2).mean()):.3f}, {os.path.getsize(path) // 1024} KB")
+    return back
+
+
+def write_music(name, parts, gain):
+    back = encode(f"music/{name}", np.tanh(sum(tracks[p] for p in parts) * gain))
     seam = np.abs(back[0] - back[-1]).max()
     assert seam < 0.12, f"click at the loop point: {seam:.3f}"
-    print(f"{path}: {N / SR:.0f} s, peak {np.abs(back).max():.2f}, rms {np.sqrt((back ** 2).mean()):.3f}, "
-          f"seam {seam:.3f}, {os.path.getsize(path) // 1024} KB")
 
 
 GAIN = 0.75
-write("main_street", ["steel", "marimba", "guitar", "bass", "shaker"], GAIN)
-write("main_street_missing", ["marimba", "guitar", "bass", "shaker"], GAIN)
+write_music("main_street", ["steel", "marimba", "guitar", "bass", "shaker"], GAIN)
+write_music("main_street_missing", ["marimba", "guitar", "bass", "shaker"], GAIN)
+
+
+# ---------------------------------------------------------------- everything below is mono
+def seconds(n):
+    return np.arange(int(n * SR)) / SR
+
+
+def swell(x, power):
+    """Up and down again as x goes from 0 to 1. Clipped, since sin(pi) can come out just under zero."""
+    return np.maximum(0, np.sin(np.pi * x)) ** power
+
+
+def write_sound(name, s, peak):
+    s = s - s.mean()
+    fade = min(len(s) // 4, 400)                       # no click at either end
+    s[:40] *= np.linspace(0, 1, 40)
+    s[-fade:] *= np.linspace(1, 0, fade)
+    encode(name, s / np.abs(s).max() * peak)
+
+
+def shape_noise(rng, n, curve):
+    """Noise with a given loudness at each frequency."""
+    spectrum = np.fft.rfft(rng.normal(size=n))
+    s = np.fft.irfft(spectrum * curve(np.fft.rfftfreq(n, 1 / SR)), n)
+    return s / np.abs(s).max()
+
+
+def formants(f, peaks):
+    """How loudly a throat passes frequency f, given (center, width, loudness) for each resonance."""
+    return sum(g / (1 + ((f - c) / w) ** 2) for c, w, g in peaks)
+
+
+def mix_at(out, at, s):
+    i = int(at * SR)
+    n = min(len(s), len(out) - i)
+    if n > 0:
+        out[i:i + n] += s[:n]
+
+
+def room(rng, s, size, wet):
+    """A dull little studio: a burst of dying noise as the echo."""
+    n = int(size * SR)
+    echo = shape_noise(rng, n, lambda f: 1 / (1 + (f / 2500) ** 2)) * np.exp(-6 * np.arange(n) / n)
+    echo /= np.sqrt((echo ** 2).sum())
+    size = 1 << (len(s) + n).bit_length()
+    return s + wet * np.fft.irfft(np.fft.rfft(s, size) * np.fft.rfft(echo, size), size)[:len(s)]
+
+
+def laugher(rng, length, pitch, rate, laughs, throat):
+    """One person: a run of "ha"s, each a buzzy note with a breath in front, falling in pitch and running down."""
+    out = np.zeros(int(length * SR))
+    vowel = [(760 * throat, 130, 1), (1220 * throat, 160, .55), (2700 * throat, 260, .22), (3600 * throat, 350, .1)]
+    at = 0.0
+    for k in range(laughs):
+        t = seconds(rng.uniform(0.10, 0.15))
+        x = t / t[-1]
+        f0 = pitch * (1.16 - 0.035 * k) * (1 + 0.12 * np.sin(np.pi * x)) * (1 + 0.012 * np.sin(2 * np.pi * rng.uniform(20, 32) * t))
+        phase = 2 * np.pi * np.cumsum(f0) / SR
+        note = sum(formants(h * pitch, vowel) * np.sin(h * phase) / h ** 0.35 for h in range(1, int(5000 / pitch) + 1))
+        breath = shape_noise(rng, len(t), lambda f: formants(f, vowel))
+        s = note * swell(x, 0.8) + 1.1 * breath * np.exp(-9 * x)
+        mix_at(out, at, s * (0.92 ** k) * rng.uniform(0.75, 1.1))
+        at += rng.uniform(0.9, 1.1) / rate
+    return out
+
+
+def crowd(seed, length, people, laughs):
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(length * SR))
+    for _ in range(people):
+        low = rng.random() < 0.5
+        s = laugher(rng, length, rng.uniform(115, 175) if low else rng.uniform(210, 330), rng.uniform(4.3, 5.8),
+                    int(rng.integers(*laughs)), rng.uniform(0.9, 1.0) if low else rng.uniform(1.05, 1.2))
+        mix_at(out, rng.gamma(2, 0.09), s * rng.uniform(0.3, 1))
+    return room(rng, out, 0.5, 0.5)
+
+
+write_sound("laugh_1", crowd(1, 2.4, 22, (5, 10)), 0.8)
+write_sound("laugh_2", crowd(2, 3.2, 34, (8, 15)), 0.8)
+write_sound("laugh_3", crowd(3, 1.8, 12, (3, 7)), 0.7)
+
+
+def crowd_wrong(seed, length, pitch, rate):
+    """The same people, all laughing exactly together, too low, and then all stopping."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(length * SR))
+    for i in range(16):
+        together = np.random.default_rng(seed)         # the same seed for everyone: the same timing
+        out += laugher(together, length, pitch * 2 ** ((i % 5 - 2) / 12) * rng.uniform(0.99, 1.01), rate, 40, 0.82 + 0.02 * (i % 7))
+    out *= np.linspace(0.5, 1, len(out))
+    return np.concatenate([out, np.zeros(SR // 10)])
+
+
+write_sound("laugh_wrong_1", crowd_wrong(11, 2.6, 118, 3.4), 0.8)
+write_sound("laugh_wrong_2", crowd_wrong(12, 3.4, 92, 2.6), 0.8)
+
+
+def rope_creak():
+    """Fibers sticking and slipping: a slow, uneven run of tiny snaps ringing a wooden beam."""
+    rng = np.random.default_rng(21)
+    out = np.zeros(int(3.4 * SR))
+    t = seconds(0.09)
+    for start, end, lo, hi in ((0.1, 1.5, 14, 46), (1.9, 3.1, 40, 11)):
+        at = start
+        while at < end:
+            x = (at - start) / (end - start)
+            snap = sum(g * np.sin(2 * np.pi * f * (1 + 0.25 * x) * t) * np.exp(-t * d) for f, d, g in ((310, 60, 1), (540, 75, .7), (930, 110, .4), (1710, 160, .2)))
+            mix_at(out, at, snap * swell(x, 0.6) * rng.uniform(0.6, 1))
+            at += rng.uniform(0.75, 1.25) / (lo + (hi - lo) * x)
+    return room(rng, out, 0.6, 0.5)
+
+
+def felt_drag():
+    """Something soft and heavy pulled along a floorboard in three goes, bumping over the joins."""
+    rng = np.random.default_rng(22)
+    out = np.zeros(int(3.8 * SR))
+    for at, n in ((0.0, 0.9), (1.2, 0.7), (2.2, 1.3)):
+        t = seconds(n)
+        rub = shape_noise(rng, len(t), lambda f: f / (150 + f) / (1 + (f / 900) ** 2))
+        mix_at(out, at, rub * swell(t / n, 0.7) * (0.75 + 0.25 * np.sin(2 * np.pi * 17 * t)))
+        k = seconds(0.18)
+        mix_at(out, at + n * 0.8, 0.6 * np.sin(2 * np.pi * (70 + 40 * np.exp(-k * 40)) * k) * np.exp(-k * 26))
+    return room(rng, out, 0.5, 0.4)
+
+
+def studio_hum():
+    """Mains hum and a lamp warming up, then a relay letting go."""
+    rng = np.random.default_rng(23)
+    t = seconds(5)
+    hum = sum(g * np.sin(2 * np.pi * 60 * h * t + h) for h, g in ((1, .6), (2, 1), (3, .35), (4, .5), (6, .22), (10, .1)))
+    hum *= 1 + 0.25 * np.sin(2 * np.pi * 0.7 * t)
+    out = hum + 0.1 * shape_noise(rng, len(t), lambda f: 1 / (1 + ((f - 3100) / 60) ** 2))
+    out *= np.minimum(1, t / 1.6) * (t < 4.6)
+    k = seconds(0.03)
+    mix_at(out, 4.6, 3 * shape_noise(rng, len(k), lambda f: f / (1 + (f / 2400) ** 2)) * np.exp(-k * 160))
+    return out
+
+
+def whisper():
+    """Breath through a mouth that keeps changing shape. It isn't saying anything; the shapes are random."""
+    rng = np.random.default_rng(24)
+    out = np.zeros(int(3.6 * SR))
+    at = 0.05
+    while at < 3.1:
+        t = seconds(rng.uniform(0.09, 0.24))
+        first, second = rng.uniform(350, 900), rng.uniform(1100, 2500)
+        hiss = rng.random() < 0.3                      # an s or an f, not a vowel
+        curve = (lambda f: 1 / (1 + ((f - 5600) / 1500) ** 2)) if hiss else (lambda f: formants(f, [(first, 120, 1), (second, 180, .9), (3300, 400, .4)]) * f / (300 + f))
+        mix_at(out, at, shape_noise(rng, len(t), curve) * swell(t / t[-1], 0.7) * (0.35 if hiss else rng.uniform(0.6, 1)))
+        at += len(t) / SR * rng.uniform(0.6, 0.95) + (rng.uniform(0.15, 0.35) if rng.random() < 0.16 else 0)
+    return room(rng, out, 0.35, 0.25)
+
+
+write_sound("creepy/rope_creak", rope_creak(), 0.6)
+write_sound("creepy/felt_drag", felt_drag(), 0.6)
+write_sound("creepy/studio_hum", studio_hum(), 0.5)
+write_sound("creepy/whisper", whisper(), 0.5)
+
+
+def shriek(t, notes, bend, rng):
+    """A cluster of raw buzzing notes that lurch upward together."""
+    out = np.zeros(len(t))
+    for f in notes:
+        phase = 2 * np.pi * np.cumsum(f * bend * (1 + 0.02 * np.sin(2 * np.pi * rng.uniform(9, 14) * t + rng.uniform(0, 6)))) / SR
+        out += sum(np.sin(h * phase) / h for h in range(1, 9))
+    return out / len(notes)
+
+
+def boom(t, f):
+    return np.sin(2 * np.pi * np.cumsum(f * (1 + 2.5 * np.exp(-t * 30))) / SR) * np.exp(-t * 5)
+
+
+def sting_face():
+    """The whole audience at once: a cluster a semitone apart, a gasp of breath and a drop underneath."""
+    rng = np.random.default_rng(31)
+    t = seconds(1.6)
+    cry = shriek(t, [523 * 2 ** (n / 12) for n in (0, 1, 2, 6, 7, 13, 14)], 1 + 0.22 * np.minimum(1, t / 0.12), rng)
+    gasp = shape_noise(rng, len(t), lambda f: formants(f, [(900, 200, 1), (2100, 400, .8), (4200, 900, .5)]))
+    return np.tanh(2.6 * (cry * np.exp(-t * 2.1) + 0.9 * gasp * np.exp(-t * 3) + 1.1 * boom(t, 48)))
+
+
+def sting_mailbox():
+    """A tin flap banging open, then the arm: a zip of felt and a short, high stab."""
+    rng = np.random.default_rng(32)
+    t = seconds(1.3)
+    bang = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d, g in ((417, 9, 1), (683, 12, .9), (1131, 15, .8), (1874, 20, .7), (2963, 28, .6)))
+    clap = shape_noise(rng, len(t), lambda f: f / (400 + f)) * np.exp(-t * 45)
+    late = np.maximum(0, t - 0.05)
+    stab = shriek(t, [698, 740, 1047, 1109, 1480], 1 + 0.6 * np.minimum(1, late / 0.09), rng) * np.exp(-late * 4.5) * (t > 0.05)
+    return np.tanh(2.4 * (0.6 * bang + 1.2 * clap + 1.2 * stab + 0.9 * boom(t, 62)))
+
+
+# Vorbis overshoots a little on anything this harsh, so these leave it room.
+write_sound("sting/hold_for_laughs", sting_face(), 0.85)
+write_sound("sting/special_delivery", sting_mailbox(), 0.85)

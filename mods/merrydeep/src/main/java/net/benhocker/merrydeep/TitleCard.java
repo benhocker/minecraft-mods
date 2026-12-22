@@ -19,6 +19,7 @@ public record TitleCard(String title, String subtitle) implements CustomPacketPa
     }
 
     public static void show(ServerPlayer player, String title, String subtitle) {
+        Scares.interrupt(player);
         if (ServerPlayNetworking.canSend(player, TYPE)) ServerPlayNetworking.send(player, new TitleCard(title, subtitle));
     }
 }

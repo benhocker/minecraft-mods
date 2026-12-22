@@ -1,7 +1,7 @@
 """Paints every Merrydeep texture (our own art) and writes the model, item and sound JSON.
 
 Run:  python3 tools/make_assets.py      (needs: pip install pillow)
-Box layouts must match NanModel and AudienceModel.
+Box layouts must match NanModel, AudienceModel and FeltArmModel.
 """
 import json
 import math
@@ -365,10 +365,97 @@ icon = Image.new("RGBA", (128, 128), (127, 227, 224, 255))
 icon.alpha_composite(big.resize((112, 112), Image.NEAREST), (8, 6))
 save(icon, "icon.png")
 
+# ---------------------------------------------------------------- the scares (after everything else, which keeps
+# the random numbers, and so the older textures, the same)
+BOX, HOLE = (244, 112, 92), (22, 14, 26)               # coral mailbox, and what's inside it
+
+
+def mailbox_front(d, x0, y0, w, h):
+    """The flap: a cream panel with an envelope and a brass pull, on a front w x h texels."""
+    d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=CREAM + (255,), outline=(190, 70, 62, 255))
+    ex, ey = x0 + w // 4, y0 + h // 3
+    d.rectangle((ex, ey, x0 + w - w // 4 - 1, ey + h // 3), fill=WHITE + (255,), outline=TEAL + (255,))
+    d.line((ex, ey, x0 + w // 2, ey + h // 6), fill=TEAL + (255,)); d.line((x0 + w // 2, ey + h // 6, x0 + w - w // 4 - 1, ey), fill=TEAL + (255,))
+    d.rectangle((x0 + w // 2 - 1, y0 + 1, x0 + w // 2, y0 + 2), fill=(214, 160, 64, 255))
+
+
+save(tile(BOX, 6), "textures/block/mailbox.png")
+save(tile(TEAL, 6), "textures/block/mailbox_lid.png")
+front = tile(BOX, 6).resize((40, 48), Image.NEAREST)
+mailbox_front(ImageDraw.Draw(front), 4, 8, 32, 36)
+panel = Image.new("RGBA", (64, 64), BOX + (255,))      # a square sheet, with the front in its corner
+panel.paste(front, (0, 0))
+save(panel, "textures/block/mailbox_front.png")
+
+
+def mailbox_box(x0, y0, z0, x1, y1, z1, side, front=None):
+    e = element(x0, y0, z0, x1, y1, z1, side)
+    for face in e["faces"].values():
+        face["uv"] = [0, 0, 16, 16]
+    if front:
+        for f in ("north", "south"):
+            e["faces"][f] = {"texture": f"#{front}", "uv": [0, 0, 10, 12]}
+    e["shade_direction_override"] = "up"
+    return e
+
+
+write_json("models/block/mailbox.json", {
+    "textures": {"box": "merrydeep:block/mailbox", "lid": "merrydeep:block/mailbox_lid", "front": "merrydeep:block/mailbox_front",
+                 "post": "merrydeep:block/paint_white", "particle": "merrydeep:block/mailbox"},
+    "elements": [mailbox_box(7, 0, 7, 9, 13, 9, "post"), mailbox_box(3, 13, 2, 13, 25, 14, "box", "front"),
+                 mailbox_box(4, 25, 2, 12, 27, 14, "lid")]})
+write_json("blockstates/mailbox.json", {"variants": {"": {"model": "merrydeep:block/mailbox"}}})
+
+SLEEVE, MITT = (120, 96, 168), (240, 124, 96)
+arm = Skin(64, 64)
+x0, y0, w, h = arm.box(0, 0, 10, 12, 12, BOX, 6)["front"]
+arm.d.rectangle((x0 + 3, y0 + 6, x0 + w - 4, y0 + h - 4), fill=HOLE + (255,), outline=(190, 70, 62, 255))
+arm.box(0, 24, 8, 2, 12, TEAL, 6)
+arm.box(56, 24, 2, 13, 2, (255, 249, 234), 3)
+f = arm.box(44, 0, 8, 9, 1, CREAM, 4)
+mailbox_front(arm.d, *f["front"])
+arm.box(0, 38, 4, 4, 16, SLEEVE, 9)
+for face, (x0, y0, w, h) in {"top": (16, 38, 4, 16), "bottom": (20, 38, 4, 16), "right": (0, 54, 16, 4), "left": (20, 54, 16, 4)}.items():
+    for i in range(0, (h if face in ("top", "bottom") else w) * S, 16):   # knitted bands along the sleeve
+        r0 = (x0 * S, y0 * S + i, (x0 + w) * S - 1, y0 * S + i + 5) if face in ("top", "bottom") else (x0 * S + i, y0 * S, x0 * S + i + 5, (y0 + h) * S - 1)
+        arm.d.rectangle(r0, fill=(92, 70, 136, 255))
+x0, y0, w, h = arm.box(40, 40, 8, 8, 3, MITT, 9, (120, 40, 62))["front"]
+arm.d.ellipse((x0 + 9, y0 + 9, x0 + w - 10, y0 + h - 10), fill=(255, 214, 120, 255), outline=(120, 40, 62, 255))   # palm patch
+for dx, dy in ((12, 12), (18, 12), (12, 18), (18, 18)):                    # a button sewn where a palm crease would be
+    arm.d.rectangle((x0 + dx, y0 + dy, x0 + dx + 1, y0 + dy + 1), fill=INK + (255,))
+arm.box(40, 51, 2.5, 2.5, 8, MITT, 9)
+save(arm.img, "textures/entity/felt_arm.png")
+
+for i, (coat, trim) in enumerate(FELTS):               # the Audience, close up: the same felt, with a mouth unpicked in it
+    img = Image.open(A + f"textures/entity/audience_{i}.png").convert("RGBA")
+    d = ImageDraw.Draw(img)
+    x0, y0, w = 8 * S, 8 * S, 10 * S
+    d.ellipse((x0 + 2, y0 + 20, x0 + w - 3, y0 + 45), fill=HOLE + (255,), outline=(120, 40, 62, 255), width=2)
+    for k in range(7):                                 # felt teeth, cut by hand
+        tx, drop = x0 + 6 + k * 4, (5, 8, 6, 9, 6, 8, 5)[k]
+        top = y0 + 21 + abs(k - 3)
+        d.polygon(((tx, top), (tx + 3, top), (tx + 1, top + drop)), fill=(255, 250, 238, 255))
+        if 0 < k < 6:
+            d.polygon(((tx, y0 + 43 - abs(k - 3)), (tx + 3, y0 + 43 - abs(k - 3)), (tx + 2, y0 + 37)), fill=(236, 226, 206, 255))
+    for k in range(4):                                 # threads still holding the corners
+        d.line((x0 + 2 + k, y0 + 27 + k * 3, x0 + 9 + k, y0 + 25 + k * 3), fill=(200, 50, 60, 255))
+        d.line((x0 + w - 3 - k, y0 + 27 + k * 3, x0 + w - 10 - k, y0 + 25 + k * 3), fill=(200, 50, 60, 255))
+    ex, ey = 2 * S, 24 * S                             # one button for both eyes, so big it fills the felt
+    d.ellipse((ex, ey, ex + 15, ey + 15), fill=(24, 18, 30, 255), outline=(110, 96, 120, 255))
+    d.line((ex + 5, ey + 5, ex + 10, ey + 10), fill=(222, 62, 72, 255), width=2); d.line((ex + 10, ey + 5, ex + 5, ey + 10), fill=(222, 62, 72, 255), width=2)
+    save(img, f"textures/entity/audience_face_{i}.png")
+
 # ---------------------------------------------------------------- sounds and names
+SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambient", 2, "An audience laughs at nothing"),
+          "creepy.rope_creak": ("ambient", 1, "A rope creaks"), "creepy.felt_drag": ("ambient", 1, "Felt drags on wood"),
+          "creepy.studio_hum": ("ambient", 1, "Something hums"), "creepy.whisper": ("ambient", 1, "Whispering"),
+          "sting.hold_for_laughs": ("hostile", 1, "It's right in front of you"), "sting.special_delivery": ("hostile", 1, "A mailbox bangs open")}
 write_json("sounds.json", {
-    key: {"category": "music", "subtitle": f"subtitles.merrydeep.{key}", "sounds": [{"name": f"merrydeep:{key.replace('.', '/')}", "stream": True}]}
-    for key in ("music.main_street", "music.main_street_missing")})
+    **{key: {"category": "music", "subtitle": f"subtitles.merrydeep.{key}", "sounds": [{"name": f"merrydeep:{key.replace('.', '/')}", "stream": True}]}
+       for key in ("music.main_street", "music.main_street_missing")},
+    **{key: {"category": category, "subtitle": f"subtitles.merrydeep.{key}",
+             "sounds": [f"merrydeep:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
+       for key, (category, count, _) in SOUNDS.items()}})
 write_json("lang/en_us.json", {
     "item.merrydeep.wobbling_pudding": "Wobbling Pudding", "item.merrydeep.nans_pudding": "Nan's Pudding",
     "item.merrydeep.broadcast_fuse": "Broadcast Fuse",
@@ -377,7 +464,9 @@ write_json("lang/en_us.json", {
     "block.merrydeep.shell_teal": "Teal Shell Tile", "block.merrydeep.pompom_pink": "Pink Pom-pom Coral",
     "block.merrydeep.pompom_tangerine": "Tangerine Pom-pom Coral", "block.merrydeep.plywood": "Plywood",
     "block.merrydeep.doormat": "Doormat", "block.merrydeep.rope": "Rope", "block.merrydeep.pudding": "Pudding",
-    "block.merrydeep.stale_pudding": "Old Pudding",
+    "block.merrydeep.stale_pudding": "Old Pudding", "block.merrydeep.mailbox": "Mailbox",
+    "entity.merrydeep.audience_face": "Audience", "entity.merrydeep.felt_arm": "Special Delivery",
+    **{f"subtitles.merrydeep.{key}": words for key, (_, _, words) in SOUNDS.items()},
     **{f"block.merrydeep.{kind}_{c}": f"{c.replace('_', ' ').title()} {label}" for kind, label in (("paint", "Painted Wood"), ("felt", "Felt")) for c in PAINTS},
     "subtitles.merrydeep.music.main_street": "A cheerful band plays",
     "subtitles.merrydeep.music.main_street_missing": "The band plays on, one short"})

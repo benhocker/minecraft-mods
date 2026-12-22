@@ -206,7 +206,7 @@ public class MerrydeepClientTest implements FabricClientGameTest {
 
     // ---------------------------------------------------------------- helpers
 
-    private static void talkToNan(TestServerContext server) {
+    static void talkToNan(TestServerContext server) {
         server.runOnServer(s -> {
             ServerPlayer p = player(s);
             NanEntity nan = ShowState.level(s).getEntities(EntityTypeTest.forClass(NanEntity.class), e -> true).getFirst();
@@ -285,11 +285,11 @@ public class MerrydeepClientTest implements FabricClientGameTest {
         return context.computeOnClient(c -> TownMusic.track());
     }
 
-    private static boolean carrying(TestServerContext server) {
+    static boolean carrying(TestServerContext server) {
         return server.computeOnServer(s -> JustDesserts.carrying(player(s)));
     }
 
-    private static ServerPlayer player(MinecraftServer s) {
+    static ServerPlayer player(MinecraftServer s) {
         return s.getPlayerList().getPlayers().getFirst();
     }
 
@@ -297,16 +297,16 @@ public class MerrydeepClientTest implements FabricClientGameTest {
         return player(s).level().dimension().identifier().toString();
     }
 
-    private static String where(MinecraftServer s) {
+    static String where(MinecraftServer s) {
         BlockPos p = player(s).blockPosition();
         return dim(s) + " " + p.getX() + " " + p.getY() + " " + p.getZ();
     }
 
-    private static void check(boolean ok, String message) {
+    static void check(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
     }
 
-    private static void log(String line) {
+    static void log(String line) {
         System.out.println("[merrydeep-test] " + line);
     }
 }
