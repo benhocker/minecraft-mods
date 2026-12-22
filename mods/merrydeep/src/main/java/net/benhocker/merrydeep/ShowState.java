@@ -10,21 +10,23 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Everything Merrydeep remembers about a world: the switch, whether the town is built, and how far
- * the pudding round has got. Saved with the Merrydeep dimension and synced to players in it.
+ * Everything Merrydeep remembers about a world: the switch, the town, and the errands. Saved with the
+ * Merrydeep dimension and synced to players in it.
  *
- * @param metNan    Nan has handed out the job
- * @param delivered puddings on doorsteps so far, 0 to 6
- * @param fuse      the round is finished: fuse handed over, sun slipped, an instrument missing
+ * @param built  which town is standing: 0 for none, 1 for the one with only Nan in it, 2 for all four neighbors
+ * @param decay  how many fuses' worth of falling apart has been done to it
  */
-public record ShowState(boolean enabled, boolean built, boolean metNan, int delivered, boolean fuse) {
-    public static final ShowState NEW = new ShowState(false, false, false, 0, false);
+public record ShowState(boolean enabled, int built, int decay, Progress progress) {
+    public static final int CURRENT_TOWN = 2;
+    public static final ShowState NEW = new ShowState(false, 0, 0, Progress.NONE);
     private static final Codec<ShowState> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.BOOL.fieldOf("enabled").forGetter(ShowState::enabled),
-            Codec.BOOL.fieldOf("built").forGetter(ShowState::built),
-            Codec.BOOL.fieldOf("met_nan").forGetter(ShowState::metNan),
-            Codec.INT.fieldOf("delivered").forGetter(ShowState::delivered),
-            Codec.BOOL.fieldOf("fuse").forGetter(ShowState::fuse)).apply(i, ShowState::new));
+            Codec.BOOL.fieldOf("built").forGetter(s -> s.built > 0),
+            Codec.INT.optionalFieldOf("town", 1).forGetter(ShowState::built),
+            Codec.INT.optionalFieldOf("decay", -1).forGetter(ShowState::decay),
+            Progress.CODEC.forGetter(ShowState::progress)).apply(i, (enabled, built, town, decay, progress) ->
+                    // Older worlds: the only thing that could have happened to the town was the sun slipping.
+                    new ShowState(enabled, built ? town : 0, decay >= 0 ? decay : progress.fuses(), progress)));
     public static final AttachmentType<ShowState> TYPE = AttachmentRegistry.create(Merrydeep.id("show"),
             b -> b.persistent(CODEC).syncWith(ByteBufCodecs.fromCodecWithRegistries(CODEC), AttachmentSyncPredicate.all()));
 
@@ -42,18 +44,18 @@ public record ShowState(boolean enabled, boolean built, boolean metNan, int deli
     }
 
     public ShowState withEnabled(boolean on) {
-        return new ShowState(on, built, metNan, delivered, fuse);
+        return new ShowState(on, built, decay, progress);
     }
 
-    public ShowState withBuilt() {
-        return new ShowState(enabled, true, metNan, delivered, fuse);
+    public ShowState withBuilt(int town) {
+        return new ShowState(enabled, town, decay, progress);
     }
 
-    public ShowState withDelivered(int count) {
-        return new ShowState(enabled, built, true, count, fuse);
+    public ShowState withDecay(int stage) {
+        return new ShowState(enabled, built, stage, progress);
     }
 
-    public ShowState withFuse() {
-        return new ShowState(enabled, built, metNan, delivered, true);
+    public ShowState with(Progress p) {
+        return new ShowState(enabled, built, decay, p);
     }
 }

@@ -1,7 +1,7 @@
 """Paints every Merrydeep texture (our own art) and writes the model, item and sound JSON.
 
 Run:  python3 tools/make_assets.py      (needs: pip install pillow)
-Box layouts must match NanModel, AudienceModel, FeltArmModel, SetPieceModel and UnderstudyRenderer.
+Box layouts must match NanModel, AudienceModel, FeltArmModel, SetPieceModel, UnderstudyRenderer and Cast.
 """
 import json
 import math
@@ -352,6 +352,7 @@ for i in range(0, W, 8):                               # scalloped border
 for i in range(0, H, 8):
     for x in (0, W - 1):
         d.ellipse((x - 6, i - 1, x + 6, i + 8), fill=TEAL + (255,) if i // 8 % 2 else PINK + (255,))
+bare = card.copy()
 big = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
 draw_pudding(ImageDraw.Draw(big), 1)
 big = big.resize((32, 32), Image.NEAREST)
@@ -592,6 +593,347 @@ x0, y0, w, h = s.box(28, 14, 3, 3, 0.6, (240, 196, 84), 4)["front"]
 s.d.rectangle((x0 + 2, y0 + 4, x0 + w - 3, y0 + h - 4), fill=CREAM + (255,), outline=(150, 110, 40, 255))
 save(s.img, "textures/entity/mail_cap.png")
 
+# ---------------------------------------------------------------- the other three errands: blocks
+light = tile((255, 74, 62), 4)
+d = ImageDraw.Draw(light)
+d.rectangle((0, 0, 15, 15), outline=(96, 26, 34, 255))
+d.ellipse((2, 2, 13, 13), fill=(255, 112, 92, 255)); d.ellipse((5, 5, 9, 9), fill=(255, 206, 186, 255))
+shaded("red_light", light)
+door = tile((92, 38, 48), 4)
+d = ImageDraw.Draw(door)
+for y in (0, 8):                                       # riveted plates
+    d.line((0, y, 15, y), fill=(58, 22, 32, 255)); d.line((0, y + 1, 15, y + 1), fill=(126, 60, 68, 255))
+    for x in (2, 7, 13):
+        d.point((x, y + 4), fill=(196, 150, 120, 255)); d.point((x, y + 5), fill=(54, 20, 28, 255))
+shaded("stage_door", door)
+socket = tile((104, 104, 124), 4)
+d = ImageDraw.Draw(socket)
+d.rectangle((0, 0, 15, 15), outline=(70, 68, 88, 255))
+d.rectangle((4, 2, 11, 13), fill=(26, 20, 32, 255), outline=(214, 160, 64, 255))
+d.rectangle((6, 3, 9, 4), fill=(255, 214, 110, 255)); d.rectangle((6, 11, 9, 12), fill=(255, 214, 110, 255))
+d.point((7, 7), fill=(255, 74, 62, 255)); d.point((8, 8), fill=(255, 74, 62, 255))
+shaded("fuse_socket", socket)
+
+save(tile((92, 72, 40), 12), "textures/block/smudge.png")
+SPLOTCH = ((4, 5, 12, 11), (6, 3, 10, 13), (2, 7, 5, 9), (11, 10, 14, 12), (3, 11, 5, 13), (10, 2, 12, 4))
+write_json("models/block/smudge.json", {"textures": {"dirt": "merrydeep:block/smudge", "particle": "merrydeep:block/smudge"},
+                                        "elements": [element(15.6 - 0.1 * i, y0, z0, 16, y1, z1, "dirt") for i, (z0, y0, z1, y1) in enumerate(SPLOTCH)]})
+write_json("blockstates/smudge.json", {"variants": {"": {"model": "merrydeep:block/smudge"}}})
+
+felt = lambda *names: {n: f"merrydeep:block/felt_{n}" for n in names}
+WIGS = {
+    # the Lighthouse: a striped beehive with the lamp still in it
+    "wig_lighthouse": (felt("red", "white", "yellow", "black"), [
+        element(3, 0, 3, 13, 3, 13, "red"), element(4, 3, 4, 12, 6, 12, "white"), element(4.5, 6, 4.5, 11.5, 9, 11.5, "red"),
+        element(5, 9, 5, 11, 11, 11, "white"), element(4, 11, 4, 12, 12, 12, "black"), element(6, 12, 6, 10, 15, 10, "yellow"), element(5, 15, 5, 11, 16, 11, "red")]),
+    # the Spill: supposed to look like that
+    "wig_spill": (felt("purple", "magenta", "black"), [
+        element(3, 4, 3, 13, 9, 13, "purple"), element(5, 9, 4, 11, 10, 12, "magenta"), element(2, 1, 5, 4, 7, 9, "purple"), element(12, 0, 6, 14, 7, 11, "magenta"),
+        element(4, 0, 12, 7, 6, 14, "purple"), element(9, 1, 12, 12, 5, 15, "magenta"), element(1, 0, 1, 7, 0.6, 6, "purple"), element(8, 0, 1, 14, 0.4, 5, "magenta"),
+        element(6, 0.2, 2, 8, 6, 4, "purple"), element(5, 0, 5, 11, 4, 11, "black")]),
+    # the Wedding Cake: three tiers and a cherry
+    "wig_wedding_cake": (felt("pink", "white", "red"), [
+        element(2, 0, 2, 14, 4, 14, "pink"), element(1.5, 4, 1.5, 14.5, 5, 14.5, "white"), element(4, 5, 4, 12, 8, 12, "pink"), element(3.5, 8, 3.5, 12.5, 9, 12.5, "white"),
+        element(6, 9, 6, 10, 12, 10, "pink"), element(5.5, 12, 5.5, 10.5, 13, 10.5, "white"), element(7, 13, 7, 9, 15, 9, "red")])}
+for name, (textures, elements) in WIGS.items():
+    write_json(f"models/block/{name}.json", {"parent": "minecraft:block/block", "textures": {**textures, "particle": next(iter(textures.values()))}, "elements": elements})
+    write_json(f"blockstates/{name}.json", {"variants": {"": {"model": f"merrydeep:block/{name}"}}})
+    write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"merrydeep:block/{name}"}})
+
+# ---------------------------------------------------------------- and what they pay with
+BRASS, BRASS_DARK = (240, 196, 84), (168, 120, 44)
+scissors = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(scissors)
+for k in range(9):                                     # open wide
+    d.line((7 - k // 3, 9 - k, 8 - k // 3, 9 - k), fill=(214, 224, 234, 255) if k % 8 else (255, 255, 255, 255))
+    d.line((7 + k * 2 // 3, 9 - k, 8 + k * 2 // 3, 9 - k), fill=(170, 184, 200, 255))
+d.ellipse((1, 9, 7, 15), outline=(222, 96, 204, 255), width=2); d.ellipse((8, 9, 14, 15), outline=(222, 96, 204, 255), width=2)
+d.rectangle((7, 8, 8, 9), fill=BRASS + (255,))
+save(scissors, "textures/item/set_scissors.png")
+
+stopped = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(stopped)
+d.ellipse((2, 1, 6, 5), fill=BRASS + (255,), outline=BRASS_DARK + (255,)); d.ellipse((9, 1, 13, 5), fill=BRASS + (255,), outline=BRASS_DARK + (255,))
+d.line((3, 14, 5, 12), fill=BRASS_DARK + (255,), width=2); d.line((12, 14, 10, 12), fill=BRASS_DARK + (255,), width=2)
+d.ellipse((1, 3, 14, 14), fill=(255, 249, 234, 255), outline=(80, 172, 104, 255), width=2)
+d.line((7, 8, 7, 5), fill=INK + (255,)); d.line((7, 8, 7, 11), fill=INK + (255,))       # six o'clock
+d.line((9, 5, 11, 8), fill=(150, 160, 180, 255)); d.line((11, 8, 10, 10), fill=(150, 160, 180, 255))   # punched
+save(stopped, "textures/item/stopped_clock.png")
+
+lamp = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(lamp)
+for k in range(8):                                     # a little sun on a stand
+    a = k * math.pi / 4
+    d.line((7.5, 6, 7.5 + 7 * math.cos(a), 6 + 6.4 * math.sin(a)), fill=(255, 158, 66, 255), width=1)
+d.ellipse((3, 2, 12, 11), fill=(255, 220, 78, 255), outline=(255, 158, 66, 255))
+d.point((6, 5), fill=INK + (255,)); d.point((9, 5), fill=INK + (255,)); d.line((6, 8, 9, 8), fill=INK + (255,)); d.point((5, 7), fill=INK + (255,)); d.point((10, 7), fill=INK + (255,))
+d.rectangle((7, 11, 8, 13), fill=BRASS_DARK + (255,)); d.rectangle((4, 14, 11, 15), fill=BRASS + (255,))
+save(lamp, "textures/item/sun_lamp.png")
+for name in ("set_scissors", "stopped_clock", "sun_lamp"):
+    write_json(f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"merrydeep:item/{name}"}})
+    write_json(f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"merrydeep:item/{name}"}})
+
+wig = Image.new("RGBA", (16, 16), (0, 0, 0, 0))        # the Lighthouse, flat, for the title card
+d = ImageDraw.Draw(wig)
+for y0, y1, half, c in ((1, 1, 2, RED), (2, 4, 1, BUTTER), (5, 5, 3, INK), (6, 7, 2, WHITE), (8, 9, 3, RED), (10, 11, 4, WHITE), (12, 14, 5, RED)):
+    d.rectangle((8 - half, y0, 7 + half, y1), fill=c + (255,))
+for m, picture in (("big_hair_day", wig), ("wrong_oclock", stopped), ("sunny_forever", lamp)):
+    c = bare.copy()
+    c.alpha_composite(picture.resize((32, 32), Image.NEAREST), (112, 102))
+    d = ImageDraw.Draw(c)
+    for x, y in ((40, 14), (206, 14), (60, 110), (184, 110)):
+        d.ellipse((x, y, x + 12, y + 12), outline=TEAL + (255,), width=2)
+        d.ellipse((x + 14, y + 8, x + 19, y + 13), outline=TEAL + (255,), width=1)
+    save(c, f"textures/gui/title_card_{m}.png")
+
+# ---------------------------------------------------------------- the rest of the cast
+
+
+def eye(d, x, y, w, h, look=(0, 0), lid=None):
+    """A felt eye: white, ink pupil, a glint, and maybe a painted lid."""
+    d.ellipse((x, y, x + w, y + h), fill=(255, 250, 238, 255), outline=INK + (255,))
+    px, py = x + w // 2 + look[0], y + h // 2 + look[1]
+    d.ellipse((px - w // 5, py - h // 4, px + w // 5, py + h // 4), fill=INK + (255,))
+    d.point((px - 1, py - h // 6), fill=WHITE + (255,))
+    if lid:
+        d.pieslice((x, y, x + w, y + h), 180, 360, fill=lid + (255,), outline=INK + (255,))
+
+
+def bands(s, f, color, every, thick, faces=("front", "back", "left", "right"), slope=0):
+    """Stripes round a box, sloping if asked."""
+    for n, face in enumerate(faces):
+        x0, y0, w, h = f[face]
+        for y in range(h):
+            for x in range(w):
+                if (y + int(x * slope)) % every < thick:
+                    s.img.putpixel((x0 + x, y0 + y), shade(color, rng.randint(-7, 7)))
+
+
+CORAL, MAGENTA, PLUM = (255, 138, 120), (222, 96, 204), (120, 62, 132)
+s = Skin(128, 48)                                      # Coco Plume
+f = s.box(0, 0, 10, 16, 10, (255, 246, 226), 6)
+bands(s, f, MAGENTA, 16, 7, slope=0.4)
+f = s.box(40, 0, 12, 2, 12, (150, 104, 222), 6, CREAM)
+s.box(88, 0, 5, 10, 5, CORAL, 7)
+x0, y0, w, h = s.box(0, 26, 8, 8, 8, CORAL, 7)["front"]
+for side in (0, 1):
+    ex = x0 + (3 if side == 0 else w - 14)
+    eye(s.d, ex, y0 + 5, 10, 13, (1 - 2 * side, 2))
+    s.d.pieslice((ex, y0 + 5, ex + 10, y0 + 18), 200, 340, fill=(74, 190, 196, 255))                # eye shadow
+    for k in range(3):                                                                              # lashes
+        lx = ex + (k * 3 if side == 0 else 10 - k * 3)
+        s.d.line((lx, y0 + 6 - k, lx + (-2 if side == 0 else 2), y0 + 2 - k), fill=INK + (255,))
+s.d.ellipse((x0 + 9, y0 + 20, x0 + w - 10, y0 + 29), fill=(120, 24, 48, 255), outline=RED + (255,), width=2)   # mid-sentence
+s.d.rectangle((x0 + 12, y0 + 26, x0 + w - 13, y0 + 27), fill=(255, 160, 170, 255))
+for u, c, tip in ((32, MAGENTA, (255, 196, 238)), (44, (255, 158, 66), (255, 232, 150))):           # feathers
+    f = s.box(u, 26, 5, 14, 1, c, 8)
+    for face in ("front", "back"):
+        x0, y0, w, h = f[face]
+        for y in range(h):
+            for x in range(w):
+                t = 1 - y / h
+                if (x * (1 if x < w / 2 else -1) + y) % 4 < 2:
+                    s.img.putpixel((x0 + x, y0 + y), shade(tuple(int(a + (b - a) * t) for a, b in zip(c, tip)), rng.randint(-8, 8)))
+        s.d.line((x0 + w // 2, y0, x0 + w // 2, y0 + h - 1), fill=shade(c, -50), width=1)
+        s.d.ellipse((x0 + 5, y0 + 4, x0 + w - 6, y0 + 13), fill=tip + (255,), outline=PLUM + (255,))
+        s.d.ellipse((x0 + 8, y0 + 7, x0 + w - 9, y0 + 11), fill=(74, 190, 196, 255))
+s.box(56, 26, 2, 9, 2, CORAL, 7)
+s.box(64, 26, 1, 2, 5, STEEL, 8)
+s.box(76, 26, 1, 4, 4, (74, 190, 196), 5)
+save(s.img, "textures/entity/coco_plume.png")
+
+SHRIMP, SPOT, FIST = (72, 186, 120), (255, 158, 66), (236, 78, 84)
+s = Skin(64, 48)                                       # Mr. Thimble
+f = s.box(0, 0, 6, 6, 5, SHRIMP, 7)
+bands(s, f, (54, 146, 128), 8, 2)
+x0, y0, w, h = f["front"]
+s.d.rectangle((x0 + 5, y0 + 2, x0 + w - 6, y0 + h - 1), fill=(168, 112, 70, 255), outline=(255, 249, 234, 255))   # leather apron
+s.d.rectangle((x0 + 9, y0 + 13, x0 + w - 10, y0 + 19), fill=(120, 76, 48, 255))
+x0, y0, w, h = s.box(22, 0, 6, 4, 5, SHRIMP, 7)["front"]
+s.d.line((x0 + 3, y0 + 1, x0 + 10, y0 + 5), fill=INK + (255,), width=2); s.d.line((x0 + w - 4, y0 + 1, x0 + w - 11, y0 + 5), fill=INK + (255,), width=2)
+s.d.polygon(((x0 + 3, y0 + 9), (x0 + w // 2, y0 + 6), (x0 + w - 4, y0 + 9), (x0 + w - 7, y0 + 11), (x0 + 6, y0 + 11)), fill=(255, 249, 234, 255), outline=(170, 146, 110, 255))
+s.d.rectangle((x0 + 7, y0 + 12, x0 + w - 8, y0 + 15), fill=(110, 26, 40, 255)); s.d.line((x0 + 8, y0 + 13, x0 + w - 9, y0 + 13), fill=WHITE + (255,))
+f = s.box(44, 0, 3, 3, 3, (150, 104, 222), 6)
+x0, y0, w, h = f["front"]
+s.d.rectangle((x0, y0 + 3, x0 + w - 1, y0 + 8), fill=(255, 230, 120, 255)); s.d.rectangle((x0 + 4, y0 + 4, x0 + 7, y0 + 7), fill=INK + (255,))
+s.box(56, 0, 1, 2, 1, SHRIMP, 6)
+s.box(0, 11, 2, 5, 2, (54, 146, 128), 7)
+for x0, y0, w, h in s.box(8, 11, 4, 4, 4, FIST, 7, (255, 220, 120)).values():
+    s.d.rectangle((x0 + 4, y0 + 4, x0 + 7, y0 + 6), fill=(255, 150, 130, 255))                      # shine
+f = s.box(24, 11, 5, 3, 7, SHRIMP, 7)
+for face in ("top", "left", "right"):
+    x0, y0, w, h = f[face]
+    for k in range(0, (h if face == "top" else w), 7):
+        s.d.rectangle((x0, y0 + k, x0 + w - 1, y0 + k + 1) if face == "top" else (x0 + k, y0, x0 + k + 1, y0 + h - 1), fill=(54, 146, 128, 255))
+x0, y0, w, h = f["top"]
+for k in range(3):
+    s.d.ellipse((x0 + 7, y0 + 3 + k * 8, x0 + 12, y0 + 7 + k * 8), fill=SPOT + (255,))
+s.box(48, 11, 1, 4, 1, SPOT, 6)
+s.box(0, 24, 7, 1, 4, SPOT, 9, RED)
+f = s.box(24, 24, 4, 4, 4, STEEL, 6)                   # a thimble, what else
+for face in ("front", "back", "left", "right", "top"):
+    x0, y0, w, h = f[face]
+    for y in range(2, h - 3, 4):
+        for x in range(2 + y % 8 // 2, w, 4):
+            s.d.point((x0 + x, y0 + y), fill=(130, 142, 160, 255))
+    if face != "top":
+        s.d.rectangle((x0, y0 + h - 3, x0 + w - 1, y0 + h - 1), fill=BRASS + (255,))
+save(s.img, "textures/entity/mr_thimble.png")
+
+GALE_SKIN, GALE_SUIT = (158, 130, 184), (226, 158, 52)
+s = Skin(128, 40)                                      # Gale Flatly
+f = s.box(0, 0, 20, 18, 4, GALE_SKIN, 7)
+for face in ("front", "back"):
+    x0, y0, w, h = f[face]
+    for _ in range(16):
+        x, y, r = x0 + rng.randrange(2, w - 8), y0 + rng.randrange(2, 34), rng.randint(3, 6)
+        s.d.ellipse((x, y, x + r, y + r), fill=(96, 74, 122, 255))
+for face in ("front", "back", "left", "right"):        # the jacket, from the chin down
+    x0, y0, w, h = f[face]
+    top = y0 + 46
+    grain(s.img, (x0, top, w, y0 + h - top), GALE_SUIT, 6)
+    s.d.line((x0, top, x0 + w - 1, top), fill=shade(GALE_SUIT, -40))
+x0, y0, w, h = f["front"]
+s.d.polygon(((x0 + 28, y0 + 46), (x0 + 52, y0 + 46), (x0 + 40, y0 + h - 4)), fill=(255, 249, 234, 255))         # shirt and lapels
+s.d.line((x0 + 26, y0 + 46, x0 + 40, y0 + h - 2), fill=(150, 90, 30, 255), width=3); s.d.line((x0 + 54, y0 + 46, x0 + 40, y0 + h - 2), fill=(150, 90, 30, 255), width=3)
+s.d.line([(x0 + 22, y0 + 38), (x0 + 34, y0 + 41), (x0 + 48, y0 + 40), (x0 + 60, y0 + 33)], fill=(70, 30, 62, 255), width=2)   # a mouth that slid round with the eyes
+for a, b, c in ((40, 22, 1), (42, 62, -1)):            # and a silver mustache, waxed for broadcast
+    s.d.polygon(((x0 + a, y0 + 29), (x0 + b, y0 + 24), (x0 + b + c * 3, y0 + 31), (x0 + a, y0 + 36)), fill=(228, 232, 240, 255), outline=(150, 156, 176, 255))
+s.d.ellipse((x0 + 8, y0 + 30, x0 + 16, y0 + 35), fill=(206, 120, 158, 255)); s.d.ellipse((x0 + 63, y0 + 28, x0 + 71, y0 + 33), fill=(206, 120, 158, 255))
+f = s.box(20, 24, 10, 3, 5, (228, 232, 240), 6)
+for face in ("front", "back", "top"):
+    x0, y0, w, h = f[face]
+    for x in range(0, w, 5):
+        s.d.line((x0 + x, y0, x0 + min(w - 1, x + 3), y0 + h - 1), fill=(176, 182, 200, 255))
+for u, v, n in ((48, 0, 5), (62, 0, 4)):
+    x0, y0, w, h = s.box(u, v, n, n, 2, (255, 250, 238), 3)["front"]
+    s.d.rectangle((x0, y0, x0 + w - 1, y0 + 3), fill=(96, 74, 122, 255))
+    s.d.ellipse((x0 + w // 2 - 3, y0 + h // 2 - 3, x0 + w // 2 + 3, y0 + h // 2 + 4), fill=(240, 170, 50, 255), outline=INK + (255,))
+    s.d.rectangle((x0 + w // 2 - 1, y0 + h // 2 - 1, x0 + w // 2 + 1, y0 + h // 2 + 1), fill=INK + (255,))
+s.box(0, 24, 3, 7, 1, (108, 200, 170), 6, (255, 249, 234))
+s.box(8, 24, 3, 4, 3, (48, 42, 60), 5)
+f = s.box(48, 8, 5, 8, 1, GALE_SKIN, 7)
+for face in ("front", "back"):
+    x0, y0, w, h = f[face]
+    for x in range(2, w, 5):
+        s.d.line((x0 + x, y0, x0 + x, y0 + h - 1), fill=(96, 74, 122, 255))
+s.box(84, 8, 1, 12, 1, (96, 74, 122), 6)
+save(s.img, "textures/entity/gale_flatly.png")
+
+for i, (coat, trim) in enumerate(((( 158, 204, 104), (255, 160, 192)), ((108, 178, 226), (255, 220, 78)), ((240, 150, 150), (250, 240, 214)))):
+    s = Skin(128, 64)                                  # the three ladies, and all three wigs
+    f = s.box(0, 0, 12, 11, 10, coat, 8, trim)
+    x0, y0, w, h = f["front"]
+    for y in range(8, h - 4, 10):
+        for x in range(6 + y % 20 // 2, w - 6, 12):
+            s.d.ellipse((x0 + x, y0 + y, x0 + x + 4, y0 + y + 4), fill=trim + (255,))
+    s.d.rectangle((x0 + 8, y0 + 18, x0 + w - 9, y0 + 21), fill=(200, 160, 110, 255))                 # a handbag, held very tight
+    s.d.rectangle((x0 + 14, y0 + 21, x0 + w - 15, y0 + 35), fill=(150, 60, 70, 255), outline=(90, 30, 44, 255)); s.d.rectangle((x0 + 22, y0 + 20, x0 + 25, y0 + 23), fill=BRASS + (255,))
+    x0, y0, w, h = s.box(44, 0, 8, 8, 8, (250, 226, 196), 6)["front"]
+    for side in (0, 1):                                                                              # eyes shut, sewn shut
+        ex = x0 + (4 if side == 0 else w - 13)
+        s.d.arc((ex, y0 + 8, ex + 8, y0 + 16), 0, 180, fill=INK + (255,), width=1)
+        for k in range(3):
+            s.d.line((ex + 1 + k * 3, y0 + 15, ex + k * 3 + (0 if k == 1 else k - 1), y0 + 18), fill=INK + (255,))
+        s.d.ellipse((ex, y0 + 19, ex + 7, y0 + 23), fill=(255, 170, 170, 255))
+    s.d.arc((x0 + 9, y0 + 17, x0 + w - 10, y0 + 27), 20, 160, fill=RED + (255,), width=2)
+    for k in range(4):
+        s.d.line((x0 + 11 + k * 3, y0 + 23 + (k in (1, 2)), x0 + 11 + k * 3, y0 + 27 + (k in (1, 2))), fill=(110, 30, 44, 255))
+    s.box(76, 0, 6, 2, 6, (252, 250, 244), 14)
+    s.box(100, 0, 3, 7, 3, coat, 8)
+    for u, v, w, h, d_, c in ((0, 21, 9, 5, 9, RED), (36, 21, 6, 5, 6, (255, 249, 234)), (60, 21, 4, 5, 4, (255, 220, 78)),
+                              (0, 36, 11, 4, 11, (150, 104, 222)), (44, 36, 4, 7, 2, (150, 104, 222)), (44, 45, 3, 4, 2, MAGENTA),
+                              (56, 36, 10, 5, 10, (255, 160, 192)), (96, 21, 7, 4, 7, (255, 160, 192)), (0, 51, 4, 4, 4, (255, 160, 192))):
+        f = s.box(u, v, w, h, d_, c, 9)
+        if c == (255, 160, 192) or c == RED:                                                         # icing, or the next stripe
+            for face in ("front", "back", "left", "right"):
+                fx, fy, fw, fh = f[face]
+                for x in range(fw):
+                    grain(s.img, (fx + x, fy, 1, 4 + (x % 8 in (2, 3, 4)) * 3 if c != RED else 3), (255, 249, 234), 5)
+    save(s.img, f"textures/entity/customer_{i}.png")
+
+s = Skin(64, 32)                                       # a runaway clock, terrified
+f = s.box(0, 0, 10, 10, 4, (255, 176, 60), 6)
+x0, y0, w, h = f["front"]
+s.d.ellipse((x0 + 3, y0 + 3, x0 + w - 4, y0 + h - 4), fill=(255, 250, 238, 255), outline=(190, 100, 40, 255), width=2)
+for k in range(12):
+    a = k * math.pi / 6
+    s.d.point((x0 + w / 2 + 14 * math.cos(a), y0 + h / 2 + 14 * math.sin(a)), fill=INK + (255,))
+eye(s.d, x0 + 9, y0 + 10, 9, 10, (-1, 0)); eye(s.d, x0 + 21, y0 + 10, 9, 10, (1, 0))
+s.d.ellipse((x0 + 15, y0 + 23, x0 + 24, y0 + 31), fill=(120, 30, 44, 255), outline=INK + (255,))
+s.d.ellipse((x0 + 32, y0 + 8, x0 + 35, y0 + 13), fill=(110, 200, 240, 255))                         # sweat
+x0, y0, w, h = f["back"]
+s.d.ellipse((x0 + 12, y0 + 14, x0 + 27, y0 + 29), fill=BRASS + (255,), outline=BRASS_DARK + (255,), width=2)
+s.box(28, 0, 4, 3, 4, BRASS, 8)
+s.box(44, 0, 1, 3, 1, RED, 6)
+s.box(28, 8, 2, 4, 2, INK, 5)
+s.box(36, 8, 3, 1, 4, RED, 6)
+s.box(50, 8, 1, 4, 1, INK, 5)
+save(s.img, "textures/entity/runaway_clock.png")
+
+OLD_TEAL, GRAY_FELT = (70, 122, 124), (176, 170, 160)
+s = Skin(64, 64)                                       # the last mail carrier: the uniform, washed out, and nobody's face
+x0, y0, w, h = s.box(0, 0, 7, 8, 7, GRAY_FELT, 10)["front"]
+for ex in (x0 + 4, x0 + 16):
+    s.d.line((ex, y0 + 9, ex + 7, y0 + 16), fill=INK + (255,), width=2); s.d.line((ex + 7, y0 + 9, ex, y0 + 16), fill=INK + (255,), width=2)
+s.d.line((x0 + 4, y0 + 24, x0 + w - 5, y0 + 24), fill=(80, 24, 36, 255), width=2)
+for k in range(6):
+    s.d.line((x0 + 5 + k * 3, y0 + 21, x0 + 6 + k * 3, y0 + 28), fill=(80, 24, 36, 255))
+f = s.box(28, 0, 8, 3, 8, OLD_TEAL, 8, GRAY_FELT)
+x0, y0, w, h = f["front"]
+s.d.rectangle((x0 + 12, y0 + 2, x0 + 19, y0 + 9), fill=BRASS_DARK + (255,), outline=(96, 70, 30, 255))
+s.box(0, 15, 8, 1, 3, (44, 70, 74), 6)
+f = s.box(0, 20, 9, 15, 5, OLD_TEAL, 9, GRAY_FELT)
+x0, y0, w, h = f["front"]
+s.d.line((x0 + w // 2, y0, x0 + w // 2, y0 + h - 1), fill=(44, 70, 74, 255), width=2)
+for k in range(4):
+    s.d.ellipse((x0 + w // 2 + 3, y0 + 6 + k * 14, x0 + w // 2 + 6, y0 + 9 + k * 14), fill=BRASS_DARK + (255,))
+s.d.line((x0 + 1, y0 + 2, x0 + w - 3, y0 + 40), fill=(120, 82, 52, 255), width=4)                   # the strap
+s.d.polygon(((x0 + 4, y0 + h - 14), (x0 + 11, y0 + h - 17), (x0 + 9, y0 + h - 3), (x0 + 5, y0 + h - 5)), fill=(252, 250, 244, 255))   # coming unstuffed
+f = s.box(28, 20, 3, 17, 3, OLD_TEAL, 9)
+for face in ("front", "back", "left", "right"):
+    x0, y0, w, h = f[face]
+    grain(s.img, (x0, y0 + h - 14, w, 14), GRAY_FELT, 10)
+f = s.box(40, 20, 4, 11, 4, (58, 60, 76), 8)
+for face in ("front", "back", "left", "right"):
+    x0, y0, w, h = f[face]
+    grain(s.img, (x0, y0 + h - 9, w, 9), (40, 32, 40), 6)
+f = s.box(0, 42, 3, 7, 6, (142, 98, 62), 8, CREAM)
+x0, y0, w, h = f["left"]
+s.d.rectangle((x0 + 3, y0 + 3, x0 + w - 4, y0 + 13), fill=HOLE + (255,))                            # open, and empty
+save(s.img, "textures/entity/last_carrier.png")
+
+s = Skin(64, 64)                                       # what's on the ropes, with the sun's smile on
+f = s.box(0, 0, 14, 14, 2, (255, 220, 78), 6)
+for face in ("top", "bottom", "left", "right"):
+    x0, y0, w, h = f[face]
+    s.d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=(0, 0, 0, 0))
+x0, y0, w, h = f["back"]
+grain(s.img, (x0, y0, w, h), PLY, 6)
+fx, fy, w, h = f["front"]
+cx, cy = fx + w // 2, fy + h // 2                      # it hangs upside down, but it holds the face the right way up
+for side in (-1, 1):
+    s.d.ellipse((cx + side * 10 - 5, cy - 14, cx + side * 10 + 4, cy - 1), fill=HOLE + (255,), outline=(190, 120, 40, 255))
+    s.d.rectangle((cx + side * 10 - 1, cy - 8, cx + side * 10, cy - 7), fill=(255, 74, 62, 255))    # something behind the holes
+    s.d.ellipse((cx + side * 19 - 4, cy - 1, cx + side * 19 + 3, cy + 5), fill=(255, 160, 192, 255))
+s.d.chord((cx - 20, cy - 14, cx + 19, cy + 22), 12, 168, fill=HOLE + (255,), outline=(190, 120, 40, 255))
+for k in range(9):
+    s.d.line((cx - 15 + k * 4, cy + 7, cx - 15 + k * 4, cy + 12 + (k % 3)), fill=(250, 240, 214, 255), width=2)
+for ox in (fx, x0):
+    for y in range(h):
+        for x in range(w):
+            if math.hypot(x + .5 - w / 2, y + .5 - h / 2) > w / 2:
+                s.img.putpixel((ox + x, fy + y), (0, 0, 0, 0))
+DARK = (62, 48, 74)
+s.box(32, 0, 5, 14, 4, DARK, 8, (110, 88, 128))
+f = s.box(0, 24, 12, 2, 2, DARK, 9)
+bands(s, f, (86, 66, 100), 8, 2, ("front", "back", "top", "bottom"), 0)
+s.box(0, 18, 3, 3, 1, (250, 232, 206), 6)
+for x0, y0, w, h in s.box(60, 0, 1, 60, 1, (206, 170, 110), 8).values():
+    for y in range(y0, y0 + h, 4):
+        s.d.line((x0, y, x0 + w - 1, y + 1), fill=(150, 116, 66, 255))
+save(s.img, "textures/entity/rope_thing.png")
+
 # ---------------------------------------------------------------- sounds and names
 SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambient", 2, "An audience laughs at nothing"),
           "creepy.rope_creak": ("ambient", 1, "A rope creaks"), "creepy.felt_drag": ("ambient", 1, "Felt drags on wood"),
@@ -599,10 +941,14 @@ SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambien
           "sting.hold_for_laughs": ("hostile", 1, "It's right in front of you"), "sting.special_delivery": ("hostile", 1, "A mailbox bangs open"),
           "sting.wrong_house": ("hostile", 1, "Someone was home"), "sting.understudy": ("hostile", 1, "Someone runs at you"),
           "sting.cut_to_black": ("hostile", 1, "They're all around you"), "sting.pudding_surprise": ("hostile", 1, "Something comes out of a pudding"),
-          "sting.sun_drop": ("hostile", 1, "The sun comes down"), "sting.behind_you": ("hostile", 1, "It was behind you")}
+          "sting.sun_drop": ("hostile", 1, "The sun comes down"), "sting.behind_you": ("hostile", 1, "It was behind you"),
+          "clock.ring": ("neutral", 1, "An alarm clock panics"), "clock.stop": ("neutral", 1, "Everything stops")}
+MUSIC = {"music.main_street": "A cheerful band plays", "music.main_street_missing": "The band plays on, one short",
+         "music.main_street_missing_2": "The band plays on, two short", "music.main_street_missing_3": "What's left of the band plays on",
+         "music.main_street_missing_4": "One marimba plays on, a little flat"}
 write_json("sounds.json", {
     **{key: {"category": "music", "subtitle": f"subtitles.merrydeep.{key}", "sounds": [{"name": f"merrydeep:{key.replace('.', '/')}", "stream": True}]}
-       for key in ("music.main_street", "music.main_street_missing")},
+       for key in MUSIC},
     **{key: {"category": category, "subtitle": f"subtitles.merrydeep.{key}",
              "sounds": [f"merrydeep:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
        for key, (category, count, _) in SOUNDS.items()}})
@@ -620,6 +966,12 @@ write_json("lang/en_us.json", {
     "entity.merrydeep.pudding_hand": "Old Pudding", "entity.merrydeep.falling_sun": "Sun",
     **{f"subtitles.merrydeep.{key}": words for key, (_, _, words) in SOUNDS.items()},
     **{f"block.merrydeep.{kind}_{c}": f"{c.replace('_', ' ').title()} {label}" for kind, label in (("paint", "Painted Wood"), ("felt", "Felt")) for c in PAINTS},
-    "subtitles.merrydeep.music.main_street": "A cheerful band plays",
-    "subtitles.merrydeep.music.main_street_missing": "The band plays on, one short"})
+    **{f"subtitles.merrydeep.{key}": words for key, words in MUSIC.items()},
+    "item.merrydeep.set_scissors": "Set Scissors", "item.merrydeep.stopped_clock": "Stopped Clock", "item.merrydeep.sun_lamp": "Gale's Lamp",
+    **{f"{kind}.merrydeep.{wig}": words for kind in ("item", "block") for wig, words in (("wig_lighthouse", "The Lighthouse"), ("wig_spill", "The Spill"), ("wig_wedding_cake", "The Wedding Cake"))},
+    "block.merrydeep.red_light": "Emergency Light", "block.merrydeep.stage_door": "Stage Door", "block.merrydeep.fuse_socket": "Fuse Socket",
+    "block.merrydeep.smudge": "Smudge",
+    "entity.merrydeep.coco_plume": "Coco Plume", "entity.merrydeep.mr_thimble": "Mr. Thimble", "entity.merrydeep.gale_flatly": "Gale Flatly",
+    "entity.merrydeep.customer": "Customer", "entity.merrydeep.runaway_clock": "Runaway Clock", "entity.merrydeep.last_carrier": "The Last Mail Carrier",
+    "entity.merrydeep.rope_thing": "The Sun's Smile"})
 print("wrote Merrydeep's assets")

@@ -27,6 +27,10 @@ public class MerrydeepClient implements ClientModInitializer {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.WRONG_HOUSE, SetPieceRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.PUDDING_HAND, SetPieceRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.FALLING_SUN, SetPieceRenderer::new);
+        for (Cast cast : Cast.values()) {
+            ModelLayerRegistry.registerModelLayer(cast.layer, cast::createLayer);
+            EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, cast.type, context -> new PuppetRenderer(context, cast));
+        }
         ScareEffects.init();
         PauseMenuSwitch.init();
         TitleCardHud.init();

@@ -9,8 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -21,8 +19,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Builds Merrydeep once with plain setBlock calls: the post office in the west, main street running
- * east with six houses either side, and a plywood wall where the set ends.
+ * Builds Merrydeep with plain setBlock calls: the post office in the west, main street running east
+ * with six houses either side, and a plywood wall where the set ends. The other three neighbors'
+ * places are in {@link Backlot}, and what goes wrong with it all is in {@link Decay}.
  */
 public final class Town {
     /** Top of the seabed; you stand at FLOOR + 1. Matches the layers in dimension/merrydeep.json. */
@@ -30,7 +29,7 @@ public final class Town {
     public static final Vec3 LOBBY = new Vec3(-12.5, FLOOR + 1, 0.5);
     public static final int STREET_END = 90;
     static final int SUN_X = 83, SUN_Y = FLOOR + 24, BEAM_Y = FLOOR + 40;
-    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /** @param side which side of the street: 1 south, -1 north */
     public record House(String name, int x, int side) {
@@ -59,37 +58,78 @@ public final class Town {
         return new BlockPos(x, FLOOR + 1, z);
     }
 
+    public static boolean onRigging(Entity entity) {
+        return entity.getX() > 78 && entity.getX() < 86 && entity.getY() > FLOOR + 3;
+    }
+
     public static boolean inPostOffice(Entity entity) {
         return entity.getX() > -18 && entity.getX() < -1 && Math.abs(entity.getZ() - 0.5) < 9.5 && entity.getY() < FLOOR + 12;
     }
 
-    private static final Block WATER = Blocks.WATER;
+    static final Block WATER = Blocks.WATER;
 
-    private final ServerLevel level;
+    final ServerLevel level;
+    /** The first time: signs and people too, which would double up if put in again. */
+    private final boolean fresh;
+    /** Houses are drawn as empty shells with the front off. */
+    private boolean hollow;
 
-    private Town(ServerLevel level) {
+    Town(ServerLevel level, boolean fresh) {
         this.level = level;
-    }
-
-    public static void build(ServerLevel level) {
+        this.fresh = fresh;
         // Generate every chunk the town touches before placing anything in it.
         for (int cx = -2; cx <= 6; cx++) {
             for (int cz = -3; cz <= 2; cz++) level.getChunk(cx, cz);
         }
-        Town t = new Town(level);
-        t.pompoms();
-        t.street();
-        t.postOffice();
-        t.kettle(HOUSES[0]);
-        t.rollerSkate(HOUSES[1]);
-        t.alarmClock(HOUSES[2]);
-        t.lampshade(HOUSES[3]);
-        t.puddingMolds(HOUSES[4]);
-        t.thimble(HOUSES[5]);
-        t.cart();
-        t.backdrop();
-        t.sun(false);
+    }
+
+    public static void build(ServerLevel level) {
+        Town t = new Town(level, true);
+        t.blocks();
         t.people();
+        new Backlot(t).people();
+    }
+
+    /** Adds what a town from before the other three neighbors is missing. */
+    public static void upgrade(ServerLevel level) {
+        Backlot backlot = new Backlot(new Town(level, true));
+        backlot.blocks();
+        backlot.people();
+    }
+
+    /** Every block as it was on the first day. Puddings, people and signs are left alone. */
+    static void restore(ServerLevel level) {
+        Town t = new Town(level, false);
+        t.fill(-20, FLOOR, -30, STREET_END - 1, FLOOR, 30, Merrydeep.BUTTER_SAND);
+        t.fill(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
+        t.blocks();
+        addMailboxes(level);
+    }
+
+    static void hollowOut(ServerLevel level) {
+        Town t = new Town(level, false);
+        t.hollow = true;
+        t.houses();
+    }
+
+    private void blocks() {
+        pompoms();
+        street();
+        postOffice();
+        houses();
+        cart();
+        backdrop();
+        sun(false, false);
+        new Backlot(this).blocks();
+    }
+
+    private void houses() {
+        kettle(HOUSES[0]);
+        rollerSkate(HOUSES[1]);
+        alarmClock(HOUSES[2]);
+        lampshade(HOUSES[3]);
+        puddingMolds(HOUSES[4]);
+        thimble(HOUSES[5]);
     }
 
     /** Also for towns built before there were any, so only where there's still open water. */
@@ -116,13 +156,21 @@ public final class Town {
         }
     }
 
-    /** One of the sun's ropes gives way: it drops and hangs crooked. */
-    public static void slipSun(ServerLevel level) {
-        for (int cz = -2; cz <= 1; cz++) level.getChunk(SUN_X >> 4, cz);
-        Town t = new Town(level);
-        t.fill(SUN_X, FLOOR + 10, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
-        t.sun(true);
-        level.playSound(null, new BlockPos(SUN_X, SUN_Y, 0), SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 6f, 0.5f);
+    /** Takes every pudding off the doorsteps again. */
+    static void clearPuddings(ServerLevel level) {
+        for (House house : HOUSES) {
+            for (BlockPos p : BlockPos.betweenClosed(house.mat().offset(-5, 1, -1), house.mat().offset(5, 1, 1))) {
+                if (level.getBlockState(p).is(Merrydeep.PUDDING) || level.getBlockState(p).is(Merrydeep.STALE_PUDDING)) level.setBlock(p, WATER.defaultBlockState(), FLAGS);
+            }
+        }
+    }
+
+    /** @param slipped one of its ropes has given way, so it hangs low and crooked
+     *  @param out     the light has gone, and so has its smile */
+    public static void hangSun(ServerLevel level, boolean slipped, boolean out) {
+        Town t = new Town(level, false);
+        t.fill(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
+        t.sun(slipped, out);
     }
 
     /** The middle of a front door, on the street side of it. */
@@ -130,10 +178,10 @@ public final class Town {
         return new Vec3(h.x() + 0.5, FLOOR + 1, h.side() > 0 ? 8 : -7);
     }
 
-    /** Every block of the hanging sun and its ropes, wherever it's hanging now. */
+    /** Every block of the hanging sun, its ropes and any smudges, wherever it's hanging now. */
     public static List<BlockPos> sunBlocks(ServerLevel level) {
         List<BlockPos> blocks = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14)) {
+        for (BlockPos p : BlockPos.betweenClosed(SUN_X - 1, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14)) {
             if (!level.getBlockState(p).is(WATER)) blocks.add(p.immutable());
         }
         return blocks;
@@ -141,11 +189,11 @@ public final class Town {
 
     // ---------------------------------------------------------------- helpers
 
-    private void set(int x, int y, int z, Block block) {
+    void set(int x, int y, int z, Block block) {
         level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), FLAGS);
     }
 
-    private void fill(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
+    void fill(int x0, int y0, int z0, int x1, int y1, int z1, Block block) {
         for (int x = x0; x <= x1; x++) {
             for (int y = y0; y <= y1; y++) {
                 for (int z = z0; z <= z1; z++) set(x, y, z, block);
@@ -153,11 +201,11 @@ public final class Town {
         }
     }
 
-    private static Block paint(DyeColor color) {
+    static Block paint(DyeColor color) {
         return Merrydeep.PAINT.get(color);
     }
 
-    private static Block felt(DyeColor color) {
+    static Block felt(DyeColor color) {
         return Merrydeep.FELT.get(color);
     }
 
@@ -171,10 +219,26 @@ public final class Town {
             for (int v = 0; v <= 18; v++) {
                 for (int w = -7; w <= 7; w++) {
                     Block block = shape.at(u, v, w);
-                    if (block != null) put(h, u, v, w, block);
+                    if (block != null) put(h, u, v, w, hollow ? shell(shape, u, v, w, block) : block);
                 }
             }
         }
+    }
+
+    /** What's left of a block once the front has fallen off: a painted skin, plywood behind it, and nothing at all inside. */
+    private static Block shell(Shape shape, int u, int v, int w, Block block) {
+        if (w > 0) return WATER;
+        if (skin(shape, u, v, w)) return block;
+        for (int[] d : SIDES) if (skin(shape, u + d[0], v + d[1], w + d[2])) return Merrydeep.PLYWOOD;
+        return WATER;
+    }
+
+    private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    private static boolean skin(Shape shape, int u, int v, int w) {
+        if (shape.at(u, v, w) == null) return false;
+        for (int[] d : SIDES) if (shape.at(u + d[0], v + d[1], w + d[2]) == null) return true;
+        return false;
     }
 
     private void put(House h, int u, int v, int w, Block block) {
@@ -258,7 +322,7 @@ public final class Town {
     }
 
     /** The painted wooden sun, on two ropes from a beam. Slipped, it hangs from one. */
-    private void sun(boolean slipped) {
+    private void sun(boolean slipped, boolean out) {
         fill(SUN_X, BEAM_Y, -16, SUN_X, BEAM_Y + 1, 16, paint(DyeColor.BROWN));
         double turn = slipped ? 0.45 : 0;
         int cy = slipped ? SUN_Y - 7 : SUN_Y, cz = slipped ? 3 : 0;
@@ -273,7 +337,7 @@ public final class Town {
                 boolean eye = Math.hypot((Math.abs(a) - 2.6) / 1.15, (b - 2) / 1.9) < 1;
                 boolean smile = r > 3.4 && r < 5 && b < -1.4;
                 boolean cheek = Math.hypot(Math.abs(a) - 4.6, b + 0.4) < 1.2;
-                set(SUN_X, cy + dy, cz + dz, eye || smile ? paint(DyeColor.BLACK) : cheek ? paint(DyeColor.PINK)
+                set(SUN_X, cy + dy, cz + dz, out ? paint(eye || r > 6.6 ? DyeColor.BLACK : DyeColor.GRAY) : eye || smile ? paint(DyeColor.BLACK) : cheek ? paint(DyeColor.PINK)
                         : r > 6.6 ? paint(DyeColor.ORANGE) : paint(DyeColor.YELLOW));
                 set(SUN_X + 1, cy + dy, cz + dz, Merrydeep.PLYWOOD);
             }
@@ -339,7 +403,8 @@ public final class Town {
     }
 
     /** Glowing lettering, as a text display facing the given way. */
-    private void text(double x, double y, double z, int yaw, float size, String text, String color) {
+    void text(double x, double y, double z, int yaw, float size, String text, String color) {
+        if (!fresh) return;
         MinecraftServer server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(level).withSuppressedOutput(),
                 "summon minecraft:text_display " + x + " " + y + " " + z + " {Rotation:[" + yaw + "f,0f],background:0,brightness:{sky:15,block:15},"
@@ -456,17 +521,17 @@ public final class Town {
     private void people() {
         NanEntity nan = Merrydeep.NAN.create(level, EntitySpawnReason.EVENT);
         nan.setCustomName(Component.literal("Nan Dollop"));
-        place(nan, 30.5, 4.5, 180);
+        place(nan, 30.5, FLOOR + 1, 4.5, 180);
         double[][] spots = {{7.5, -4.5}, {20.5, 4.5}, {28.5, -4.5}, {39.5, -4.5}, {53.5, 4.5}, {59.5, -4.5}, {68.5, 4.5}, {81.5, -4.5}};
         for (int i = 0; i < spots.length; i++) {
             AudienceEntity a = Merrydeep.AUDIENCE.create(level, EntitySpawnReason.EVENT);
             a.setVariant(i % AudienceEntity.VARIANTS);
-            place(a, spots[i][0], spots[i][1], spots[i][1] > 0 ? 180 : 0);
+            place(a, spots[i][0], FLOOR + 1, spots[i][1], spots[i][1] > 0 ? 180 : 0);
         }
     }
 
-    private void place(Mob mob, double x, double z, float yaw) {
-        mob.snapTo(x, FLOOR + 1, z, yaw, 0f);
+    void place(Mob mob, double x, double y, double z, float yaw) {
+        mob.snapTo(x, y, z, yaw, 0f);
         mob.setYHeadRot(yaw);
         mob.setYBodyRot(yaw);
         mob.setPermanentlyInvulnerable(true);

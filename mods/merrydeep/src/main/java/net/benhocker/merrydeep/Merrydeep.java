@@ -3,12 +3,13 @@ package net.benhocker.merrydeep;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.function.Consumer;
 
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.FeltArmEntity;
 import net.benhocker.merrydeep.entity.NanEntity;
 import net.benhocker.merrydeep.entity.SetPieceEntity;
+import net.benhocker.merrydeep.entity.PuppetEntity;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRe
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -66,6 +68,16 @@ public class Merrydeep implements ModInitializer {
     /** Taller than its block, like a fence. */
     public static final Block MAILBOX = prop("mailbox", Block.box(3, 0, 2, 13, 24, 14));
 
+    public static final Block RED_LIGHT = Registry.register(BuiltInRegistries.BLOCK, blockKey("red_light"),
+            new Block(BlockBehaviour.Properties.of().strength(1.5f).lightLevel(state -> 13).noLootTable().setId(blockKey("red_light"))));
+    public static final Block STAGE_DOOR = block("stage_door");
+    public static final Block FUSE_SOCKET = block("fuse_socket");
+    /** Something on the sun that shouldn't be. */
+    public static final Block SMUDGE = prop("smudge", Block.box(13, 1, 1, 16, 15, 15));
+    /** Coco's wigs, in the order she wants them: the Lighthouse, the Spill, the Wedding Cake. */
+    public static final List<Block> WIGS = List.of(prop("wig_lighthouse", Block.box(3, 0, 3, 13, 16, 13)),
+            prop("wig_spill", Block.box(1, 0, 1, 15, 10, 15)), prop("wig_wedding_cake", Block.box(2, 0, 2, 14, 15, 14)));
+
     /** The delivery itself. Having one in your inventory means you're carrying it. */
     public static final Item WOBBLING_PUDDING = item("wobbling_pudding", new Item.Properties().stacksTo(1));
     public static final Item NANS_PUDDING = item("nans_pudding", new Item.Properties()
@@ -73,6 +85,20 @@ public class Merrydeep implements ModInitializer {
                     Consumables.defaultFood().onConsume(new ApplyStatusEffectsConsumeEffect(
                             List.of(new MobEffectInstance(MobEffects.REGENERATION, 160, 1)))).build()));
     public static final Item BROADCAST_FUSE = item("broadcast_fuse", new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+    public static final List<Item> WIG_ITEMS = List.of(item("wig_lighthouse", new Item.Properties().stacksTo(1)),
+            item("wig_spill", new Item.Properties().stacksTo(1)), item("wig_wedding_cake", new Item.Properties().stacksTo(1)));
+    public static final Item SET_SCISSORS = item("set_scissors", new ScissorsItem(named("set_scissors").stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final Item STOPPED_CLOCK = item("stopped_clock", new StoppedClockItem(named("stopped_clock").stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final Item SUN_LAMP = item("sun_lamp", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+    public static final EntityType<PuppetEntity> COCO = puppet("coco_plume", 1.0f, 2.3f, true);
+    public static final EntityType<PuppetEntity> THIMBLE = puppet("mr_thimble", 0.8f, 0.9f, true);
+    public static final EntityType<PuppetEntity> GALE = puppet("gale_flatly", 1.4f, 1.9f, true);
+    public static final EntityType<PuppetEntity> CUSTOMER = puppet("customer", 0.9f, 1.6f, true);
+    public static final EntityType<PuppetEntity> RUNAWAY_CLOCK = puppet("runaway_clock", 0.9f, 1.1f, false);
+    public static final EntityType<PuppetEntity> LAST_CARRIER = puppet("last_carrier", 0.7f, 2.1f, false);
+    public static final EntityType<PuppetEntity> ROPE_THING = puppet("rope_thing", 1.0f, 2.4f, false);
 
     public static final EntityType<NanEntity> NAN = entity("nan_dollop",
             EntityType.Builder.of(NanEntity::new, MobCategory.MISC).sized(1.2f, 2.5f).clientTrackingRange(10));
@@ -94,8 +120,9 @@ public class Merrydeep implements ModInitializer {
     public static final EntityType<SetPieceEntity> PUDDING_HAND = setPiece("pudding_hand");
     public static final EntityType<SetPieceEntity> FALLING_SUN = setPiece("falling_sun");
 
-    public static final SoundEvent MUSIC = sound("music.main_street");
-    public static final SoundEvent MUSIC_MISSING = sound("music.main_street_missing");
+    /** The town theme, by how many fuses are out: each one takes an instrument with it. */
+    public static final List<SoundEvent> MUSIC = List.of(sound("music.main_street"), sound("music.main_street_missing"),
+            sound("music.main_street_missing_2"), sound("music.main_street_missing_3"), sound("music.main_street_missing_4"));
 
     public static final SoundEvent LAUGH = sound("laugh");
     public static final SoundEvent LAUGH_WRONG = sound("laugh_wrong");
@@ -103,6 +130,8 @@ public class Merrydeep implements ModInitializer {
     public static final SoundEvent FELT_DRAG = sound("creepy.felt_drag");
     public static final SoundEvent STUDIO_HUM = sound("creepy.studio_hum");
     public static final SoundEvent WHISPER = sound("creepy.whisper");
+    public static final SoundEvent CLOCK_RING = sound("clock.ring");
+    public static final SoundEvent CLOCK_STOP = sound("clock.stop");
     /** One for every big scare, in the same order as Scares.SCARES. */
     public static final List<SoundEvent> STINGS = Scares.SCARES.stream().map(scare -> sound("sting." + scare)).toList();
 
@@ -110,8 +139,12 @@ public class Merrydeep implements ModInitializer {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
+    private static ResourceKey<Block> blockKey(String name) {
+        return ResourceKey.create(Registries.BLOCK, id(name));
+    }
+
     private static Block block(String name) {
-        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
+        ResourceKey<Block> key = blockKey(name);
         return Registry.register(BuiltInRegistries.BLOCK, key,
                 new Block(BlockBehaviour.Properties.of().strength(1.5f).noLootTable().setId(key)));
     }
@@ -129,8 +162,21 @@ public class Merrydeep implements ModInitializer {
     }
 
     private static Item item(String name, Item.Properties properties) {
-        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
-        return Registry.register(BuiltInRegistries.ITEM, key, new Item(properties.setId(key)));
+        return item(name, new Item(properties.setId(ResourceKey.create(Registries.ITEM, id(name)))));
+    }
+
+    private static Item.Properties named(String name) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name)));
+    }
+
+    private static Item item(String name, Item item) {
+        return Registry.register(BuiltInRegistries.ITEM, id(name), item);
+    }
+
+    /** @param stays saved with the world; the rest are put there by an errand each time they're needed */
+    private static EntityType<PuppetEntity> puppet(String name, float width, float height, boolean stays) {
+        EntityType.Builder<PuppetEntity> builder = EntityType.Builder.<PuppetEntity>of(PuppetEntity::new, MobCategory.MISC).sized(width, height).clientTrackingRange(10);
+        return entity(name, stays ? builder : builder.noSave().noSummon());
     }
 
     private static <T extends Entity> EntityType<T> entity(String name, EntityType.Builder<T> builder) {
@@ -154,7 +200,11 @@ public class Merrydeep implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TitleCard.TYPE, TitleCard.CODEC);
+        for (EntityType<PuppetEntity> puppet : List.of(COCO, THIMBLE, GALE, CUSTOMER, RUNAWAY_CLOCK, LAST_CARRIER, ROPE_THING)) {
+            FabricDefaultAttributeRegistry.register(puppet, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40));
+        }
         Show.register();
+        Missions.register();
         JustDesserts.register();
         Config.load();
         Scares.register();
@@ -170,9 +220,22 @@ public class Merrydeep implements ModInitializer {
             scare.then(Commands.literal(name).executes(c -> scareCommand(c.getSource(), name)));
         }
 
+        LiteralArgumentBuilder<CommandSourceStack> fuses = Commands.literal("fuses")
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .then(Commands.argument("count", IntegerArgument.integer(0, Mission.values().length)).executes(c -> errandCommand(c.getSource(),
+                        player -> Missions.setFuses(player.level(), IntegerArgument.getInteger(c, "count")))));
+        LiteralArgumentBuilder<CommandSourceStack> mission = Commands.literal("mission")
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
+        for (Mission m : Mission.values()) {
+            mission.then(Commands.literal(m.id)
+                    .then(Commands.literal("start").executes(c -> errandCommand(c.getSource(), player -> Missions.start(player.level(), m))))
+                    .then(Commands.literal("finish").executes(c -> errandCommand(c.getSource(), player -> Missions.finish(player, m, false))))
+                    .then(Commands.literal("reset").executes(c -> errandCommand(c.getSource(), player -> Missions.reset(player.level(), m)))));
+        }
+
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> dispatcher.register(
                 Commands.literal("merrydeep")
-                        .then(scare)
+                        .then(scare).then(fuses).then(mission)
                         .then(Commands.literal("enable").executes(c -> switchCommand(c.getSource(), true)))
                         .then(Commands.literal("disable").executes(c -> switchCommand(c.getSource(), false)))
                         .then(Commands.literal("status").executes(c -> {
@@ -198,6 +261,20 @@ public class Merrydeep implements ModInitializer {
         }
         Scares.request(player, name);
         source.sendSuccess(() -> Component.literal("Coming up: " + name + Scares.where(player, name)), false);
+        return 1;
+    }
+
+    /** For trying out the errands. Says where things stand afterwards. */
+    private static int errandCommand(CommandSourceStack source, Consumer<ServerPlayer> change) {
+        ServerPlayer player = source.getPlayer();
+        if (player == null || !Show.inTown(player)) {
+            source.sendFailure(Component.literal("Errands only happen to a player in Merrydeep."));
+            return 0;
+        }
+        change.accept(player);
+        Progress p = Missions.progress(player.level());
+        source.sendSuccess(() -> Component.literal("Fuses: " + p.fuses() + ". Done: " + (p.done().isEmpty() ? "none" : String.join(", ", p.done().stream().map(m -> m.id).toList()))
+                + ". Doing: " + p.active().map(m -> m.id + ", step " + p.step(m) + " of " + m.size).orElse("nothing") + "."), false);
         return 1;
     }
 

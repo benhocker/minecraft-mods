@@ -8,7 +8,8 @@ Everything in it is original: the characters, town, art, writing and music.
 ![Main street](docs/screenshots/main-street.png)
 ![Nan Dollop at her pudding cart](docs/screenshots/nan.png)
 
-So far: the switch, the post office, main street, the first errand, and the scares.
+So far: the switch, the post office, main street, all four errands, the town falling apart, and the
+scares. The stage door at the end of the street doesn't open yet.
 
 **This mod has loud, sudden jump scares.** See [Settings](#settings) to make them rarer or quieter,
 or to turn off the flicker.
@@ -36,19 +37,69 @@ Merrydeep is **off in every world until you turn it on there**.
   Thimble), pom-pom coral, a painted sun on ropes, and a plywood wall where the set stops.
 - **The Audience**: felt fish people who wave when you come near.
 - **Mailboxes** along the street. Towns built before there were any get them the next time you're there.
-- **Nan Dollop**: a manatee with a pudding cart. Right-click her.
+- **Nan Dollop**: a manatee with a pudding cart.
+- **Coco Plume**: a feather-duster worm with a salon in a hatbox. Hasn't stopped talking since the premiere.
+- **Mr. Thimble**: a very small, very angry mantis shrimp who mends clocks by punching them.
+- **Gale Flatly**: a flounder with a weather stage. It's always sunny.
 
-## Just Desserts (the first errand)
+A town you've already been to gets the new neighbors the next time you're there, and keeps your progress.
+
+## The errands
+
+Right-click any of the four to start. Do them in any order, one at a time; each pays a broadcast
+fuse and something useful. If you die, quit or switch Merrydeep off halfway, you carry on from where
+you were.
+
+### Just Desserts (Nan)
 
 Carry six wobbling puddings, one at a time, to six doormats. The right one has a column of lights
 over it, and the text above your hotbar says how far it is. **Walk**: sprinting, jumping or getting
-hurt drops the pudding, and you go back to Nan for another. She pays with the first broadcast fuse
-and six puddings that heal you.
+hurt drops the pudding, and you go back to Nan for another. She pays with six puddings that heal you.
+
+### Big Hair Day (Coco)
+
+Three wigs have blown off round town, for three customers under the dryers. Fetch each one and
+right-click the right lady with it. Pays the **Set Scissors**, which cut plywood.
+
+### Wrong O'Clock (Mr. Thimble)
+
+Five alarm clocks have run off down the street. Run into one, or right-click it, to catch it.
+Everything stops when you do, for a moment. Nearly everything. Pays the **Stopped Clock**: use it and
+the Audience holds still for three seconds. It needs twenty to recover.
+
+### Sunny Forever (Gale)
+
+Up the ladder by the weather stage and along the walkway to rub five smudges off the sun. The weather
+boots are too heavy to swim in, but a fall doesn't hurt. Then get back down. Pays **Gale's Lamp**:
+the Audience won't come near you while you hold it.
+
+## The town
+
+Each fuse makes the place a little worse, whichever errand it came from, and takes an instrument out
+of the town theme.
+
+<details>
+<summary>How (spoilers)</summary>
+
+1. The sun slips on its ropes.
+2. The paint peels and the colors drain. From now on the Audience comes closer when you aren't looking.
+   They never do anything.
+3. The house fronts fall off. There's nothing in there.
+4. Emergency lighting, and a stage door in the plywood wall with four sockets.
+
+![Two fuses out](docs/screenshots/fuses-2.png)
+![Four fuses out](docs/screenshots/fuses-4.png)
+</details>
+
+For trying things out, with cheats on: `/merrydeep fuses <0 to 4>`, and
+`/merrydeep mission <name> start`, `finish` or `reset`, where the name is `just_desserts`,
+`big_hair_day`, `wrong_oclock` or `sunny_forever`. Fewer fuses mends the town.
 
 ## The scares
 
 A big one comes every 1 to 2 minutes (by default), and never one of the last two again. Only time
-you're actually playing counts: not in the post office, a menu, a title card or spectator mode. They
+you're actually playing counts: not in the post office, a menu, a title card or spectator mode, up on the rigging, or while an errand has
+something of its own to show you. They
 never hurt you or cost you a pudding, and jumping or running from one is forgiven for two seconds.
 
 <details>
@@ -66,7 +117,7 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
 - **Sun drop**: the sun comes down on its ropes and stops just over your head, with its mouth open.
   It's hung back up exactly as it was.
 - **Behind you**: the laugh track is right behind you. There's nobody there when you look.
-- In between: the colors slip, the music drops out, or Nan says her last line again. Sometimes that's
+- In between: the colors slip, the music drops out, or someone says their last line again. Sometimes that's
   a warning. Usually it isn't.
 - Quiet noises somewhere near you, and a laugh track that starts out on cue, then comes late, then
   laughs at nothing, then laughs from right behind you.
@@ -83,7 +134,7 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
 
 To try one, with cheats on: `/merrydeep scare <name>`, where the name is `hold_for_laughs`,
 `special_delivery`, `wrong_house`, `understudy`, `cut_to_black`, `pudding_surprise`, `sun_drop`,
-`behind_you`, `color_slip`, `music_dropout`, `nan_repeat`, `laugh` or `creepy`.
+`behind_you`, `color_slip`, `music_dropout`, `say_again`, `laugh` or `creepy`.
 
 ## Settings
 
@@ -108,8 +159,9 @@ python3 tools/make_assets.py   # textures, models, names
 python3 tools/make_audio.py    # the town theme, laugh track, creepy noises and stings
 ```
 
-Nan's lines are at the top of `JustDesserts.java`, the letter is in `Show.java`, and the town is
-built in `Town.java`. A town that's already built in a world isn't rebuilt when that code changes.
+Everyone's lines are at the top of their errand (`JustDesserts.java`, `BigHairDay.java`,
+`WrongOclock.java`, `SunnyForever.java`), the letter is in `Show.java`, and the town is built in
+`Town.java` and `Backlot.java`. A town that's already built in a world isn't rebuilt when that code changes.
 
 ## Test
 
@@ -117,5 +169,7 @@ built in `Town.java`. A town that's already built in a world isn't rebuilt when 
 the switch both ways, breathing, dying, dropping a pudding each way, all six deliveries with a
 save and reload in the middle, the reward, and the music. It also checks when scares may and may not
 come, that all eight show up and clean up after themselves (switching off, dying or quitting halfway
-included), the settings, and the flicker limit. `./gradlew :merrydeep:test` runs the timing and
-settings checks alone, in a second or two.
+included), the settings, and the flicker limit. A third test plays the
+other three errands in two different orders, tries each reward, looks at every stage of the town, and
+checks it can all be put back. `./gradlew :merrydeep:test` runs the timing, progress and settings
+checks alone, in a second or two.

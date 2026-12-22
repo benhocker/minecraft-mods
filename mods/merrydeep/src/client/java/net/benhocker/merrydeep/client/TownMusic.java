@@ -9,7 +9,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
-/** Loops the town theme while you're in Merrydeep, with an instrument missing once the fuse is out. */
+/** Loops the town theme while you're in Merrydeep, with an instrument missing for every fuse that's out. */
 public final class TownMusic {
     private static final float VOLUME = 0.7f;
     private static Loop playing;
@@ -44,7 +44,7 @@ public final class TownMusic {
         SoundEvent want = null;
         if (client.level != null && client.level.dimension().equals(Merrydeep.LEVEL)) {
             ShowState state = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW);
-            want = state.fuse() ? Merrydeep.MUSIC_MISSING : Merrydeep.MUSIC;
+            want = Merrydeep.MUSIC.get(Math.clamp(state.progress().fuses(), 0, Merrydeep.MUSIC.size() - 1));
         }
         if (playing != null && playing.event != want) {
             client.getSoundManager().stop(playing);

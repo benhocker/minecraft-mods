@@ -10,7 +10,6 @@ import java.util.stream.Stream;
 import com.mojang.serialization.Codec;
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.FeltArmEntity;
-import net.benhocker.merrydeep.entity.NanEntity;
 import net.benhocker.merrydeep.entity.SetPieceEntity;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -48,7 +47,7 @@ public final class Scares {
     public static final String LAUGHS = "hold_for_laughs", DELIVERY = "special_delivery", HOUSE = "wrong_house", DOUBLE = "understudy",
             BLACKOUT = "cut_to_black", PUDDING = "pudding_surprise", SUN = "sun_drop", BEHIND = "behind_you";
     public static final List<String> SCARES = List.of(LAUGHS, DELIVERY, HOUSE, DOUBLE, BLACKOUT, PUDDING, SUN, BEHIND);
-    private static final String SLIP = "color_slip", DROPOUT = "music_dropout", REPEAT = "nan_repeat";
+    private static final String SLIP = "color_slip", DROPOUT = "music_dropout", REPEAT = "say_again";
     /** Everything /merrydeep scare can play. */
     public static final List<String> NAMES = Stream.concat(SCARES.stream(), Stream.of(SLIP, DROPOUT, REPEAT, "laugh", "creepy")).toList();
 
@@ -91,6 +90,7 @@ public final class Scares {
         /** Ticks until the laugh for the last joke, or -1. */
         int laughIn = -1;
         String heard;
+        Mission speaker;
 
         Session(ServerPlayer player) {
             RandomSource random = player.getRandom();
@@ -127,7 +127,7 @@ public final class Scares {
 
     /** The player is actually playing, somewhere scares are allowed. */
     private static boolean active(ServerPlayer player, Session s) {
-        return !s.busy && player.isAlive() && !player.isSpectator() && !Town.inPostOffice(player);
+        return !s.busy && !Missions.scaring(player) && player.isAlive() && !player.isSpectator() && !Town.inPostOffice(player);
     }
 
     private static void tick(ServerLevel level, ServerPlayer player, Session s) {
@@ -352,7 +352,7 @@ public final class Scares {
     }
 
     /** Its own noise, and the colors jump. */
-    private static void sting(ServerPlayer player, String scare) {
+    static void sting(ServerPlayer player, String scare) {
         Cue.send(player, Cue.Kind.STING, SCARES.indexOf(scare));
         Cue.send(player, Cue.Kind.COLOR_SLIP, 20);
     }
@@ -556,13 +556,14 @@ public final class Scares {
             case "creepy" -> creepy(level, player);
             case DROPOUT -> Cue.send(player, Cue.Kind.MUSIC_CUT, 50 + player.getRandom().nextInt(40));
             case REPEAT -> {
-                NanEntity nan = s.heard == null ? null : level.getEntitiesOfClass(NanEntity.class, player.getBoundingBox().inflate(SIGHT)).stream().findFirst().orElse(null);
-                if (nan == null) {
+                Entity speaker = s.heard == null ? null : level.getEntities(Missions.giver(s.speaker), e -> e.distanceToSqr(player) < SIGHT * SIGHT)
+                        .stream().findFirst().orElse(null);
+                if (speaker == null) {
                     Cue.send(player, Cue.Kind.COLOR_SLIP, 20);
                     return;
                 }
-                JustDesserts.say(player, s.heard);
-                hear(player, SoundEvents.DOLPHIN_AMBIENT, SoundSource.NEUTRAL, nan.position(), 0.8f, 0.45f);
+                Missions.say(player, s.speaker, s.heard);
+                hear(player, SoundEvents.DOLPHIN_AMBIENT, SoundSource.NEUTRAL, speaker.position(), 0.8f, 0.45f);
             }
             default -> Cue.send(player, Cue.Kind.COLOR_SLIP, 20);
         }
@@ -576,10 +577,8 @@ public final class Scares {
         hear(player, sound, SoundSource.AMBIENT, player.getEyePosition().add(way), 0.8f, 0.9f + random.nextFloat() * 0.2f);
     }
 
-    /** 0: on cue. 1: late. 2: also when nothing was funny. 3: from right behind you. */
     private static int stage(ServerLevel level) {
-        ShowState state = ShowState.get(level.getServer());
-        return state.fuse() || state.delivered() >= 5 ? 3 : state.delivered() / 2;
+        return Missions.progress(level).laughs();
     }
 
     private static void laugh(ServerLevel level, ServerPlayer player) {
@@ -591,7 +590,7 @@ public final class Scares {
     }
 
     /** Only this player hears it. */
-    private static void hear(ServerPlayer player, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
+    static void hear(ServerPlayer player, SoundEvent sound, SoundSource source, Vec3 at, float volume, float pitch) {
         player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), source,
                 at.x, at.y, at.z, volume, pitch, player.getRandom().nextLong()));
     }
@@ -608,9 +607,17 @@ public final class Scares {
         s.laughIn = stage(player.level()) == 0 ? 10 : 50 + player.getRandom().nextInt(60);
     }
 
-    /** Remembers Nan's last line, in case she says it again. */
-    static void heard(ServerPlayer player, String line) {
-        session(player).heard = line;
+    /** Remembers the last line anyone said, in case they say it again. */
+    static void heard(ServerPlayer player, Mission speaker, String line) {
+        Session s = session(player);
+        s.heard = line;
+        s.speaker = speaker;
+    }
+
+    /** An errand has something of its own to show: whatever is running makes way for it. */
+    static void hush(ServerPlayer player) {
+        Session s = session(player);
+        if (s.running != null) stop(player, s);
     }
 
     /** Whether the player is being, or has just been, made to jump. */

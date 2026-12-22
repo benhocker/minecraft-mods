@@ -79,11 +79,11 @@ public final class Show {
             }
         });
 
-        // However you leave (the switch, a portal, /tp), the gills and the pudding stay behind.
+        // However you leave (the switch, a portal, /tp), the gills and the errands' things stay behind.
         ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, from, to) -> {
             if (!from.dimension().equals(Merrydeep.LEVEL)) return;
             gills(player, false);
-            JustDesserts.takePudding(player);
+            Missions.forget(player);
             Scares.forget(player);
         });
 
@@ -112,7 +112,7 @@ public final class Show {
     }
 
     private static void place(ServerPlayer player, boolean on) {
-        if (on && inTown(player)) Town.addMailboxes(ShowState.level(player.level().getServer()));
+        if (on && inTown(player)) prepare(ShowState.level(player.level().getServer()));
         if (on && !inTown(player)) enter(player);
         if (!on && inTown(player)) leave(player);
     }
@@ -121,11 +121,7 @@ public final class Show {
         MinecraftServer server = player.level().getServer();
         ServerLevel town = ShowState.level(server);
         if (town == null || !player.isAlive()) return;
-        if (!ShowState.get(server).built()) {
-            Town.build(town);
-            ShowState.get(server).withBuilt().save(server);
-        }
-        Town.addMailboxes(town);
+        prepare(town);
         player.setAttached(RETURN, new ReturnPoint(player.level().dimension(), player.getX(), player.getY(), player.getZ(),
                 player.getYRot(), player.getXRot()));
         player.stopRiding();
@@ -139,6 +135,17 @@ public final class Show {
             player.sendSystemMessage(Component.literal("Outside, down the shell path, somebody is ringing a pudding bell.")
                     .withStyle(ChatFormatting.AQUA));
         }
+    }
+
+    /** Builds the town, or adds whatever has been added to it since it was built. */
+    private static void prepare(ServerLevel town) {
+        MinecraftServer server = town.getServer();
+        ShowState state = ShowState.get(server);
+        if (state.built() == 0) Town.build(town);
+        else if (state.built() < ShowState.CURRENT_TOWN) Town.upgrade(town);
+        if (state.built() < ShowState.CURRENT_TOWN) state.withBuilt(ShowState.CURRENT_TOWN).save(server);
+        Town.addMailboxes(town);
+        Decay.update(town);
     }
 
     private static void leave(ServerPlayer player) {
@@ -164,16 +171,16 @@ public final class Show {
 
     /** Breathing and walking normally underwater, as attributes so your own potions are left alone. */
     private static void gills(ServerPlayer player, boolean on) {
-        modifier(player, Attributes.OXYGEN_BONUS, 1024, on);
-        modifier(player, Attributes.WATER_MOVEMENT_EFFICIENCY, 1, on);
+        modifier(player, Attributes.OXYGEN_BONUS, "gills", 1024, on);
+        modifier(player, Attributes.WATER_MOVEMENT_EFFICIENCY, "gills", 1, on);
     }
 
-    private static void modifier(ServerPlayer player, Holder<Attribute> attribute, double amount, boolean on) {
+    static void modifier(ServerPlayer player, Holder<Attribute> attribute, String name, double amount, boolean on) {
         var instance = player.getAttribute(attribute);
         if (instance == null) return;
-        if (!on) instance.removeModifier(Merrydeep.id("gills"));
-        else if (!instance.hasModifier(Merrydeep.id("gills"))) {
-            instance.addTransientModifier(new AttributeModifier(Merrydeep.id("gills"), amount, AttributeModifier.Operation.ADD_VALUE));
+        if (!on) instance.removeModifier(Merrydeep.id(name));
+        else if (!instance.hasModifier(Merrydeep.id(name))) {
+            instance.addTransientModifier(new AttributeModifier(Merrydeep.id(name), amount, AttributeModifier.Operation.ADD_VALUE));
         }
     }
 

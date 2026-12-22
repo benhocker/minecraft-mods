@@ -19,6 +19,36 @@
       }
     ]
   },
+  "music.main_street_missing_2": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.main_street_missing_2",
+    "sounds": [
+      {
+        "name": "merrydeep:music/main_street_missing_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.main_street_missing_3": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.main_street_missing_3",
+    "sounds": [
+      {
+        "name": "merrydeep:music/main_street_missing_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.main_street_missing_4": {
+    "category": "music",
+    "subtitle": "subtitles.merrydeep.music.main_street_missing_4",
+    "sounds": [
+      {
+        "name": "merrydeep:music/main_street_missing_4",
+        "stream": true
+      }
+    ]
+  },
   "laugh": {
     "category": "ambient",
     "subtitle": "subtitles.merrydeep.laugh",
@@ -118,6 +148,20 @@
     "subtitle": "subtitles.merrydeep.sting.behind_you",
     "sounds": [
       "merrydeep:sting/behind_you"
+    ]
+  },
+  "clock.ring": {
+    "category": "neutral",
+    "subtitle": "subtitles.merrydeep.clock.ring",
+    "sounds": [
+      "merrydeep:clock/ring"
+    ]
+  },
+  "clock.stop": {
+    "category": "neutral",
+    "subtitle": "subtitles.merrydeep.clock.stop",
+    "sounds": [
+      "merrydeep:clock/stop"
     ]
   }
 }

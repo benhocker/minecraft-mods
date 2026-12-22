@@ -3,8 +3,9 @@ the creepy noises and the stings. No samples, no recordings.
 
 Run:  python3 tools/make_audio.py      (needs: pip install numpy soundfile)
 
-Writes two music loops of the same 36 bars at 120 bpm (72 s): the full band, and the one that plays
-after the first fuse, where the steel drum (it carries the tune) has gone missing. Every note is
+Writes five music loops of the same 36 bars at 120 bpm (72 s): the full band, then one for each fuse,
+with an instrument fewer every time. The steel drum (it carries the tune) goes first, and in the end
+there's only a marimba, not quite in tune. Every note is
 mixed in with wrap-around, so ringing tails cross the loop point and the seam is silent.
 Everything else is mono, so the game can place it somewhere in the world.
 """
@@ -96,7 +97,7 @@ FORM = [A1, A2, A3, A4, A1, A2, A3, A5, B1, B2, B3, B2, A1, A2, A3, A5, C1, C2]
 CHORDS = [1, 3, 5, 6, 4, 2, 6, 1] + [1, 3, 5, 6, 4, 5, 5, 1] + [6, 3, 4, 5, 6, 2, 4, 5] + [1, 3, 5, 6, 4, 5, 5, 1] + [5, 4, 6, 5]
 assert len(FORM) * 2 == BARS == len(CHORDS)
 
-tracks = {name: np.zeros((N, 2)) for name in ("steel", "marimba", "guitar", "bass", "shaker")}
+tracks = {name: np.zeros((N, 2)) for name in ("steel", "marimba", "guitar", "bass", "shaker", "flat")}
 
 
 def add(track, beat, sound, pan):
@@ -119,6 +120,7 @@ for bar, root in enumerate(CHORDS):
     # marimba: a bubbling broken chord
     for k, (beat, step) in enumerate([(0, 0), (0.5, 4), (1, 2), (1.5, 7), (2.5, 4), (3, 2), (3.5, 4)]):
         add("marimba", start + swing(beat), marimba(freq(midi(root + step)), 0.24 if k else 0.32), 0.30)
+        add("flat", start + swing(beat), marimba(freq(midi(root + step) - 0.35), 0.24 if k else 0.32), 0.30)
     # guitar: off-beat strums
     for beat in (0.5, 1.5, 2.5, 3.5):
         for s, step in enumerate((0, 2, 4)):
@@ -185,6 +187,9 @@ def write_music(name, parts, gain):
 GAIN = 0.75
 write_music("main_street", ["steel", "marimba", "guitar", "bass", "shaker"], GAIN)
 write_music("main_street_missing", ["marimba", "guitar", "bass", "shaker"], GAIN)
+write_music("main_street_missing_2", ["marimba", "bass", "shaker"], GAIN)
+write_music("main_street_missing_3", ["marimba", "bass"], GAIN)
+write_music("main_street_missing_4", ["flat"], GAIN)
 
 
 # ---------------------------------------------------------------- everything below is mono
@@ -465,3 +470,30 @@ def sting_behind():
 for name, make in (("wrong_house", sting_house), ("understudy", sting_understudy), ("cut_to_black", sting_black),
                    ("pudding_surprise", sting_pudding), ("sun_drop", sting_sun), ("behind_you", sting_behind)):
     write_sound(f"sting/{name}", make(), 0.65 if name == "understudy" else 0.85)     # that one is all buzz, so louder for its size
+
+
+def clock_ring():
+    """A small tin clock in a panic: two bells hit by turns, far too fast."""
+    t = seconds(0.9)
+    out = np.zeros(len(t))
+    k = seconds(0.25)
+    for i in range(16):
+        f = 1870 if i % 2 else 2140
+        mix_at(out, i * 0.046, sum(g * np.sin(2 * np.pi * f * m * k) * np.exp(-k * d) for m, d, g in ((1, 14, 1), (2.76, 26, .5), (5.4, 45, .25))) * (1 - 0.03 * i))
+    return out
+
+
+def clock_stop():
+    """One enormous tick, and then the whole town's machinery winding down to nothing."""
+    rng = np.random.default_rng(41)
+    t = seconds(1.8)
+    tick = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d, g in ((1240, 60, 1), (760, 45, .9), (178, 12, 1.2)))
+    fall = np.exp(-t * 2.2)
+    phase = 2 * np.pi * np.cumsum(330 * fall + 28) / SR
+    hum = sum(np.sin(h * phase) / h for h in range(1, 9)) * fall
+    air = shape_noise(rng, len(t), lambda f: 1 / (1 + (f / 700) ** 2)) * fall
+    return np.tanh(1.6 * (tick + 0.6 * hum + 0.4 * air + 0.7 * boom(t, 45)))
+
+
+write_sound("clock/ring", clock_ring(), 0.6)
+write_sound("clock/stop", clock_stop(), 0.8)

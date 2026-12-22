@@ -1,6 +1,7 @@
 package net.benhocker.merrydeep.client;
 
 import net.benhocker.merrydeep.Merrydeep;
+import net.benhocker.merrydeep.Mission;
 import net.benhocker.merrydeep.TitleCard;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -15,6 +16,12 @@ import net.minecraft.util.ARGB;
 /** Draws the cartoon title card over the game: fades in, holds, fades out. */
 public final class TitleCardHud {
     private static final Identifier CARD = Merrydeep.id("textures/gui/title_card.png");
+    /** Each errand's card has its own picture on it. */
+    private static Identifier art(TitleCard card) {
+        for (Mission m : Mission.values()) if (m != Mission.JUST_DESSERTS && m.title.equals(card.title())) return Merrydeep.id("textures/gui/title_card_" + m.id + ".png");
+        return CARD;
+    }
+
     private static final int CARD_W = 256, CARD_H = 144;
     private static final int TICKS = 90, FADE = 12;
     private static TitleCard card;
@@ -47,7 +54,7 @@ public final class TitleCardHud {
         g.pose().pushMatrix();
         g.pose().translate(g.guiWidth() / 2f, g.guiHeight() / 2f);
         g.pose().scale(scale, scale);
-        g.blit(GuiPipeline.TEXTURED, CARD, -CARD_W / 2, -CARD_H / 2, 0f, 0f, CARD_W, CARD_H, CARD_W, CARD_H, tint);
+        g.blit(GuiPipeline.TEXTURED, art(card), -CARD_W / 2, -CARD_H / 2, 0f, 0f, CARD_W, CARD_H, CARD_W, CARD_H, tint);
         line(g, card.title(), -22, Math.min(2.6f, 176f / Math.max(1, Minecraft.getInstance().font.width(card.title()))), 0xC2385A, alpha);
         line(g, card.subtitle(), 10, 1f, 0x2F5D62, alpha);
         g.pose().popMatrix();

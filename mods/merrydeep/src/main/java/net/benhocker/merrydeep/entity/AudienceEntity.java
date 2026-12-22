@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * One of the Audience: a felt fish person who stands by the path and waves when you come near.
@@ -29,6 +30,10 @@ public class AudienceEntity extends PathfinderMob {
             SynchedEntityData.defineId(AudienceEntity.class, EntityDataSerializers.INT);
     /** Client side: the moment the animation stopped at while frozen, or -1. */
     public float stoppedAt = -1;
+
+    /** Where they stood before they started creeping, or null if they never have. */
+    private Vec3 home;
+    private int held;
 
     public AudienceEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -61,14 +66,31 @@ public class AudienceEntity extends PathfinderMob {
 
     @Override
     public boolean isPickable() {
-        return super.isPickable() && getType() == Merrydeep.AUDIENCE;
+        return false;   // nothing to do with them, and they'd get between you and things that matter
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (held > 0 && --held == 0 && getMood() == Mood.FROZEN) setMood(Mood.CALM);
         // Scares takes the extras away itself; this is for anything that stops it from getting there.
         if (getType() != Merrydeep.AUDIENCE && !level().isClientSide() && tickCount > 500) discard();
+    }
+
+    /** Holds still for a while, then goes on. */
+    public void hold(int ticks) {
+        if (getMood() != Mood.CALM) return;
+        setMood(Mood.FROZEN);
+        held = ticks;
+    }
+
+    public void leaveHome() {
+        if (home == null) home = position();
+    }
+
+    public void goHome() {
+        if (home != null) setPos(home);
+        home = null;
     }
 
     public int getVariant() {
@@ -83,12 +105,19 @@ public class AudienceEntity extends PathfinderMob {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt("Variant", getVariant());
+        if (home != null) {
+            output.putDouble("HomeX", home.x);
+            output.putDouble("HomeY", home.y);
+            output.putDouble("HomeZ", home.z);
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         setVariant(input.getIntOr("Variant", 0));
+        double y = input.getDoubleOr("HomeY", -1);
+        home = y < 0 ? null : new Vec3(input.getDoubleOr("HomeX", 0), y, input.getDoubleOr("HomeZ", 0));
     }
 
     @Override

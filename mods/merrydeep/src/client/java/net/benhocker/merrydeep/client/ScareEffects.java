@@ -1,5 +1,6 @@
 package net.benhocker.merrydeep.client;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -7,6 +8,7 @@ import net.benhocker.merrydeep.Busy;
 import net.benhocker.merrydeep.Config;
 import net.benhocker.merrydeep.Cue;
 import net.benhocker.merrydeep.Merrydeep;
+import net.benhocker.merrydeep.ShowState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -21,11 +23,11 @@ import net.minecraft.util.ARGB;
 
 /** The client's half of the scares: the stings, the music cutting out, the color slips, and telling the server when a menu is up. */
 public final class ScareEffects {
-    public static final Identifier SLIP = Merrydeep.id("slip");
+    public static final Identifier SLIP = Merrydeep.id("slip"), DRAINED = Merrydeep.id("drained"), EMERGENCY = Merrydeep.id("emergency");
     /** With flashing on, a slip is on for five ticks in every ten: two a second, under the three that are unsafe. */
     private static final int FLICKER = 10;
     private static final List<SoundEvent> SOUNDS = Stream.concat(Merrydeep.STINGS.stream(), Stream.of(Merrydeep.LAUGH, Merrydeep.LAUGH_WRONG,
-            Merrydeep.ROPE_CREAK, Merrydeep.FELT_DRAG, Merrydeep.STUDIO_HUM, Merrydeep.WHISPER)).toList();
+            Merrydeep.ROPE_CREAK, Merrydeep.FELT_DRAG, Merrydeep.STUDIO_HUM, Merrydeep.WHISPER, Merrydeep.CLOCK_STOP)).toList();
     /** Without flashing the lights fade: down over this many ticks, and up over twice as many. */
     private static final int FADE = 14;
 
@@ -117,6 +119,17 @@ public final class ScareEffects {
     /** Whether the picture is slipped right now. Without flashing it goes once and comes back once. */
     public static boolean slipped() {
         return slip > 0 && (!Config.get().flashing() || slipping % FLICKER < FLICKER / 2);
+    }
+
+    /** What's been done to the picture as a whole: the color drains at two fuses, and it's emergency lighting at four. */
+    public static List<Identifier> looks() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || !client.level.dimension().equals(Merrydeep.LEVEL)) return List.of();
+        int decay = client.level.getAttachedOrElse(ShowState.TYPE, ShowState.NEW).decay();
+        List<Identifier> looks = new ArrayList<>();
+        if (decay >= 2) looks.add(decay >= 4 ? EMERGENCY : DRAINED);
+        if (slipped()) looks.add(SLIP);
+        return looks;
     }
 
     /** For tests: the last sting played, or null. */

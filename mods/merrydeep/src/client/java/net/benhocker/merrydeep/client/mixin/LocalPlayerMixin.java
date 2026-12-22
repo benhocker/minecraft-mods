@@ -11,11 +11,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Adds the color slip to whatever screen effects the player already has. */
+/** Adds the color slip, and the town's own fading, to whatever screen effects the player already has. */
 @Mixin(LocalPlayer.class)
 public class LocalPlayerMixin {
     @Inject(method = "getActivePostEffects", at = @At("RETURN"), cancellable = true)
     private void merrydeep$slip(CallbackInfoReturnable<List<Identifier>> info) {
-        if (ScareEffects.slipped()) info.setReturnValue(Stream.concat(info.getReturnValue().stream(), Stream.of(ScareEffects.SLIP)).toList());
+        List<Identifier> looks = ScareEffects.looks();
+        if (!looks.isEmpty()) info.setReturnValue(Stream.concat(info.getReturnValue().stream(), looks.stream()).toList());
     }
 }
