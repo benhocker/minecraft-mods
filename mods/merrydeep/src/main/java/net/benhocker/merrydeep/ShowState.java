@@ -36,6 +36,9 @@ public record ShowState(boolean enabled, int built, int decay, Progress progress
     public static final AttachmentType<ShowState> TYPE = AttachmentRegistry.create(Merrydeep.id("show"),
             b -> b.persistent(CODEC).syncWith(ByteBufCodecs.fromCodecWithRegistries(CODEC), AttachmentSyncPredicate.all()));
 
+    /** Loads this class while the game starts. Left until it's first needed, a world opens before TYPE exists, and what it saved is thrown away. */
+    static void register() {}
+
     public static ServerLevel level(MinecraftServer server) {
         return server.getLevel(Merrydeep.LEVEL);
     }

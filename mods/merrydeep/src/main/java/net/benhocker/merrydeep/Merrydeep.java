@@ -239,6 +239,7 @@ public class Merrydeep implements ModInitializer {
         for (EntityType<PuppetEntity> puppet : List.of(COCO, THIMBLE, GALE, CUSTOMER, RUNAWAY_CLOCK, LAST_CARRIER, ROPE_THING, WICK)) {
             FabricDefaultAttributeRegistry.register(puppet, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40));
         }
+        ShowState.register();
         Show.register();
         Missions.register();
         JustDesserts.register();
