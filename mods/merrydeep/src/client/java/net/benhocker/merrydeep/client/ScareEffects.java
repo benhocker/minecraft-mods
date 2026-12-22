@@ -29,7 +29,9 @@ public final class ScareEffects {
     /** Without flashing the lights fade: down over this many ticks, and up over twice as many. */
     private static final int FADE = 14;
 
-    private static int cut, slip, clock;
+    private static int cut, slip;
+    /** How long the slip has been going. Counted from its start, or it could begin mid-flicker and fit in a third. */
+    private static int slipping;
     /** How long the lights are out for, and how long they have been. */
     private static int black, dark;
     private static ClientLevel told;
@@ -50,7 +52,10 @@ public final class ScareEffects {
     private static void play(Minecraft client, Cue cue) {
         switch (cue.kind()) {
             case MUSIC_CUT -> cut = Math.max(cut, cue.ticks());
-            case COLOR_SLIP -> slip = Math.max(slip, cue.ticks());
+            case COLOR_SLIP -> {
+                if (slip == 0) slipping = 0;
+                slip = Math.max(slip, cue.ticks());
+            }
             case STING -> sting(client, Merrydeep.STINGS.get(cue.ticks()));
             case BLACKOUT -> lightsOut(cue.ticks());
             case BLACKOUT_AGAIN -> {
@@ -91,7 +96,7 @@ public final class ScareEffects {
             toldBusy = busy;
         }
         if (client.isPaused()) return;
-        clock++;
+        slipping++;
         if (cut > 0) cut--;
         if (slip > 0) slip--;
         if (black > 0 && ++dark >= (Config.get().flashing() ? black : black + 2 * FADE)) black = 0;
@@ -111,7 +116,7 @@ public final class ScareEffects {
 
     /** Whether the picture is slipped right now. Without flashing it goes once and comes back once. */
     public static boolean slipped() {
-        return slip > 0 && (!Config.get().flashing() || clock % FLICKER < FLICKER / 2);
+        return slip > 0 && (!Config.get().flashing() || slipping % FLICKER < FLICKER / 2);
     }
 
     /** For tests: the last sting played, or null. */
