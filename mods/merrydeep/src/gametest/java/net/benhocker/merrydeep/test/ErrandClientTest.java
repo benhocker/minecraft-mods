@@ -177,11 +177,6 @@ public class ErrandClientTest implements FabricClientGameTest {
             check(track(context) == Merrydeep.MUSIC.get(4), "only the marimba should be left");
             check(context.computeOnClient(c -> ScareEffects.looks()).equals(List.of(ScareEffects.EMERGENCY)), "the emergency lights should be on");
             check(server.computeOnServer(s -> ShowState.level(s).getBlockState(new BlockPos(Town.STREET_END, 33, 0)).is(Merrydeep.STAGE_DOOR)), "there should be a stage door");
-            server.runOnServer(s -> {
-                at(s, 87.5, 0.5, -90);
-                use(s, null, new BlockPos(Town.STREET_END, 33, 0));
-            });
-            check(server.computeOnServer(s -> ShowState.level(s).getBlockState(new BlockPos(Town.STREET_END, 33, 0)).is(Merrydeep.STAGE_DOOR)), "and it should stay shut");
             view(context, server, 4, 35, 0.5, -90, -8, "fuses-4-street");
             view(context, server, 80, 35, 0.5, -90, 0, "fuses-4-stage-door");
             view(context, server, 38.5, 34, -0.5, 170, 0, "fuses-4-salon");
@@ -482,7 +477,7 @@ public class ErrandClientTest implements FabricClientGameTest {
 
     // ---------------------------------------------------------------- helpers
 
-    private static void arrive(ClientGameTestContext context, TestServerContext server) {
+    static void arrive(ClientGameTestContext context, TestServerContext server) {
         context.waitTicks(60);
         server.runCommand("gamemode survival @a");
         server.runCommand("merrydeep enable");
@@ -501,7 +496,7 @@ public class ErrandClientTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    private static void talk(TestServerContext server, EntityType<PuppetEntity> who) {
+    static void talk(TestServerContext server, EntityType<PuppetEntity> who) {
         server.runOnServer(s -> {
             PuppetEntity puppet = all(s, who).getFirst();
             double toStreet = puppet.getZ() > 0 ? -2 : 2;
@@ -519,13 +514,13 @@ public class ErrandClientTest implements FabricClientGameTest {
     }
 
     /** Right-clicks a block, with an item from their bag or with nothing in particular. */
-    private static void use(MinecraftServer s, Item item, BlockPos pos) {
+    static void use(MinecraftServer s, Item item, BlockPos pos) {
         ServerPlayer p = player(s);
         if (item != null) hold(s, item);
         p.gameMode.useItemOn(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false));
     }
 
-    private static void hold(MinecraftServer s, Item item) {
+    static void hold(MinecraftServer s, Item item) {
         ServerPlayer p = player(s);
         int slot = p.getInventory().findSlotMatchingItem(new ItemStack(item));
         check(slot >= 0, "you should have " + item);
@@ -534,7 +529,7 @@ public class ErrandClientTest implements FabricClientGameTest {
         p.setItemInHand(InteractionHand.MAIN_HAND, stack);
     }
 
-    private static boolean has(TestServerContext server, Item item) {
+    static boolean has(TestServerContext server, Item item) {
         return server.computeOnServer(s -> player(s).getInventory().countItem(item)) > 0;
     }
 

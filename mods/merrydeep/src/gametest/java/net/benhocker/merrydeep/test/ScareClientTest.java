@@ -551,7 +551,7 @@ public class ScareClientTest implements FabricClientGameTest {
     }
 
     /** Winds this player's clock on until the next scare is due. */
-    private static void due(MinecraftServer s) {
+    static void due(MinecraftServer s) {
         ScareClock clock = Scares.clock(player(s));
         clock.advance(clock.left());
     }
