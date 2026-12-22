@@ -1,6 +1,7 @@
 package net.benhocker.merrydeep.client;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import net.benhocker.merrydeep.Busy;
 import net.benhocker.merrydeep.Config;
@@ -8,6 +9,7 @@ import net.benhocker.merrydeep.Cue;
 import net.benhocker.merrydeep.Merrydeep;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -15,16 +17,21 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ARGB;
 
 /** The client's half of the scares: the stings, the music cutting out, the color slips, and telling the server when a menu is up. */
 public final class ScareEffects {
     public static final Identifier SLIP = Merrydeep.id("slip");
     /** With flashing on, a slip is on for five ticks in every ten: two a second, under the three that are unsafe. */
     private static final int FLICKER = 10;
-    private static final List<SoundEvent> SOUNDS = List.of(Merrydeep.LAUGH, Merrydeep.LAUGH_WRONG, Merrydeep.ROPE_CREAK,
-            Merrydeep.FELT_DRAG, Merrydeep.STUDIO_HUM, Merrydeep.WHISPER, Merrydeep.STING_FACE, Merrydeep.STING_MAILBOX);
+    private static final List<SoundEvent> SOUNDS = Stream.concat(Merrydeep.STINGS.stream(), Stream.of(Merrydeep.LAUGH, Merrydeep.LAUGH_WRONG,
+            Merrydeep.ROPE_CREAK, Merrydeep.FELT_DRAG, Merrydeep.STUDIO_HUM, Merrydeep.WHISPER)).toList();
+    /** Without flashing the lights fade: down over this many ticks, and up over twice as many. */
+    private static final int FADE = 14;
 
     private static int cut, slip, clock;
+    /** How long the lights are out for, and how long they have been. */
+    private static int black, dark;
     private static ClientLevel told;
     private static boolean toldBusy;
     private static SoundInstance sting;
@@ -34,16 +41,28 @@ public final class ScareEffects {
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Cue.TYPE, (cue, context) -> play(context.client(), cue));
         ClientTickEvents.END_CLIENT_TICK.register(ScareEffects::tick);
+        HudElementRegistry.addLast(Merrydeep.id("blackout"), g -> {
+            float alpha = darkness(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            if (alpha > 0) g.fill(0, 0, g.guiWidth(), g.guiHeight(), ARGB.color(Math.round(alpha * 255), 0));
+        });
     }
 
     private static void play(Minecraft client, Cue cue) {
         switch (cue.kind()) {
             case MUSIC_CUT -> cut = Math.max(cut, cue.ticks());
             case COLOR_SLIP -> slip = Math.max(slip, cue.ticks());
-            case FACE_STING -> sting(client, Merrydeep.STING_FACE);
-            case MAILBOX_STING -> sting(client, Merrydeep.STING_MAILBOX);
+            case STING -> sting(client, Merrydeep.STINGS.get(cue.ticks()));
+            case BLACKOUT -> lightsOut(cue.ticks());
+            case BLACKOUT_AGAIN -> {
+                if (Config.get().flashing()) lightsOut(cue.ticks());
+            }
             case CLEAR -> clear(client);
         }
+    }
+
+    private static void lightsOut(int ticks) {
+        black = ticks;
+        dark = 0;
     }
 
     /** The files peak just under full scale, so the volume here is the limit itself. */
@@ -55,7 +74,7 @@ public final class ScareEffects {
     }
 
     private static void clear(Minecraft client) {
-        cut = slip = 0;
+        cut = slip = black = 0;
         for (SoundEvent sound : SOUNDS) client.getSoundManager().stop(sound.location(), null);
     }
 
@@ -75,10 +94,19 @@ public final class ScareEffects {
         clock++;
         if (cut > 0) cut--;
         if (slip > 0) slip--;
+        if (black > 0 && ++dark >= (Config.get().flashing() ? black : black + 2 * FADE)) black = 0;
     }
 
     public static boolean musicCut() {
         return cut > 0;
+    }
+
+    /** How dark it is: 0 not at all, 1 pitch black. Off and on again like a switch or, without flashing, one slow fade. */
+    public static float darkness(float partialTicks) {
+        if (black == 0) return 0;
+        if (Config.get().flashing()) return 1;
+        float t = dark + partialTicks;
+        return Math.clamp(t < black ? t / FADE : 1 - (t - black) / (2 * FADE), 0, 1);
     }
 
     /** Whether the picture is slipped right now. Without flashing it goes once and comes back once. */

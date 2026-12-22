@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.FeltArmEntity;
 import net.benhocker.merrydeep.entity.NanEntity;
+import net.benhocker.merrydeep.entity.SetPieceEntity;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -19,41 +20,53 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Everything that goes wrong on purpose: the two jump scares, the glitches between them, the laugh
+ * Everything that goes wrong on purpose: the jump scares, the glitches between them, the laugh
  * track and the quiet noises. Each player has their own, timed by {@link ScareClock}.
  *
  * <p>None of it hurts, moves or blocks anyone. It only runs while a player is actually playing: not
  * in the post office, a menu, a title card or spectator mode. If that changes halfway, it stops.
  */
 public final class Scares {
-    public static final String LAUGHS = "hold_for_laughs", DELIVERY = "special_delivery";
-    public static final List<String> SCARES = List.of(LAUGHS, DELIVERY);
+    public static final String LAUGHS = "hold_for_laughs", DELIVERY = "special_delivery", HOUSE = "wrong_house", DOUBLE = "understudy",
+            BLACKOUT = "cut_to_black", PUDDING = "pudding_surprise", SUN = "sun_drop", BEHIND = "behind_you";
+    public static final List<String> SCARES = List.of(LAUGHS, DELIVERY, HOUSE, DOUBLE, BLACKOUT, PUDDING, SUN, BEHIND);
     private static final String SLIP = "color_slip", DROPOUT = "music_dropout", REPEAT = "nan_repeat";
     /** Everything /merrydeep scare can play. */
     public static final List<String> NAMES = Stream.concat(SCARES.stream(), Stream.of(SLIP, DROPOUT, REPEAT, "laugh", "creepy")).toList();
 
     // "Hold for laughs", in ticks from the music stopping
     public static final int TURN = 34, FACE = 52, FACE_GONE = 70;
+    // "Cut to black", in ticks from the lights going out
+    public static final int RING = 18, LIGHTS_UP = 22, BLACK_AGAIN = 58, SCATTER = 65, BLACK_OVER = 74;
+    /** How far down the street the understudy starts, how long you look before he runs, and how long he waits for that. */
+    private static final int FAR = 30, NEAREST = 14, LOOK = 20, IMPATIENT = 220;
+    /** "Behind you": how long the laughing waits to be looked for, and how long a face lasts. */
+    private static final int IGNORED = 160, FACE_LASTS = 16;
     private static final double SIGHT = 24, MAILBOX_RANGE = 4.8;
     /** How long after a scare a jump or a dash is forgiven. */
     private static final int FLINCH = 40;
     /** Nothing at all happens for this long after a scare. */
     private static final int BREATHER = 8 * 20;
 
-    /** The last scare a player had, kept so a new session doesn't open with the same one. */
+    /** The last two scares a player had, oldest first, kept so a new session doesn't open with one of them. */
     private static final AttachmentType<String> LAST = AttachmentRegistry.create(Merrydeep.id("last_scare"),
             b -> b.persistent(Codec.STRING).copyOnDeath());
 
@@ -65,8 +78,15 @@ public final class Scares {
         boolean busy = true;
         String running, requested;
         int time, flinch, breather;
-        final List<AudienceEntity> audience = new ArrayList<>();
+        final List<AudienceEntity> audience = new ArrayList<>(), extras = new ArrayList<>();
         Entity prop;
+        /** Ticks of build-up before the scare itself, different every time. */
+        int lead;
+        /** How far along the ones that wait for you are, and for how long. */
+        int phase, waited;
+        float yaw;
+        /** The real sun, while this player can't see it. */
+        List<BlockPos> sun = List.of();
         int glitchIn, creepyIn, strayLaughIn;
         /** Ticks until the laugh for the last joke, or -1. */
         int laughIn = -1;
@@ -74,7 +94,8 @@ public final class Scares {
 
         Session(ServerPlayer player) {
             RandomSource random = player.getRandom();
-            this.clock = new ScareClock(SCARES, Config.get().scareLevel(), random::nextInt, player.getAttached(LAST));
+            this.clock = new ScareClock(SCARES, Config.get().scareLevel(), random::nextInt,
+                    Stream.of(player.getAttachedOrElse(LAST, "").split(",")).filter(SCARES::contains).toList());
             this.glitchIn = seconds(random, 30, 70);
             this.creepyIn = seconds(random, 20, 60);
             this.strayLaughIn = seconds(random, 40, 90);
@@ -128,13 +149,15 @@ public final class Scares {
             s.requested = null;
             return;
         }
-        if (s.clock.due() && start(level, player, s, s.clock.next(), s.clock.overdue())) return;
+        if (s.clock.due()) {
+            for (String scare : s.clock.choices()) if (start(level, player, s, scare, s.clock.overdue())) return;
+        }
         if (s.breather > 0) {
             s.breather--;
             return;
         }
         // Now and then a warning. Glitches come at other times too, so it can't be trusted.
-        if (s.clock.left() == 60 && random.nextBoolean()) glitch(level, player, s, random.nextBoolean() ? SLIP : DROPOUT);
+        if (s.clock.left() == 60 && random.nextBoolean()) glitch(level, player, s, List.of(SLIP, DROPOUT, "creepy").get(random.nextInt(3)));
         if (--s.glitchIn <= 0) {
             s.glitchIn = seconds(random, 30, 70);
             glitch(level, player, s, List.of(SLIP, DROPOUT, REPEAT).get(random.nextInt(3)));
@@ -151,30 +174,75 @@ public final class Scares {
 
     // ---------------------------------------------------------------- the big ones
 
-    /** Starts a scare if this is a good moment for it, or any moment at all when forced. */
+    /** Starts a scare if this is a good moment for it or, when forced, a passable one. False if there's nowhere to put it. */
     private static boolean start(ServerLevel level, ServerPlayer player, Session s, String scare, boolean force) {
-        if (scare.equals(LAUGHS)) {
-            List<AudienceEntity> seen = level.getEntitiesOfClass(AudienceEntity.class, player.getBoundingBox().inflate(SIGHT),
-                    a -> a.getType() == Merrydeep.AUDIENCE && a.hasLineOfSight(player));
-            if (!force && seen.stream().noneMatch(a -> ahead(player, a.position()) > 0.5)) return false;
-            s.audience.addAll(seen);
-            for (AudienceEntity a : seen) a.setMood(AudienceEntity.Mood.FROZEN);
-            Cue.send(player, Cue.Kind.MUSIC_CUT, FACE_GONE + 50);
-        } else {
-            FeltArmEntity arm = Merrydeep.FELT_ARM.create(level, EntitySpawnReason.EVENT);
-            if (arm == null || !placeArm(level, player, arm, force)) return false;
-            level.addFreshEntity(arm);
-            s.prop = arm;
-            Cue.send(player, Cue.Kind.MUSIC_CUT, 80);
-            Cue.send(player, Cue.Kind.MAILBOX_STING, 0);
-            Cue.send(player, Cue.Kind.COLOR_SLIP, 20);
+        RandomSource random = player.getRandom();
+        s.lead = 0;
+        switch (scare) {
+            case LAUGHS -> {
+                List<AudienceEntity> seen = level.getEntitiesOfClass(AudienceEntity.class, player.getBoundingBox().inflate(SIGHT),
+                        a -> a.getType() == Merrydeep.AUDIENCE && a.hasLineOfSight(player));
+                if (!force && seen.stream().noneMatch(a -> ahead(player, a.position()) > 0.5)) return false;
+                s.audience.addAll(seen);
+                for (AudienceEntity a : seen) a.setMood(AudienceEntity.Mood.FROZEN);
+                Cue.send(player, Cue.Kind.MUSIC_CUT, FACE_GONE + 50);
+            }
+            case DELIVERY -> {
+                FeltArmEntity arm = Merrydeep.FELT_ARM.create(level, EntitySpawnReason.EVENT);
+                if (arm == null || !placeArm(level, player, arm, force)) return false;
+                level.addFreshEntity(arm);
+                s.prop = arm;
+                Cue.send(player, Cue.Kind.MUSIC_CUT, 80);
+                sting(player, DELIVERY);
+            }
+            case HOUSE -> {
+                Town.House house = house(player, force);
+                if (house == null) return false;
+                s.phase = List.of(Town.HOUSES).indexOf(house);
+                if (random.nextBoolean()) s.lead = 26;      // something knocks first, from inside
+            }
+            case DOUBLE -> {
+                Vec3 at = farAlong(level, player, force);
+                if (at == null) return false;
+                AudienceEntity twin = extra(level, Merrydeep.UNDERSTUDY, at.x, at.y, at.z, 0f);
+                twin.setMood(AudienceEntity.Mood.FROZEN);
+                s.prop = twin;
+                s.lead = 6 + random.nextInt(14);
+                if (random.nextBoolean()) Cue.send(player, Cue.Kind.MUSIC_CUT, 100);
+            }
+            case BLACKOUT -> {
+                if (ring(level, player).size() < 5) return false;
+                s.lead = 1 + random.nextInt(3) * 25;
+                if (s.lead > 1) hear(player, Merrydeep.STUDIO_HUM, SoundSource.AMBIENT, player.getEyePosition().add(0, 4, 0), 0.8f, 1f);
+            }
+            case PUDDING -> {
+                Vec3 at = oldPudding(level, player);
+                if (at == null && force) at = openAhead(level, player, 2.4);
+                if (at == null) return false;
+                s.lead = 16 + random.nextInt(24);
+                s.prop = setPiece(level, Merrydeep.PUDDING_HAND, at, 0f, s.lead);
+                hear(player, SoundEvents.SLIME_SQUISH_SMALL, SoundSource.NEUTRAL, at, 0.9f, 0.6f);
+            }
+            case SUN -> {
+                if (blocked(level, player, Vec3.directionFromRotation(0, player.getYRot()).scale(6))) return false;
+                s.lead = 24 + random.nextInt(30);
+                s.sun = Town.sunBlocks(level);
+                for (BlockPos p : s.sun) player.connection.send(new ClientboundBlockUpdatePacket(p, Blocks.WATER.defaultBlockState()));
+                hear(player, Merrydeep.ROPE_CREAK, SoundSource.AMBIENT, player.getEyePosition().add(0, 9, 0), 1f, 0.8f);
+            }
+            default -> {
+                s.yaw = player.getYRot();
+                if (random.nextBoolean()) Cue.send(player, Cue.Kind.MUSIC_CUT, 120);
+                laughBehind(player, 1.5);
+            }
         }
         s.running = scare;
-        s.time = 0;
-        s.flinch = FACE_GONE + FLINCH;
+        s.time = s.waited = 0;
+        if (!scare.equals(HOUSE)) s.phase = 0;
+        s.flinch = FLINCH;
         s.laughIn = -1;
         s.clock.restart(Config.get().scareLevel(), scare);
-        player.setAttached(LAST, scare);
+        player.setAttached(LAST, String.join(",", s.clock.recent()));
         return true;
     }
 
@@ -187,14 +255,106 @@ public final class Scares {
             arm.snapTo(at.x, at.y, at.z, pos.getZ() > 0 ? 180f : 0f, 0f);
             return true;
         }
-        if (!force) return false;
-        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
-        BlockPos pos = BlockPos.containing(player.position().add(look.scale(2.6)));
-        if (!level.getBlockState(pos).is(Blocks.WATER) || !level.getBlockState(pos.above()).is(Blocks.WATER)
-                || level.getBlockState(pos.below()).is(Blocks.WATER)) return false;
-        Vec3 at = Vec3.atBottomCenterOf(pos);
+        Vec3 at = force ? openAhead(level, player, 2.6) : null;
+        if (at == null) return false;
         arm.snapTo(at.x, at.y, at.z, player.getYRot() + 180f, 0f);
         return true;
+    }
+
+    /** The middle of an empty spot on the ground a little way ahead, or null. */
+    private static Vec3 openAhead(ServerLevel level, ServerPlayer player, double distance) {
+        BlockPos pos = BlockPos.containing(player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(distance)));
+        return level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER)
+                && !level.getBlockState(pos.below()).is(Blocks.WATER) ? Vec3.atBottomCenterOf(pos) : null;
+    }
+
+    /** The house whose front door the player is passing, or null. */
+    private static Town.House house(ServerPlayer player, boolean force) {
+        for (Town.House house : Town.HOUSES) {
+            Vec3 door = Town.door(house);
+            double distance = door.subtract(player.position()).horizontalDistance();
+            if (distance > 2.5 && distance < (force ? 16 : 11) && ahead(player, door) > (force ? 0.4 : 0.7) && Math.abs(player.getZ()) < 7) return house;
+        }
+        return null;
+    }
+
+    /** Somewhere to start crossing the street a good way off, in plain sight, or null. */
+    private static Vec3 farAlong(ServerLevel level, ServerPlayer player, boolean force) {
+        double look = Vec3.directionFromRotation(0, player.getYRot()).x;
+        if (!force && Math.abs(look) < 0.6) return null;
+        for (int way : force ? new int[] {look > 0 ? 1 : -1, look > 0 ? -1 : 1} : new int[] {look > 0 ? 1 : -1}) {
+            Vec3 at = new Vec3(Math.clamp(player.getX() + way * FAR, 2.5, Town.STREET_END - 4), Town.FLOOR + 1, player.getRandom().nextBoolean() ? 5.5 : -4.5);
+            Vec3 middle = new Vec3(at.x, at.y + 1.5, 0.5);
+            if (Math.abs(at.x - player.getX()) >= NEAREST && !blocked(level, player, middle.subtract(player.getEyePosition()))) return at;
+        }
+        return null;
+    }
+
+    /** Whether anything solid is in the way, from the player's eyes. */
+    private static boolean blocked(ServerLevel level, ServerPlayer player, Vec3 way) {
+        Vec3 eye = player.getEyePosition();
+        return level.clip(new ClipContext(eye, eye.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS;
+    }
+
+    /** A cold pudding close by and in view, or null. */
+    private static Vec3 oldPudding(ServerLevel level, ServerPlayer player) {
+        for (BlockPos p : BlockPos.betweenClosed(player.blockPosition().offset(-4, -1, -4), player.blockPosition().offset(4, 1, 4))) {
+            Vec3 at = Vec3.atBottomCenterOf(p);
+            if (level.getBlockState(p).is(Merrydeep.STALE_PUDDING) && at.subtract(player.position()).horizontalDistance() > 1.3 && ahead(player, at) > 0.6) return at;
+        }
+        return null;
+    }
+
+    /** Open spots in a circle around the player, on the ground they're standing on. */
+    private static List<Vec3> ring(ServerLevel level, ServerPlayer player) {
+        List<Vec3> spots = new ArrayList<>();
+        double floor = Math.floor(player.getY() + 0.1);
+        if (level.getBlockState(BlockPos.containing(player.getX(), floor - 1, player.getZ())).is(Blocks.WATER)) return spots;
+        for (int i = 0; i < 10; i++) {
+            Vec3 at = player.position().add(Vec3.directionFromRotation(0, player.getYRot() + 36f * i).scale(3));
+            at = new Vec3(at.x, floor, at.z);
+            if (level.noCollision(Merrydeep.AUDIENCE_RING.getDimensions().makeBoundingBox(at).deflate(0.05))) spots.add(at);
+        }
+        return spots;
+    }
+
+    /** An extra: one of the Audience who isn't one of the town's. */
+    private static AudienceEntity extra(ServerLevel level, EntityType<AudienceEntity> type, double x, double y, double z, float yaw) {
+        AudienceEntity a = type.create(level, EntitySpawnReason.EVENT);
+        a.setNoAi(true);
+        a.setNoGravity(true);
+        a.setPermanentlyInvulnerable(true);
+        a.setSilent(true);
+        a.noPhysics = true;
+        a.setVariant(level.getRandom().nextInt(AudienceEntity.VARIANTS));
+        a.snapTo(x, y, z, yaw, 0f);
+        turn(a, yaw);
+        level.addFreshEntity(a);
+        return a;
+    }
+
+    private static SetPieceEntity setPiece(ServerLevel level, EntityType<SetPieceEntity> type, Vec3 at, float yaw, int detail) {
+        SetPieceEntity piece = type.create(level, EntitySpawnReason.EVENT);
+        piece.setDetail(detail);
+        piece.snapTo(at.x, at.y, at.z, yaw, 0f);
+        level.addFreshEntity(piece);
+        return piece;
+    }
+
+    private static void turn(AudienceEntity a, float yaw) {
+        a.setYRot(yaw);
+        a.setYBodyRot(yaw);
+        a.setYHeadRot(yaw);
+    }
+
+    private static float yaw(Vec3 from, Vec3 to) {
+        return (float) Math.toDegrees(Math.atan2(to.z - from.z, to.x - from.x)) - 90f;
+    }
+
+    /** Its own noise, and the colors jump. */
+    private static void sting(ServerPlayer player, String scare) {
+        Cue.send(player, Cue.Kind.STING, SCARES.indexOf(scare));
+        Cue.send(player, Cue.Kind.COLOR_SLIP, 20);
     }
 
     /** How squarely the player is facing somewhere: 1 straight at it, 0 side on, -1 behind. */
@@ -205,51 +365,186 @@ public final class Scares {
 
     private static void run(ServerLevel level, ServerPlayer player, Session s) {
         int t = ++s.time;
-        if (s.running.equals(DELIVERY)) {
-            if (t > FeltArmEntity.LIFE) finish(s);
-            return;
+        s.flinch = FLINCH;
+        switch (s.running) {
+            case LAUGHS -> holdForLaughs(level, player, s, t);
+            case DELIVERY -> {
+                if (t > FeltArmEntity.LIFE) finish(player, s);
+            }
+            case HOUSE -> wrongHouse(level, player, s, t);
+            case DOUBLE -> understudy(level, player, s, t);
+            case BLACKOUT -> cutToBlack(level, player, s, t - s.lead);
+            case PUDDING -> {
+                if (t < s.lead && t % 9 == 0) hear(player, SoundEvents.SLIME_SQUISH_SMALL, SoundSource.NEUTRAL, s.prop.position(), 0.9f, 0.6f + 0.01f * t);
+                if (t == s.lead) sting(player, PUDDING);
+                if (t > s.lead + SetPieceEntity.HAND_LIFE) finish(player, s);
+            }
+            case SUN -> sunDrop(level, player, s, t - s.lead);
+            default -> behindYou(level, player, s, t);
         }
+    }
+
+    private static void holdForLaughs(ServerLevel level, ServerPlayer player, Session s, int t) {
         if (t >= TURN) {
             for (AudienceEntity a : s.audience) {
                 a.setMood(AudienceEntity.Mood.STARING);
-                float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - a.getZ(), player.getX() - a.getX())) - 90f;
-                a.setYRot(yaw);
-                a.setYBodyRot(yaw);
-                a.setYHeadRot(yaw);
+                turn(a, yaw(a.position(), player.position()));
             }
         }
-        if (t == FACE) {
-            AudienceEntity face = Merrydeep.AUDIENCE_FACE.create(level, EntitySpawnReason.EVENT);
-            face.setNoAi(true);
-            face.setNoGravity(true);
-            face.setPermanentlyInvulnerable(true);
-            face.setSilent(true);
-            face.noPhysics = true;
-            face.setVariant(player.getRandom().nextInt(AudienceEntity.VARIANTS));
-            // Close by is enough: the client draws it right in front of whoever is looking.
-            face.snapTo(player.getX(), player.getY(), player.getZ(), 0f, 0f);
-            level.addFreshEntity(face);
-            s.prop = face;
-            s.flinch = FACE_GONE - FACE + FLINCH;
-            Cue.send(player, Cue.Kind.FACE_STING, 0);
-            Cue.send(player, Cue.Kind.COLOR_SLIP, FACE_GONE - FACE);
-        }
+        if (t == FACE) face(level, player, s, LAUGHS);
         if (t > FACE && s.prop != null) s.prop.setPos(player.position());
-        if (t >= FACE_GONE) finish(s);
+        if (t >= FACE_GONE) finish(player, s);
+    }
+
+    /** Close by is enough: the client draws it right in front of whoever is looking. */
+    private static void face(ServerLevel level, ServerPlayer player, Session s, String scare) {
+        s.prop = extra(level, Merrydeep.AUDIENCE_FACE, player.getX(), player.getY(), player.getZ(), 0f);
+        sting(player, scare);
+    }
+
+    private static void wrongHouse(ServerLevel level, ServerPlayer player, Session s, int t) {
+        Town.House house = Town.HOUSES[s.phase];
+        Vec3 door = Town.door(house);
+        if (t < s.lead) {
+            if (t % 8 == 2) hear(player, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.BLOCKS, door.add(0, 2, 0), 0.5f, 0.7f);
+        } else if (s.prop == null) {
+            s.prop = setPiece(level, Merrydeep.WRONG_HOUSE, door.add(0, 0, -0.03 * house.side()), house.side() > 0 ? 180f : 0f, s.phase);
+            sting(player, HOUSE);
+        }
+        if (t == s.lead + SetPieceEntity.DOOR_LIFE - 3) hear(player, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, door.add(0, 2, 0), 1f, 0.6f);
+        if (t > s.lead + SetPieceEntity.DOOR_LIFE) finish(player, s);
+    }
+
+    /** Phase 0: crossing the street, or standing at the far side of it. 1: seen, and seeing you. 2: coming. 3: here. */
+    private static void understudy(ServerLevel level, ServerPlayer player, Session s, int t) {
+        AudienceEntity twin = (AudienceEntity) s.prop;
+        Vec3 at = twin.position(), to = player.position(), way = to.subtract(at);
+        switch (s.phase) {
+            case 0 -> {
+                if (t == 1) s.yaw = at.z > 0 ? 180f : 0f;
+                boolean across = s.yaw == 180f ? at.z <= -4.5 : at.z >= 5.5;
+                if (!across) {
+                    twin.setPos(at.add(0, 0, s.yaw == 180f ? -0.1 : 0.1));
+                    turn(twin, s.yaw);
+                } else {
+                    turn(twin, yaw(at, to));
+                }
+                Vec3 eyes = at.add(0, 1, 0).subtract(player.getEyePosition());
+                if (eyes.normalize().dot(player.getViewVector(1f)) > 0.96 && !blocked(level, player, eyes)) s.waited++;
+                if (s.waited >= LOOK || t > IMPATIENT) next(s);
+            }
+            case 1 -> {
+                turn(twin, yaw(at, to));
+                if (++s.waited > s.lead) next(s);
+            }
+            case 2 -> {
+                double distance = way.length(), step = Math.min(1.05, distance - 1.1);
+                turn(twin, yaw(at, to));
+                if (step > 0) twin.setPos(at.add(way.scale(step / distance)));
+                if (s.waited++ % 4 == 0) hear(player, SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.HOSTILE, at, 0.7f, 0.5f);
+                if (distance < 3.2 || s.waited > 80) {
+                    sting(player, DOUBLE);
+                    next(s);
+                }
+            }
+            default -> {
+                double distance = way.length(), step = Math.min(1.05, distance - 1.1);
+                if (step > 0) twin.setPos(at.add(way.scale(step / distance)));
+                if (++s.waited > 7) finish(player, s);
+            }
+        }
+    }
+
+    private static void next(Session s) {
+        s.phase++;
+        s.waited = 0;
+    }
+
+    private static void cutToBlack(ServerLevel level, ServerPlayer player, Session s, int t) {
+        if (t == 0) {
+            Cue.send(player, Cue.Kind.BLACKOUT, LIGHTS_UP);
+            Cue.send(player, Cue.Kind.MUSIC_CUT, BLACK_OVER);
+            hear(player, SoundEvents.LEVER_CLICK, SoundSource.AMBIENT, player.getEyePosition(), 1f, 0.5f);
+        }
+        if (t == RING) {
+            for (AudienceEntity a : level.getEntities(Merrydeep.AUDIENCE, e -> true)) {
+                a.setMood(AudienceEntity.Mood.HIDDEN);      // they aren't over there any more
+                s.audience.add(a);
+            }
+            for (Vec3 at : ring(level, player)) {
+                AudienceEntity a = extra(level, Merrydeep.AUDIENCE_RING, at.x, at.y, at.z, yaw(at, player.position()));
+                a.setMood(AudienceEntity.Mood.STARING);
+                s.extras.add(a);
+            }
+        }
+        if (t > RING && t < SCATTER) for (AudienceEntity a : s.extras) turn(a, yaw(a.position(), player.position()));
+        if (t == LIGHTS_UP) Cue.send(player, Cue.Kind.STING, SCARES.indexOf(BLACKOUT));
+        if (t == BLACK_AGAIN) Cue.send(player, Cue.Kind.BLACKOUT_AGAIN, BLACK_OVER - BLACK_AGAIN);
+        if (t == SCATTER) scatter(s);
+        if (t >= BLACK_OVER) finish(player, s);
+    }
+
+    private static void sunDrop(ServerLevel level, ServerPlayer player, Session s, int t) {
+        if (t == 0) {
+            Vec3 at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(4));
+            s.prop = setPiece(level, Merrydeep.FALLING_SUN, at, player.getYRot() + 180f, 0);
+        }
+        if (t == SetPieceEntity.SUN_FALL) sting(player, SUN);
+        if (t == SetPieceEntity.SUN_FALL + 22) hear(player, Merrydeep.ROPE_CREAK, SoundSource.AMBIENT, s.prop.position().add(0, 6, 0), 1f, 1.3f);
+        if (t > SetPieceEntity.SUN_LIFE + 4) finish(player, s);
+    }
+
+    /** Phase 0: somebody's laughing behind you. 1: there's nobody there. 2: there is. */
+    private static void behindYou(ServerLevel level, ServerPlayer player, Session s, int t) {
+        float turned = Mth.degreesDifferenceAbs(s.yaw, player.getYRot());
+        s.waited++;
+        switch (s.phase) {
+            case 0 -> {
+                if (t == IGNORED / 2) laughBehind(player, 0.8);
+                if (turned > 100 || t > IGNORED) {
+                    s.yaw = player.getYRot();
+                    next(s);
+                }
+            }
+            case 1 -> {
+                if (s.waited > 8 && turned > 80 || s.waited > 70) {
+                    face(level, player, s, BEHIND);
+                    next(s);
+                }
+            }
+            default -> {
+                s.prop.setPos(player.position());
+                if (s.waited >= FACE_LASTS) finish(player, s);
+            }
+        }
+    }
+
+    private static void laughBehind(ServerPlayer player, double distance) {
+        hear(player, Merrydeep.LAUGH_WRONG, SoundSource.AMBIENT,
+                player.getEyePosition().subtract(Vec3.directionFromRotation(0, player.getYRot()).scale(distance)), 0.9f, 1f);
     }
 
     /** Puts the town back as it was. */
-    private static void finish(Session s) {
+    private static void finish(ServerPlayer player, Session s) {
         if (s.prop != null) s.prop.discard();
         s.prop = null;
-        for (AudienceEntity a : s.audience) a.setMood(AudienceEntity.Mood.CALM);
-        s.audience.clear();
+        scatter(s);
+        // Not if they've left: the same spots are somebody else's blocks there.
+        if (Show.inTown(player)) for (BlockPos p : s.sun) player.connection.send(new ClientboundBlockUpdatePacket(player.level(), p));
+        s.sun = List.of();
         if (s.running != null) s.breather = BREATHER;
         s.running = null;
     }
 
+    private static void scatter(Session s) {
+        s.extras.forEach(Entity::discard);
+        s.extras.clear();
+        for (AudienceEntity a : s.audience) a.setMood(AudienceEntity.Mood.CALM);
+        s.audience.clear();
+    }
+
     private static void stop(ServerPlayer player, Session s) {
-        finish(s);
+        finish(player, s);
         Cue.send(player, Cue.Kind.CLEAR, 0);
     }
 
@@ -340,6 +635,17 @@ public final class Scares {
     /** Play one as soon as the player is back in the game and outside the post office. */
     public static void request(ServerPlayer player, String name) {
         session(player).requested = name;
+    }
+
+    /** What has to happen before a requested one can play, for the command's answer. */
+    static String where(ServerPlayer player, String name) {
+        if (Town.inPostOffice(player)) return ", once you leave the post office.";
+        return switch (name) {
+            case HOUSE -> ", once you're on the street and facing a front door.";
+            case DOUBLE -> ", once you can see along the street.";
+            case BLACKOUT, SUN -> ", once you're standing somewhere open.";
+            default -> ".";
+        };
     }
 
     /** What's playing now, or null. */

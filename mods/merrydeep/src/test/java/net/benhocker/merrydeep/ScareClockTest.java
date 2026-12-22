@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class ScareClockTest {
-    private static final List<String> SCARES = List.of("a", "b", "c");
+    private static final List<String> SCARES = List.of("a", "b", "c", "d");
 
     /** Played tick by tick, whether a good moment comes at once or never, every gap keeps to the level's limits. */
     @ParameterizedTest
@@ -20,8 +20,8 @@ class ScareClockTest {
     void gapsStayWithinTheLimitsAndNothingRepeats(ScareClock.Level level) {
         for (boolean patient : new boolean[] {false, true}) {
             Random random = new Random(7);
-            String last = null;
-            ScareClock clock = new ScareClock(SCARES, level, random::nextInt, null);
+            String last = null, before = null;
+            ScareClock clock = new ScareClock(SCARES, level, random::nextInt, List.of());
             int shortest = Integer.MAX_VALUE, longest = 0;
             for (int i = 0; i < 1000; i++) {
                 int gap = 0;
@@ -30,7 +30,13 @@ class ScareClockTest {
                     gap++;
                 }
                 assertTrue(gap >= level.min && gap <= level.max, level + " gap of " + gap + " ticks");
-                assertNotEquals(last, clock.next());
+                for (String choice : clock.choices()) {
+                    assertNotEquals(last, choice);
+                    assertNotEquals(before, choice);
+                }
+                assertEquals(patient ? 2 + (i == 0 ? 2 : i == 1 ? 1 : 0) : 1, clock.choices().size());
+                assertEquals(clock.next(), clock.choices().getFirst());
+                before = last;
                 last = clock.next();
                 clock.restart(level, last);
                 shortest = Math.min(shortest, gap);
@@ -50,9 +56,9 @@ class ScareClockTest {
     }
 
     @Test
-    void aScareRememberedFromLastTimeIsNotRepeated() {
+    void scaresRememberedFromLastTimeAreNotRepeated() {
         for (int seed = 0; seed < 50; seed++) {
-            assertEquals("b", new ScareClock(List.of("a", "b"), ScareClock.Level.HIGH, new Random(seed)::nextInt, "a").next());
+            assertEquals("c", new ScareClock(List.of("a", "b", "c"), ScareClock.Level.HIGH, new Random(seed)::nextInt, List.of("b", "a")).next());
         }
     }
 }

@@ -1,5 +1,8 @@
 package net.benhocker.merrydeep;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.NanEntity;
 import net.minecraft.core.BlockPos;
@@ -26,7 +29,7 @@ public final class Town {
     public static final int FLOOR = 31;
     public static final Vec3 LOBBY = new Vec3(-12.5, FLOOR + 1, 0.5);
     public static final int STREET_END = 90;
-    private static final int SUN_X = 83, SUN_Y = FLOOR + 24, BEAM_Y = FLOOR + 40;
+    static final int SUN_X = 83, SUN_Y = FLOOR + 24, BEAM_Y = FLOOR + 40;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     /** @param side which side of the street: 1 south, -1 north */
@@ -120,6 +123,20 @@ public final class Town {
         t.fill(SUN_X, FLOOR + 10, -14, SUN_X + 1, BEAM_Y - 1, 14, WATER);
         t.sun(true);
         level.playSound(null, new BlockPos(SUN_X, SUN_Y, 0), SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 6f, 0.5f);
+    }
+
+    /** The middle of a front door, on the street side of it. */
+    static Vec3 door(House h) {
+        return new Vec3(h.x() + 0.5, FLOOR + 1, h.side() > 0 ? 8 : -7);
+    }
+
+    /** Every block of the hanging sun and its ropes, wherever it's hanging now. */
+    public static List<BlockPos> sunBlocks(ServerLevel level) {
+        List<BlockPos> blocks = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(SUN_X, FLOOR + 6, -14, SUN_X + 1, BEAM_Y - 1, 14)) {
+            if (!level.getBlockState(p).is(WATER)) blocks.add(p.immutable());
+        }
+        return blocks;
     }
 
     // ---------------------------------------------------------------- helpers

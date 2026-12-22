@@ -1,5 +1,6 @@
 package net.benhocker.merrydeep;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
@@ -27,24 +28,33 @@ public final class ScareClock {
 
     private final List<String> scares;
     private final IntUnaryOperator random;
+    /** The last two that played, oldest first. */
+    private final List<String> recent = new ArrayList<>();
     private String next;
     private int left;
 
     /**
      * @param random a number from 0 up to but not including its argument
-     * @param last   the scare that played last, or null
+     * @param recent the scares that played last, oldest first
      */
-    public ScareClock(List<String> scares, Level level, IntUnaryOperator random, String last) {
+    public ScareClock(List<String> scares, Level level, IntUnaryOperator random, List<String> recent) {
         this.scares = scares;
         this.random = random;
-        restart(level, last);
+        this.recent.addAll(recent);
+        wait(level);
     }
 
-    /** A scare has just started: wait again, for a different one. */
-    public void restart(Level level, String last) {
+    /** A scare has just started: wait again, for one that isn't either of the last two. */
+    public void restart(Level level, String started) {
+        recent.add(started);
+        if (recent.size() > 2) recent.removeFirst();
+        wait(level);
+    }
+
+    private void wait(Level level) {
         this.left = level.min + random.applyAsInt(level.max - level.min - PATIENCE + 1);
-        List<String> others = scares.stream().filter(s -> !s.equals(last)).toList();
-        this.next = others.get(random.applyAsInt(others.size()));
+        List<String> fresh = fresh();
+        this.next = fresh.get(random.applyAsInt(fresh.size()));
     }
 
     /** Let some active play go by. */
@@ -54,6 +64,24 @@ public final class ScareClock {
 
     public String next() {
         return next;
+    }
+
+    public List<String> recent() {
+        return List.copyOf(recent);
+    }
+
+    /** What may play now: the next one, or once it has waited too long for its moment, any other as well. */
+    public List<String> choices() {
+        if (!overdue()) return List.of(next);
+        List<String> choices = new ArrayList<>(fresh());
+        for (int i = choices.size(); i > 1; i--) choices.add(choices.remove(random.applyAsInt(i)));
+        choices.remove(next);
+        choices.addFirst(next);
+        return choices;
+    }
+
+    private List<String> fresh() {
+        return scares.stream().filter(s -> !recent.contains(s)).toList();
     }
 
     /** Ticks until the scare is due; zero or less once it is. */

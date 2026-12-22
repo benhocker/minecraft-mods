@@ -7,17 +7,19 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Tells one player's client to do something to the picture or sound, for a number of ticks. */
+/** Tells one player's client to do something to the picture or sound, usually for a number of ticks. */
 public record Cue(Kind kind, int ticks) implements CustomPacketPayload {
     public enum Kind {
         /** The band stops, and picks up where it would have been. */
         MUSIC_CUT,
         /** The colors slip out of register. */
         COLOR_SLIP,
-        /** The sting for "Hold for laughs". */
-        FACE_STING,
-        /** The sting for "Special delivery". */
-        MAILBOX_STING,
+        /** The sting for a big scare: here the number is its place in Scares.SCARES. */
+        STING,
+        /** The lights go out. */
+        BLACKOUT,
+        /** The lights go out again. Skipped by anyone who has turned flashing off. */
+        BLACKOUT_AGAIN,
         /** Stop all of it, sounds included. */
         CLEAR
     }

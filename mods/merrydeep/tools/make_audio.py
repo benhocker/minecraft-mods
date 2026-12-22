@@ -380,3 +380,88 @@ def sting_mailbox():
 # Vorbis overshoots a little on anything this harsh, so these leave it room.
 write_sound("sting/hold_for_laughs", sting_face(), 0.85)
 write_sound("sting/special_delivery", sting_mailbox(), 0.85)
+
+
+def sting_house():
+    """A door hitting the wall, then a roar: a deep voice with far too much throat, sliding down."""
+    rng = np.random.default_rng(33)
+    t = seconds(1.5)
+    bang = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, d, g in ((96, 14, 1), (187, 18, .8), (402, 30, .5)))
+    clap = shape_noise(rng, len(t), lambda f: 1 / (1 + (f / 1800) ** 2)) * np.exp(-t * 40)
+    late = np.maximum(0, t - 0.06)
+    f0 = 150 * np.exp(-late * 0.9) * (1 + 0.09 * np.sin(2 * np.pi * 27 * t))
+    phase = 2 * np.pi * np.cumsum(f0) / SR
+    mouth = [(620, 160, 1), (1050, 200, .8), (2500, 400, .5)]
+    roar = sum(formants(h * 140, mouth) * np.sin(h * phase) for h in range(1, 24)) * np.minimum(1, late / 0.03) * np.exp(-late * 2.4)
+    return np.tanh(2.2 * (1.3 * bang + clap + 0.55 * roar + 0.8 * boom(t, 41)))
+
+
+def sting_understudy():
+    """Three running steps, each closer, then two notes rubbing against each other and cut dead."""
+    rng = np.random.default_rng(34)
+    t = seconds(1.2)
+    out = np.zeros(len(t))
+    k = seconds(0.09)
+    for i, at in enumerate((0.0, 0.08, 0.15)):
+        mix_at(out, at, (0.5 + 0.3 * i) * (np.sin(2 * np.pi * 90 * k) + shape_noise(rng, len(k), lambda f: 1 / (1 + (f / 900) ** 2))) * np.exp(-k * 45))
+    late = np.maximum(0, t - 0.2)
+    scrape = shriek(t, [1244, 1319, 1865, 1976], 1 - 0.25 * np.minimum(1, late / 0.7), rng) * (t > 0.2) * (t < 0.95) * np.exp(-late * 1.2)
+    return np.tanh(2.4 * (out + 1.3 * scrape + 0.9 * (t > 0.2) * np.sin(2 * np.pi * 55 * t) * np.exp(-late * 4)))
+
+
+def sting_black():
+    """The lamps slam back on, one after another, over a whole room breathing in."""
+    rng = np.random.default_rng(35)
+    t = seconds(1.7)
+    out = np.zeros(len(t))
+    k = seconds(0.5)
+    for i, at in enumerate((0.0, 0.11, 0.2)):
+        clang = sum(g * np.sin(2 * np.pi * f * (1 + 0.06 * i) * k) * np.exp(-k * d) for f, d, g in ((233, 8, 1), (311, 10, .9), (466, 12, .7), (1240, 22, .5)))
+        mix_at(out, at, clang)
+    gasp = shape_noise(rng, len(t), lambda f: formants(f, [(700, 200, .8), (1900, 500, 1), (5200, 1200, .7)])) * np.minimum(1, t / 0.45) ** 2 * (t < 0.62)
+    cluster = shriek(t, [220 * 2 ** (n / 12) for n in (0, 1, 6, 7, 11, 12)], 1 + 0.0 * t, rng) * np.exp(-t * 2)
+    return np.tanh(2.1 * (0.6 * out + 1.6 * gasp + 0.8 * cluster + boom(t, 38)))
+
+
+def sting_pudding():
+    """A wet pop, a slither going up, and a yelp on top."""
+    rng = np.random.default_rng(36)
+    t = seconds(1.1)
+    pop = np.sin(2 * np.pi * np.cumsum(140 + 700 * np.exp(-t * 38)) / SR) * np.exp(-t * 18)
+    wet = shape_noise(rng, len(t), lambda f: formants(f, [(480, 140, 1), (1300, 300, .6)])) * (0.6 + 0.4 * np.sin(2 * np.pi * 31 * t)) * np.exp(-t * 4)
+    f0 = 380 + 900 * np.minimum(1, t / 0.16) - 500 * np.maximum(0, t - 0.2)
+    phase = 2 * np.pi * np.cumsum(f0 * (1 + 0.04 * np.sin(2 * np.pi * 19 * t))) / SR
+    yelp = sum(np.sin(h * phase) / h for h in range(1, 7)) * np.minimum(1, t / 0.02) * np.exp(-t * 4.2)
+    return np.tanh(2.3 * (1.4 * pop + 1.1 * wet + 0.8 * yelp + 0.6 * boom(t, 58)))
+
+
+def sting_sun():
+    """Two tonnes of plywood stopping at once: a brass blare gone flat, a cable twang and a thud you can feel."""
+    rng = np.random.default_rng(37)
+    t = seconds(1.8)
+    out = np.zeros(len(t))
+    for f in (98, 104, 147, 196, 208):
+        phase = 2 * np.pi * np.cumsum(f * (1 - 0.12 * np.minimum(1, t / 1.2)) * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t + f))) / SR
+        out += sum(np.sin(h * phase) / h ** 0.7 for h in range(1, 14)) / 5
+    blare = out * np.minimum(1, t / 0.015) * np.exp(-t * 1.9)
+    twang = sum(np.sin(2 * np.pi * f * (1 + 0.4 * np.exp(-t * 9)) * t) * np.exp(-t * 6) for f in (311, 623, 941))
+    crack = shape_noise(rng, len(t), lambda f: f / (600 + f) / (1 + (f / 5000) ** 2)) * np.exp(-t * 26)
+    return np.tanh(1.9 * (0.6 * blare + 0.4 * twang + crack + 1.4 * boom(t, 33)))
+
+
+def sting_behind():
+    """No thud at all: one breath in your ear, and then every laugh in the room at once, wrong."""
+    rng = np.random.default_rng(38)
+    t = seconds(1.3)
+    breath = shape_noise(rng, len(t), lambda f: formants(f, [(1500, 300, 1), (3200, 600, .8)])) * np.exp(-t * 16)
+    out = np.zeros(len(t))
+    for i in range(9):
+        out += laugher(np.random.default_rng(38), 1.3, 170 * 2 ** ((i % 5) * 1.05 / 12), 9.5, 20, 0.8 + 0.05 * i)
+    out *= np.exp(-t * 1.4) / np.abs(out).max()
+    screech = shriek(t, [880, 932, 1397, 1480], 1 + 0.12 * np.sin(2 * np.pi * 9.5 * t), rng) * np.exp(-t * 3)
+    return np.tanh(2.5 * (0.8 * breath + 1.1 * out + 0.9 * screech))
+
+
+for name, make in (("wrong_house", sting_house), ("understudy", sting_understudy), ("cut_to_black", sting_black),
+                   ("pudding_surprise", sting_pudding), ("sun_drop", sting_sun), ("behind_you", sting_behind)):
+    write_sound(f"sting/{name}", make(), 0.65 if name == "understudy" else 0.85)     # that one is all buzz, so louder for its size

@@ -1,7 +1,7 @@
 """Paints every Merrydeep texture (our own art) and writes the model, item and sound JSON.
 
 Run:  python3 tools/make_assets.py      (needs: pip install pillow)
-Box layouts must match NanModel, AudienceModel and FeltArmModel.
+Box layouts must match NanModel, AudienceModel, FeltArmModel, SetPieceModel and UnderstudyRenderer.
 """
 import json
 import math
@@ -445,11 +445,161 @@ for i, (coat, trim) in enumerate(FELTS):               # the Audience, close up:
     d.line((ex + 5, ey + 5, ex + 10, ey + 10), fill=(222, 62, 72, 255), width=2); d.line((ex + 10, ey + 5, ex + 5, ey + 10), fill=(222, 62, 72, 255), width=2)
     save(img, f"textures/entity/audience_face_{i}.png")
 
+# ---------------------------------------------------------------- more scares. The big ones are drawn larger than
+# life, so their pixels are bigger too: half as many to a unit.
+S = 2
+
+
+def disc(img, cx, cy, r, keep=None):
+    """Cuts a square sheet down to a circle, or to whatever keep(distance, angle) says stays."""
+    for y in range(int(cy - r - 40), int(cy + r + 40)):
+        for x in range(int(cx - r - 40), int(cx + r + 40)):
+            if 0 <= x < img.width and 0 <= y < img.height and abs(x + .5 - cx) <= 20 * S and abs(y + .5 - cy) <= 20 * S:
+                d_, a_ = math.hypot(x + .5 - cx, y + .5 - cy), math.atan2(cy - y - .5, x + .5 - cx)
+                if not (keep(d_, a_) if keep else d_ <= r):
+                    img.putpixel((x, y), (0, 0, 0, 0))
+
+
+def button(d, rect, color, rim):
+    x0, y0, w, h = rect
+    d.ellipse((x0, y0, x0 + w - 1, y0 + h - 1), fill=color + (255,), outline=rim + (255,), width=2)
+    for px in (-3, 2):
+        for py in (-3, 2):
+            d.rectangle((x0 + w // 2 + px, y0 + h // 2 + py, x0 + w // 2 + px + 1, y0 + h // 2 + py + 1), fill=(250, 240, 220, 255))
+    d.line((x0 + w // 2 - 2, y0 + h // 2 - 2, x0 + w // 2 + 2, y0 + h // 2 + 2), fill=RED + (255,), width=1)
+    d.line((x0 + w // 2 + 2, y0 + h // 2 - 2, x0 + w // 2 - 2, y0 + h // 2 + 2), fill=RED + (255,), width=1)
+
+
+SKIN, SEAM = (236, 214, 178), (128, 40, 52)
+s = Skin(176, 160)
+grain(s.img, (0, 0, 40 * S, 40 * S), HOLE, 4)
+for r in range(0, 36, 6):                              # a passage, going back a long way
+    s.d.ellipse((r + 2, r + 2, 80 - r - 3, 80 - r - 3), outline=shade(HOLE, 10 - r // 3))
+disc(s.img, 20 * S, 20 * S, 19 * S)
+x0, y0, w, h = 80 * S, 0, 36 * S, 36 * S               # the cushion's front: unbleached felt, and a mouth that has been sewn up and has torn
+grain(s.img, (x0, y0, w, h), SKIN, 9)
+cx = x0 + w // 2
+for k in range(-3, 4):                                 # puckers
+    s.d.line((cx + k * 10, y0 + 4, cx + k * 7, y0 + 13), fill=shade(SKIN, -34))
+s.d.line((x0 + 9, y0 + 14, x0 + 26, y0 + 9), fill=INK + (255,), width=2)
+s.d.line((x0 + w - 27, y0 + 5, x0 + w - 8, y0 + 13), fill=INK + (255,), width=2)
+mouth = [(cx - 27, y0 + 38), (cx - 14, y0 + 43), (cx, y0 + 44), (cx + 14, y0 + 43), (cx + 27, y0 + 38), (cx + 21, y0 + 54), (cx + 9, y0 + 64), (cx - 9, y0 + 64), (cx - 21, y0 + 54)]
+s.d.polygon(mouth, fill=HOLE + (255,), outline=SEAM + (255,))
+for k in range(8):                                     # clothes-peg teeth
+    tx, top = cx - 22 + k * 6, y0 + 41 + (2 if 1 < k < 6 else 0)
+    s.d.rectangle((tx, top, tx + 3, top + (7, 9, 8, 11, 9, 10, 8, 7)[k]), fill=(246, 232, 196, 255), outline=(170, 146, 110, 255))
+    if 0 < k < 7:
+        s.d.rectangle((tx - 1, y0 + 55 - abs(2 * k - 7), tx + 2, y0 + 62 - abs(2 * k - 7)), fill=(232, 214, 176, 255), outline=(170, 146, 110, 255))
+for k in range(6):                                     # threads across the corners
+    for side in (-1, 1):
+        tx = cx + side * (28 - k * 2)
+        if k < 3:
+            s.d.line((tx, y0 + 34 + k * 2, tx - side * 3, y0 + 50 + k), fill=SEAM + (255,))
+for a in range(0, 360, 12):                            # stitched round the edge
+    p, q = math.radians(a), math.radians(a + 6)
+    s.d.line((cx + 32 * math.cos(p), y0 + 36 + 32 * math.sin(p), cx + 32 * math.cos(q), y0 + 36 + 32 * math.sin(q)), fill=SEAM + (255,), width=2)
+for y in range(h):
+    for x in range(w):
+        if math.hypot(x + .5 - w / 2, y + .5 - h / 2) > w / 2 - 0.5:
+            s.img.putpixel((x0 + x, y0 + y), (0, 0, 0, 0))
+s.box(84, 40, 34, 20, 8, shade(SKIN, -18)[:3], 8)
+s.box(84, 68, 20, 34, 8, shade(SKIN, -18)[:3], 8)
+s.box(0, 82, 28, 28, 8, shade(SKIN, -18)[:3], 8)
+button(s.d, s.box(140, 68, 9, 9, 2, (60, 44, 66), 4)["front"], (28, 22, 34), (120, 104, 130))
+button(s.d, s.box(140, 80, 11, 11, 2, (190, 60, 70), 4)["front"], (150, 36, 50), (232, 120, 120))
+save(s.img, "textures/entity/wrong_house.png")
+
+s = Skin(96, 48)                                       # the door in two halves, pale so the game can tint it; plywood on the back
+for u, left in ((0, True), (42, False)):
+    f = s.box(u, 0, 20, 40, 1, (246, 244, 240), 5)
+    for face in ("front", "back"):
+        x0, y0, w, h = f[face]
+        if face == "back":
+            grain(s.img, (x0, y0, w, h), PLY, 5)
+        else:
+            for k in range(6, h, 16):
+                s.d.line((x0, y0 + k, x0 + w, y0 + k), fill=(214, 210, 204, 255))
+            if not left:
+                s.d.ellipse((x0 + 3, y0 + h // 2 - 4, x0 + 11, y0 + h // 2 + 4), fill=(255, 226, 120, 255), outline=(170, 130, 60, 255))
+        hinge = x0 if left == (face == "front") else x0 + w      # the straight edge is the split; the round one is the hinge side
+        mid = x0 + w if left == (face == "front") else x0
+        for y in range(h):
+            for x in range(w):
+                if math.hypot(x0 + x + .5 - mid, y + .5 - h / 2) > 19 * S:
+                    s.img.putpixel((x0 + x, y0 + y), (0, 0, 0, 0))
+    for face in ("top", "bottom", "left", "right"):    # the sheet is round, so its square edges aren't there
+        x0, y0, w, h = f[face]
+        s.d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=(0, 0, 0, 0))
+save(s.img, "textures/entity/wrong_house_door.png")
+
+s = Skin(96, 208)                                      # the sun, with its mouth open
+f = s.box(0, 0, 40, 40, 2, (255, 214, 64), 5)
+for face in ("top", "bottom", "left", "right"):
+    x0, y0, w, h = f[face]
+    s.d.rectangle((x0, y0, x0 + w - 1, y0 + h - 1), fill=(0, 0, 0, 0))
+x0, y0, w, h = f["back"]
+grain(s.img, (x0, y0, w, h), PLY, 6)
+fx, fy, w, h = f["front"]
+cx, cy = fx + w // 2, fy + h // 2
+for y in range(h):
+    for x in range(w):
+        if math.hypot(x + .5 - w / 2, y + .5 - h / 2) > 28:
+            s.img.putpixel((fx + x, fy + y), shade((255, 150, 56), rng.randint(-6, 6)))
+s.d.ellipse((cx - 28, cy - 28, cx + 27, cy + 27), outline=(214, 120, 40, 255))
+for side in (-1, 1):                                   # the same eyes, looking down now
+    ex = cx + side * 10
+    s.d.ellipse((ex - 6, cy - 21, ex + 5, cy - 5), fill=(255, 250, 234, 255), outline=INK + (255,), width=1)
+    s.d.ellipse((ex - 3, cy - 13, ex + 2, cy - 6), fill=INK + (255,))
+s.d.ellipse((cx - 20, cy - 3, cx + 19, cy + 25), fill=(58, 12, 22, 255), outline=INK + (255,), width=2)
+s.d.ellipse((cx - 11, cy + 12, cx + 10, cy + 24), fill=(206, 62, 78, 255))
+for k in range(7):                                     # plywood teeth, sawn by hand
+    tx = cx - 17 + k * 5
+    top = cy + round(11 - math.sqrt(max(0, 1 - ((tx + 2 - cx) / 20) ** 2)) * 13)
+    s.d.polygon(((tx, top), (tx + 4, top), (tx + 2, top + (6, 8, 7, 9, 7, 8, 6)[k])), fill=(244, 222, 170, 255), outline=(150, 110, 60, 255))
+for k in range(3):                                     # paint cracks
+    s.d.line((cx - 26 + k * 24, cy - 24 + k * 3, cx - 22 + k * 22, cy - 14 + k * 2), fill=(206, 150, 40, 255))
+rays = lambda d_, a_: d_ <= (38 if round(a_ / (math.pi / 12)) % 2 == 0 else 28.5)
+for ox in (fx, x0):
+    disc(s.img, ox + w // 2, fy + h // 2, 40, rays)
+f = s.box(88, 0, 1, 200, 1, (206, 170, 110), 8)
+for x0, y0, w, h in f.values():
+    for y in range(y0, y0 + h, 4):
+        s.d.line((x0, y, x0 + w - 1, y + 1), fill=(150, 116, 66, 255))
+save(s.img, "textures/entity/falling_sun.png")
+
+S = 4
+s = Skin(64, 96)                                       # the arm again, and a cold pudding for it to come out of
+s.img.paste(Image.open(A + "textures/entity/felt_arm.png"), (0, 0))
+COLD, COLD_SAUCE = (168, 172, 120), (74, 70, 58)
+s.box(0, 64, 10, 1, 10, (236, 244, 250), 3)
+for u, v, w, h, d_ in ((0, 75, 8, 3, 8), (32, 75, 5, 2, 6)):
+    f = s.box(u, v, w, h, d_, COLD, 10)
+    grain(s.img, f["top"], COLD_SAUCE, 10)
+    for face in ("front", "back", "left", "right"):
+        x0, y0, fw, fh = f[face]
+        for x in range(fw):
+            grain(s.img, (x0 + x, y0, 1, 2 + (x * 5 % 7) // 2), COLD_SAUCE, 8)
+s.box(56, 64, 1, 8, 1, (150, 156, 164), 6)
+save(s.img, "textures/entity/pudding_hand.png")
+
+s = Skin(64, 32)                                       # the mail cap
+f = s.box(0, 0, 9.5, 4, 9.5, TEAL, 7, CREAM)
+for face in ("front", "back", "left", "right"):
+    x0, y0, w, h = f[face]
+    s.d.rectangle((x0, y0 + h - 5, x0 + w - 1, y0 + h - 1), fill=(44, 112, 112, 255))
+s.box(0, 14, 9, 0.7, 4, (44, 112, 112), 5)
+x0, y0, w, h = s.box(28, 14, 3, 3, 0.6, (240, 196, 84), 4)["front"]
+s.d.rectangle((x0 + 2, y0 + 4, x0 + w - 3, y0 + h - 4), fill=CREAM + (255,), outline=(150, 110, 40, 255))
+save(s.img, "textures/entity/mail_cap.png")
+
 # ---------------------------------------------------------------- sounds and names
 SOUNDS = {"laugh": ("ambient", 3, "An audience laughs"), "laugh_wrong": ("ambient", 2, "An audience laughs at nothing"),
           "creepy.rope_creak": ("ambient", 1, "A rope creaks"), "creepy.felt_drag": ("ambient", 1, "Felt drags on wood"),
           "creepy.studio_hum": ("ambient", 1, "Something hums"), "creepy.whisper": ("ambient", 1, "Whispering"),
-          "sting.hold_for_laughs": ("hostile", 1, "It's right in front of you"), "sting.special_delivery": ("hostile", 1, "A mailbox bangs open")}
+          "sting.hold_for_laughs": ("hostile", 1, "It's right in front of you"), "sting.special_delivery": ("hostile", 1, "A mailbox bangs open"),
+          "sting.wrong_house": ("hostile", 1, "Someone was home"), "sting.understudy": ("hostile", 1, "Someone runs at you"),
+          "sting.cut_to_black": ("hostile", 1, "They're all around you"), "sting.pudding_surprise": ("hostile", 1, "Something comes out of a pudding"),
+          "sting.sun_drop": ("hostile", 1, "The sun comes down"), "sting.behind_you": ("hostile", 1, "It was behind you")}
 write_json("sounds.json", {
     **{key: {"category": "music", "subtitle": f"subtitles.merrydeep.{key}", "sounds": [{"name": f"merrydeep:{key.replace('.', '/')}", "stream": True}]}
        for key in ("music.main_street", "music.main_street_missing")},
@@ -466,6 +616,8 @@ write_json("lang/en_us.json", {
     "block.merrydeep.doormat": "Doormat", "block.merrydeep.rope": "Rope", "block.merrydeep.pudding": "Pudding",
     "block.merrydeep.stale_pudding": "Old Pudding", "block.merrydeep.mailbox": "Mailbox",
     "entity.merrydeep.audience_face": "Audience", "entity.merrydeep.felt_arm": "Special Delivery",
+    "entity.merrydeep.audience_ring": "Audience", "entity.merrydeep.understudy": "Mail Carrier", "entity.merrydeep.wrong_house": "Nobody",
+    "entity.merrydeep.pudding_hand": "Old Pudding", "entity.merrydeep.falling_sun": "Sun",
     **{f"subtitles.merrydeep.{key}": words for key, (_, _, words) in SOUNDS.items()},
     **{f"block.merrydeep.{kind}_{c}": f"{c.replace('_', ' ').title()} {label}" for kind, label in (("paint", "Painted Wood"), ("felt", "Felt")) for c in PAINTS},
     "subtitles.merrydeep.music.main_street": "A cheerful band plays",

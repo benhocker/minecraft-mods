@@ -8,6 +8,7 @@ import java.util.function.Function;
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.FeltArmEntity;
 import net.benhocker.merrydeep.entity.NanEntity;
+import net.benhocker.merrydeep.entity.SetPieceEntity;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -83,6 +84,15 @@ public class Merrydeep implements ModInitializer {
             EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.7f, 1.6f).clientTrackingRange(10).noSave().noSummon());
     public static final EntityType<FeltArmEntity> FELT_ARM = entity("felt_arm",
             EntityType.Builder.<FeltArmEntity>of(FeltArmEntity::new, MobCategory.MISC).sized(0.8f, 1.7f).clientTrackingRange(10).noSave().noSummon());
+    /** The Audience, when they turn out to be standing all round you. */
+    public static final EntityType<AudienceEntity> AUDIENCE_RING = entity("audience_ring",
+            EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.7f, 1.6f).clientTrackingRange(10).noSave().noSummon());
+    /** One of them in your skin and your cap. */
+    public static final EntityType<AudienceEntity> UNDERSTUDY = entity("understudy",
+            EntityType.Builder.of(AudienceEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).updateInterval(1).noSave().noSummon());
+    public static final EntityType<SetPieceEntity> WRONG_HOUSE = setPiece("wrong_house");
+    public static final EntityType<SetPieceEntity> PUDDING_HAND = setPiece("pudding_hand");
+    public static final EntityType<SetPieceEntity> FALLING_SUN = setPiece("falling_sun");
 
     public static final SoundEvent MUSIC = sound("music.main_street");
     public static final SoundEvent MUSIC_MISSING = sound("music.main_street_missing");
@@ -93,8 +103,8 @@ public class Merrydeep implements ModInitializer {
     public static final SoundEvent FELT_DRAG = sound("creepy.felt_drag");
     public static final SoundEvent STUDIO_HUM = sound("creepy.studio_hum");
     public static final SoundEvent WHISPER = sound("creepy.whisper");
-    public static final SoundEvent STING_FACE = sound("sting.hold_for_laughs");
-    public static final SoundEvent STING_MAILBOX = sound("sting.special_delivery");
+    /** One for every big scare, in the same order as Scares.SCARES. */
+    public static final List<SoundEvent> STINGS = Scares.SCARES.stream().map(scare -> sound("sting." + scare)).toList();
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -128,6 +138,10 @@ public class Merrydeep implements ModInitializer {
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
 
+    private static EntityType<SetPieceEntity> setPiece(String name) {
+        return entity(name, EntityType.Builder.<SetPieceEntity>of(SetPieceEntity::new, MobCategory.MISC).sized(1f, 2f).clientTrackingRange(10).noSave().noSummon());
+    }
+
     private static SoundEvent sound(String name) {
         return Registry.register(BuiltInRegistries.SOUND_EVENT, id(name), SoundEvent.createVariableRangeEvent(id(name)));
     }
@@ -136,7 +150,7 @@ public class Merrydeep implements ModInitializer {
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(NAN, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40));
         FabricDefaultAttributeRegistry.register(AUDIENCE, Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20));
-        FabricDefaultAttributeRegistry.register(AUDIENCE_FACE, Mob.createMobAttributes());
+        for (EntityType<AudienceEntity> extra : List.of(AUDIENCE_FACE, AUDIENCE_RING, UNDERSTUDY)) FabricDefaultAttributeRegistry.register(extra, Mob.createMobAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TitleCard.TYPE, TitleCard.CODEC);
@@ -183,7 +197,7 @@ public class Merrydeep implements ModInitializer {
             return 0;
         }
         Scares.request(player, name);
-        source.sendSuccess(() -> Component.literal("Coming up: " + name + (Town.inPostOffice(player) ? ", once you leave the post office." : ".")), false);
+        source.sendSuccess(() -> Component.literal("Coming up: " + name + Scares.where(player, name)), false);
         return 1;
     }
 

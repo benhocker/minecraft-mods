@@ -77,5 +77,47 @@
     "sounds": [
       "merrydeep:sting/special_delivery"
     ]
+  },
+  "sting.wrong_house": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.wrong_house",
+    "sounds": [
+      "merrydeep:sting/wrong_house"
+    ]
+  },
+  "sting.understudy": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.understudy",
+    "sounds": [
+      "merrydeep:sting/understudy"
+    ]
+  },
+  "sting.cut_to_black": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.cut_to_black",
+    "sounds": [
+      "merrydeep:sting/cut_to_black"
+    ]
+  },
+  "sting.pudding_surprise": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.pudding_surprise",
+    "sounds": [
+      "merrydeep:sting/pudding_surprise"
+    ]
+  },
+  "sting.sun_drop": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.sun_drop",
+    "sounds": [
+      "merrydeep:sting/sun_drop"
+    ]
+  },
+  "sting.behind_you": {
+    "category": "hostile",
+    "subtitle": "subtitles.merrydeep.sting.behind_you",
+    "sounds": [
+      "merrydeep:sting/behind_you"
+    ]
   }
 }

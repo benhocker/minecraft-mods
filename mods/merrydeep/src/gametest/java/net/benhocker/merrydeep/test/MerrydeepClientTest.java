@@ -202,6 +202,7 @@ public class MerrydeepClientTest implements FabricClientGameTest {
             context.runOnClient(c -> c.player.respawn());
             context.waitTicks(20);
         }
+        log("MerrydeepClientTest finished");
     }
 
     // ---------------------------------------------------------------- helpers

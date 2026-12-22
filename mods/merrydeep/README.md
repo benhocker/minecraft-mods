@@ -47,7 +47,7 @@ and six puddings that heal you.
 
 ## The scares
 
-A big one comes every 1 to 2 minutes (by default), and never the same one twice in a row. Only time
+A big one comes every 1 to 2 minutes (by default), and never one of the last two again. Only time
 you're actually playing counts: not in the post office, a menu, a title card or spectator mode. They
 never hurt you or cost you a pudding, and jumping or running from one is forgiven for two seconds.
 
@@ -58,6 +58,14 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
   in your face.
 - **Special delivery**: a felt arm lunges out of a mailbox as you pass. Stay away from mailboxes too
   long and one comes to you.
+- **Wrong house**: a front door you're passing bursts open, and what's behind it fills the doorway.
+- **Understudy**: somebody crosses the far end of the street in your skin and a teal cap. Then they
+  notice you looking.
+- **Cut to black**: the lights go out for a second. The Audience isn't where it was.
+- **Pudding surprise**: one of the old puddings on a doorstep trembles. Don't lean in.
+- **Sun drop**: the sun comes down on its ropes and stops just over your head, with its mouth open.
+  It's hung back up exactly as it was.
+- **Behind you**: the laugh track is right behind you. There's nobody there when you look.
 - In between: the colors slip, the music drops out, or Nan says her last line again. Sometimes that's
   a warning. Usually it isn't.
 - Quiet noises somewhere near you, and a laugh track that starts out on cue, then comes late, then
@@ -65,10 +73,17 @@ never hurt you or cost you a pudding, and jumping or running from one is forgive
 
 ![Hold for laughs](docs/screenshots/scare-face.png)
 ![Special delivery](docs/screenshots/scare-mailbox.png)
+![The wrong house](docs/screenshots/scare-wrong-house.png)
+![The understudy](docs/screenshots/scare-understudy.png)
+![Cut to black](docs/screenshots/scare-cut-to-black.png)
+![Pudding surprise](docs/screenshots/scare-pudding.png)
+![Sun drop](docs/screenshots/scare-sun.png)
+![Behind you](docs/screenshots/scare-behind-you.png)
 </details>
 
 To try one, with cheats on: `/merrydeep scare <name>`, where the name is `hold_for_laughs`,
-`special_delivery`, `color_slip`, `music_dropout`, `nan_repeat`, `laugh` or `creepy`.
+`special_delivery`, `wrong_house`, `understudy`, `cut_to_black`, `pudding_surprise`, `sun_drop`,
+`behind_you`, `color_slip`, `music_dropout`, `nan_repeat`, `laugh` or `creepy`.
 
 ## Settings
 
@@ -79,7 +94,7 @@ It's read again every time you open a world, so there's no need to restart the g
 |---|---|---|
 | `scare_level` | `"high"` | How often the big scares come: `"high"` every 1 to 2 minutes, `"normal"` 2 to 4, `"low"` 8 to 15 |
 | `scare_volume` | `1.0` | The loudest a jump scare may be, from 0 (silent) to 1. The "Hostile Creatures" volume slider applies too |
-| `flashing` | `true` | Lets the colors flicker, at most twice a second. `false`: they change once and change back, with no flicker |
+| `flashing` | `true` | Lets the colors flicker, at most twice a second, and the lights snap off and on. `false`: the colors change once and change back, and the lights fade out and in once, slowly |
 
 On a dedicated server, the server's file sets how often, and each player's own file sets the rest.
 
@@ -101,6 +116,6 @@ built in `Town.java`. A town that's already built in a world isn't rebuilt when 
 `./gradlew :merrydeep:runClientGameTest` plays the whole episode in a real client: off by default,
 the switch both ways, breathing, dying, dropping a pudding each way, all six deliveries with a
 save and reload in the middle, the reward, and the music. It also checks when scares may and may not
-come, that both show up and clean up after themselves (switching off, dying or quitting halfway
+come, that all eight show up and clean up after themselves (switching off, dying or quitting halfway
 included), the settings, and the flicker limit. `./gradlew :merrydeep:test` runs the timing and
 settings checks alone, in a second or two.

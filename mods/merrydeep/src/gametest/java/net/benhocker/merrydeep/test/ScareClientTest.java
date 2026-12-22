@@ -9,9 +9,11 @@ import static net.benhocker.merrydeep.test.MerrydeepClientTest.where;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 
 import net.benhocker.merrydeep.Config;
 import net.benhocker.merrydeep.Merrydeep;
@@ -24,6 +26,7 @@ import net.benhocker.merrydeep.client.ScareEffects;
 import net.benhocker.merrydeep.client.TitleCardHud;
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.benhocker.merrydeep.entity.FeltArmEntity;
+import net.benhocker.merrydeep.entity.SetPieceEntity;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -37,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -117,20 +121,25 @@ public class ScareClientTest implements FabricClientGameTest {
             context.setScreen(() -> null);
 
             // Left to itself: never the same one twice, and the next is always one to two minutes away.
-            String last = second;
-            for (int i = 0; i < 4; i++) {
+            String last = second, before2 = first;
+            Set<String> played = new HashSet<>();
+            for (int i = 0; i < 12; i++) {
                 context.waitTicks(5);
                 server.runOnServer(s -> {
                     at(s, 8.5, 0.5, -90);
                     due(s);
                 });
                 String now = await(context, server, ScareClock.PATIENCE + 40);
-                check(!now.equals(last), "the same scare twice in a row: " + now);
+                check(!now.equals(last) && !now.equals(before2), "one of the last two again: " + now);
+                played.add(now);
+                before2 = last;
                 last = now;
                 int next = server.computeOnServer(s -> Scares.clock(player(s)).left());
                 check(next >= 1200 - 1 && next <= 2400, "the next scare is " + next + " ticks off");
                 over(context, server);
             }
+
+            check(played.size() >= 4, "it should draw on all of them, not just " + played);
 
             // "Hold for laughs", carrying a pudding, jumping and running the whole time.
             talkToNan(server);
@@ -192,11 +201,18 @@ public class ScareClientTest implements FabricClientGameTest {
             context.takeScreenshot("scare-mailbox-from-nowhere");
             over(context, server);
 
+            newScares(context, server);
+
             // Flicker: never three times in a second, and none at all with flashing off.
-            check(flickers(context, server) == 2, "a slip with flashing on should come and go twice");
+            for (int i = 0; i < 5; i++) {
+                int flickers = flickers(context, server);
+                check(flickers == 2, "a slip with flashing on should come and go twice, not " + flickers);
+                context.waitTicks(3);
+            }
             context.takeScreenshot("after-slip");
             config("{\"scare_level\": \"low\", \"scare_volume\": 0.3, \"flashing\": false}");
             check(flickers(context, server) == 1, "with flashing off it should come and go once");
+            check(blackouts(context, server) == 1, "without flashing there's one blackout, and it's a slow one");
             server.runCommand("execute as @p run merrydeep scare color_slip");
             for (int i = 0; i < 60 && !context.computeOnClient(c -> ScareEffects.slipped()); i++) context.waitTick();
             context.takeScreenshot("color-slip");
@@ -224,6 +240,15 @@ public class ScareClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             clean(context, server, "dying");
             context.waitTicks(100);
+            for (String scare : List.of(Scares.SUN, Scares.BLACKOUT)) {
+                server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+                play(context, server, scare);
+                context.waitTicks(scare.equals(Scares.SUN) ? 10 : 75);
+                server.runCommand("kill @a");
+                context.waitTicks(5);
+                clean(context, server, "dying in " + scare);
+                context.waitTicks(100);
+            }
 
             // The laugh track: at you when things are fine, from behind you when they aren't.
             server.runOnServer(s -> at(s, 40.5, 0.5, -90));
@@ -273,9 +298,216 @@ public class ScareClientTest implements FabricClientGameTest {
                 return mailboxes + " " + ShowState.level(s).getBlockState(Town.MAILBOXES[0]).is(Blocks.STONE);
             });
             check(boxes.equals("11 true"), "an older town should get its mailboxes: " + boxes);
+
+            // Quit while the Audience is standing round you.
+            server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+            play(context, server, Scares.BLACKOUT);
+            while (count(server) == 0) context.waitTick();
+        }
+        try (TestSingleplayerContext world = save.open()) {
+            context.waitTicks(100);
+            clean(context, world.getServer(), "quitting in a ring");
         } finally {
             config("{\"scare_level\": \"high\", \"scare_volume\": 1, \"flashing\": true}");
         }
+        log("ScareClientTest finished");
+    }
+
+    /** The six that came later, one at a time, still carrying Nan's pudding. */
+    private static void newScares(ClientGameTestContext context, TestServerContext server) {
+        // None of them where they shouldn't be.
+        for (boolean menu : new boolean[] {false, true}) {
+            server.runOnServer(s -> at(s, menu ? 40.5 : -8.5, 0.5, -90));
+            if (menu) context.setScreen(() -> new InventoryScreen(context.computeOnClient(c -> c.player)));
+            context.waitTicks(5);
+            for (String scare : Scares.SCARES) {
+                server.runCommand("execute as @p run merrydeep scare " + scare);
+                quiet(context, server, 8, menu ? "in a menu" : "in the post office");
+            }
+            server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+            context.setScreen(() -> null);
+            await(context, server, 60);     // the last one asked for was only waiting
+            over(context, server);
+        }
+        check(carrying(server), "the pudding should still be there");
+
+        // The wrong house, passing the Roller Skate.
+        server.runOnServer(s -> at(s, 20.5, 1.5, 165));
+        watch(context, server, Scares.HOUSE, "scare-wrong-house", () -> count(server) > 0, 7);
+
+        // The understudy: first far off, then not.
+        server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+        context.waitTicks(10);
+        HEARD.clear();
+        play(context, server, Scares.DOUBLE);
+        context.waitTicks(12);
+        check(count(server) == 1 && twin(server) > 25, "somebody a long way off: " + twin(server));
+        context.takeScreenshot("scare-understudy-1-far");
+        for (int i = 0; i < 300 && twin(server) > 6; i++) context.waitTick();
+        context.takeScreenshot("scare-understudy-2-running");
+        for (int i = 0; i < 60 && heard("sting.understudy") == 0; i++) context.waitTick();
+        context.waitTicks(3);
+        context.takeScreenshot("scare-understudy-3-here");
+        check(twin(server) < 2.5, "he should get to arm's length: " + twin(server));
+        after(context, server, Scares.DOUBLE);
+
+        // Cut to black.
+        int calm = moodCount(server, AudienceEntity.Mood.CALM);
+        watch(context, server, Scares.BLACKOUT, "scare-cut-to-black", () -> count(server) >= 5
+                && context.computeOnClient(c -> ScareEffects.darkness(0)) == 0, 6);
+        check(moodCount(server, AudienceEntity.Mood.CALM) == calm, "the Audience should be back where it was");
+        check(blackouts(context, server) == 2, "the lights go out twice");
+
+        // Pudding surprise: out of a real cold one, and out of nowhere.
+        server.runOnServer(s -> {
+            Town.leaveOldPuddings(ShowState.level(s), 2);
+            at(s, 41.5, 2.3, 0);
+        });
+        int puddings = puddings(server);
+        check(puddings > 0, "there should be old puddings by the Alarm Clock");
+        watch(context, server, Scares.PUDDING, "scare-pudding", () -> heard("sting.pudding_surprise") > 0, 9);
+        check(puddings(server) == puddings, "the puddings themselves shouldn't change");
+        server.runOnServer(s -> at(s, 27.5, 0.5, 90));
+        watch(context, server, Scares.PUDDING, "scare-pudding-from-nowhere", () -> heard("sting.pudding_surprise") > 0, 9);
+
+        // The sun, hanging straight and hanging by one rope.
+        for (boolean slipped : new boolean[] {false, true}) {
+            if (slipped) server.runOnServer(s -> Town.slipSun(ShowState.level(s)));
+            server.runOnServer(s -> at(s, 55.5, 0.5, -90));
+            context.waitTicks(20);
+            String sun = sun(server);
+            play(context, server, Scares.SUN);
+            context.waitTicks(4);
+            check(sunSeen(context, server) == 0, "the real sun should be out of sight");
+            if (!slipped) context.takeScreenshot("scare-sun-1-gone");
+            check(sun(server).equals(sun), "but only for you");
+            over(context, server);
+            check(sunSeen(context, server) == 2, "and back afterwards");
+            watch(context, server, Scares.SUN, slipped ? "scare-sun-slipped" : "scare-sun-2-here", () -> heard("sting.sun_drop") > 0, 5);
+            check(sun(server).equals(sun), "the sun should be hanging just as it was");
+        }
+
+        // Behind you: nobody, then somebody. Then without looking at all.
+        server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+        context.waitTicks(10);
+        HEARD.clear();
+        play(context, server, Scares.BEHIND);
+        context.waitTicks(20);
+        check(behind(context, "laugh_wrong") > 1, "the laugh should be behind you");
+        server.runOnServer(s -> at(s, 40.5, 0.5, 90));
+        context.waitTicks(20);
+        check(count(server) == 0 && heard("sting.behind_you") == 0, "there should be nobody there");
+        server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+        for (int i = 0; i < 20 && heard("sting.behind_you") == 0; i++) context.waitTick();
+        context.waitTicks(4);
+        context.takeScreenshot("scare-behind-you");
+        check(count(server) == 1, "until you turn back");
+        after(context, server, Scares.BEHIND);
+        play(context, server, Scares.BEHIND);
+        after(context, server, Scares.BEHIND);
+        check(carrying(server), "none of them should cost you the pudding");
+
+        // Switched off in the middle of each, late enough for something to be there.
+        for (String scare : List.of(Scares.HOUSE, Scares.DOUBLE, Scares.BLACKOUT, Scares.PUDDING, Scares.SUN, Scares.BEHIND)) {
+            server.runOnServer(s -> at(s, scare.equals(Scares.HOUSE) ? 20.5 : 40.5, 1.5, scare.equals(Scares.HOUSE) ? 165 : -90));
+            play(context, server, scare);
+            for (int i = 0; i < 300 && count(server) == 0; i++) context.waitTick();
+            context.waitTicks(2);
+            check(count(server) > 0, scare + " should have something to clear up");
+            server.runCommand("merrydeep disable");
+            context.waitTicks(5);
+            clean(context, server, "switching off in " + scare);
+            check(context.computeOnClient(c -> ScareEffects.darkness(0)) == 0, "the lights should be on");
+            server.runCommand("merrydeep enable");
+            context.waitTicks(20);
+            while (context.computeOnClient(c -> TitleCardHud.showing()) != null) context.waitTick();
+            context.waitTicks(10);
+        }
+        server.runOnServer(s -> at(s, 40.5, 0.5, -90));
+        context.waitTicks(5);
+    }
+
+    /** Plays one, waits for the moment it's about, takes its picture, and sees it out. */
+    private static void watch(ClientGameTestContext context, TestServerContext server, String scare, String picture, BooleanSupplier moment, int later) {
+        context.waitTicks(20);
+        HEARD.clear();
+        String where = server.computeOnServer(s -> where(s));
+        play(context, server, scare);
+        for (int i = 0; i < 200 && !moment.getAsBoolean(); i++) context.waitTick();
+        check(moment.getAsBoolean(), scare + " never got to the point");
+        context.waitTicks(later);
+        context.takeScreenshot(picture);
+        after(context, server, scare);
+        check(server.computeOnServer(s -> where(s)).equals(where), scare + " shouldn't move you");
+    }
+
+    private static void play(ClientGameTestContext context, TestServerContext server, String scare) {
+        server.runCommand("execute as @p run merrydeep scare " + scare);
+        for (int i = 0; i < 60 && !scare.equals(running(server)); i++) context.waitTick();
+        check(scare.equals(running(server)), scare + " didn't start, " + running(server) + " is on, at " + server.computeOnServer(s -> where(s)));
+    }
+
+    private static void after(ClientGameTestContext context, TestServerContext server, String scare) {
+        over(context, server);
+        clean(context, server, scare);
+        check(heard("sting." + scare) == 1, scare + " should have its own sting, once: " + heard("sting." + scare));
+        HEARD.clear();
+        check(server.computeOnServer(s -> player(s).getHealth()) == 20f, scare + " shouldn't hurt");
+    }
+
+    /** How far off the understudy is, or a long way if there isn't one. */
+    private static double twin(TestServerContext server) {
+        return server.computeOnServer(s -> ShowState.level(s).getEntities(Merrydeep.UNDERSTUDY, e -> true).stream()
+                .mapToDouble(e -> e.distanceTo(player(s))).min().orElse(999));
+    }
+
+    private static int moodCount(TestServerContext server, AudienceEntity.Mood mood) {
+        return server.computeOnServer(s -> ShowState.level(s).getEntities(Merrydeep.AUDIENCE, e -> e.getMood() == mood).size());
+    }
+
+    private static int puddings(TestServerContext server) {
+        return server.computeOnServer(s -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.betweenClosed(36, Town.FLOOR + 1, 3, 48, Town.FLOOR + 1, 8)) if (ShowState.level(s).getBlockState(p).is(Merrydeep.STALE_PUDDING)) n++;
+            return n;
+        });
+    }
+
+    private static String sun(TestServerContext server) {
+        return server.computeOnServer(s -> {
+            StringBuilder sun = new StringBuilder();
+            for (BlockPos p : Town.sunBlocks(ShowState.level(s))) sun.append(p.toShortString()).append(ShowState.level(s).getBlockState(p));
+            return sun.length() + "/" + sun.toString().hashCode();
+        });
+    }
+
+    /** What the player's own client has where the sun is: 0 only water, 1 some of it, 2 all of it. */
+    private static int sunSeen(ClientGameTestContext context, TestServerContext server) {
+        List<BlockPos> blocks = server.computeOnServer(s -> Town.sunBlocks(ShowState.level(s)));
+        long seen = context.computeOnClient(c -> blocks.stream().filter(p -> !c.level.getBlockState(p).is(Blocks.WATER)).count());
+        return seen == 0 ? 0 : seen == blocks.size() ? 2 : 1;
+    }
+
+    /** How many times one "Cut to black" darkens the screen. Checks they're a second apart or, without flashing, gradual. */
+    private static int blackouts(ClientGameTestContext context, TestServerContext server) {
+        play(context, server, Scares.BLACKOUT);
+        boolean flashing = Config.get().flashing();
+        int times = 0, since = 99;
+        float was = 0;
+        while (running(server) != null) {
+            float now = context.computeOnClient(c -> ScareEffects.darkness(0));
+            if (now > 0 && was == 0) {
+                times++;
+                check(since > 20, "the blackouts are only " + since + " ticks apart");
+                since = 0;
+            }
+            check(flashing || Math.abs(now - was) < 0.15, "the light should change slowly: " + was + " to " + now);
+            was = now;
+            since++;
+            context.waitTick();
+        }
+        clean(context, server, "blackouts");
+        return times;
     }
 
     // ---------------------------------------------------------------- helpers
@@ -325,18 +557,19 @@ public class ScareClientTest implements FabricClientGameTest {
     }
 
     private static void over(ClientGameTestContext context, TestServerContext server) {
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 450; i++) {
             if (running(server) == null) return;
             context.waitTick();
         }
         throw new AssertionError("the scare never ended");
     }
 
-    /** Faces and arms in town. */
+    /** Everything in town that only a scare puts there. */
     private static int count(TestServerContext server) {
         return server.computeOnServer(s -> {
             ServerLevel town = ShowState.level(s);
-            return town.getEntities(Merrydeep.AUDIENCE_FACE, e -> true).size() + town.getEntities(EntityTypeTest.forClass(FeltArmEntity.class), e -> true).size();
+            return town.getEntities(EntityTypeTest.forClass(Entity.class), e -> e instanceof FeltArmEntity || e instanceof SetPieceEntity
+                    || e instanceof AudienceEntity && e.getType() != Merrydeep.AUDIENCE).size();
         });
     }
 

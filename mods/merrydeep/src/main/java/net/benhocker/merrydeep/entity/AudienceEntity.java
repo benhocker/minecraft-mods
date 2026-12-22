@@ -14,7 +14,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * One of the Audience: a felt fish person who stands by the path and waves when you come near.
- * The same class is the face that appears in front of you, as its own entity type that is never saved.
+ * The same class, as entity types that are never saved, is the face that appears in front of you, the
+ * ones standing round you when the lights come back, and the one dressed as you.
  */
 public class AudienceEntity extends PathfinderMob {
     public static final int VARIANTS = 4;
@@ -22,7 +23,7 @@ public class AudienceEntity extends PathfinderMob {
             SynchedEntityData.defineId(AudienceEntity.class, EntityDataSerializers.INT);
 
     /** Not saved, so whatever happens they come back waving. */
-    public enum Mood { CALM, FROZEN, STARING }
+    public enum Mood { CALM, FROZEN, STARING, HIDDEN }
 
     private static final EntityDataAccessor<Integer> MOOD =
             SynchedEntityData.defineId(AudienceEntity.class, EntityDataSerializers.INT);
@@ -60,14 +61,14 @@ public class AudienceEntity extends PathfinderMob {
 
     @Override
     public boolean isPickable() {
-        return super.isPickable() && getType() != Merrydeep.AUDIENCE_FACE;
+        return super.isPickable() && getType() == Merrydeep.AUDIENCE;
     }
 
     @Override
     public void tick() {
         super.tick();
-        // Scares takes the face away itself; this is for anything that stops it from getting there.
-        if (getType() == Merrydeep.AUDIENCE_FACE && !level().isClientSide() && tickCount > 60) discard();
+        // Scares takes the extras away itself; this is for anything that stops it from getting there.
+        if (getType() != Merrydeep.AUDIENCE && !level().isClientSide() && tickCount > 500) discard();
     }
 
     public int getVariant() {

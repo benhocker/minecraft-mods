@@ -3,6 +3,7 @@ package net.benhocker.merrydeep.client;
 import net.benhocker.merrydeep.Merrydeep;
 import net.benhocker.merrydeep.entity.AudienceEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -66,6 +67,11 @@ public class AudienceRenderer extends MobRenderer<AudienceEntity, AudienceRender
         state.z = at.z;
         state.bodyRot = camera.getViewYRot(partialTicks) + 180f;
         state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+    }
+
+    @Override
+    public boolean shouldRender(AudienceEntity entity, Frustum frustum, double x, double y, double z, float partialTicks) {
+        return entity.getMood() != AudienceEntity.Mood.HIDDEN && super.shouldRender(entity, frustum, x, y, z, partialTicks);
     }
 
     @Override

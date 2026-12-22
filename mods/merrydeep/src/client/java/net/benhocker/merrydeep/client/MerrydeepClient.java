@@ -16,6 +16,17 @@ public class MerrydeepClient implements ClientModInitializer {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.AUDIENCE_FACE, AudienceRenderer::new);
         ModelLayerRegistry.registerModelLayer(FeltArmModel.LAYER, FeltArmModel::createBodyLayer);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.FELT_ARM, FeltArmRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.AUDIENCE_RING, AudienceRenderer::new);
+        ModelLayerRegistry.registerModelLayer(UnderstudyRenderer.CAP, UnderstudyRenderer::cap);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.UNDERSTUDY, UnderstudyRenderer::new);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.FACE, SetPieceModel::face);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.LEAVES, SetPieceModel::leaves);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.HAND, SetPieceModel::hand);
+        ModelLayerRegistry.registerModelLayer(SetPieceModel.SUN, SetPieceModel::sun);
+        // One line each: in a loop they would all be the same object, which the registry refuses.
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.WRONG_HOUSE, SetPieceRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.PUDDING_HAND, SetPieceRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Merrydeep.FALLING_SUN, SetPieceRenderer::new);
         ScareEffects.init();
         PauseMenuSwitch.init();
         TitleCardHud.init();
