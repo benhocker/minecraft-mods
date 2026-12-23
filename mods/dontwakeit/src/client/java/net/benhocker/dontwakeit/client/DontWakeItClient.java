@@ -14,6 +14,10 @@ public class DontWakeItClient implements ClientModInitializer {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.EYE, EyeRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.TOWNSFOLK, TownsfolkRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.HELPER, HelperRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.GIVEN, PitRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.FOREMAN, PitRenderer::new);
+        ModelLayerRegistry.registerModelLayer(SnufferRenderer.LAYER, SnufferRenderer::createLayer);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Things.SNUFFER, SnufferRenderer::new);
         Effects.init();
         Outlines.init();
     }

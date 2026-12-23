@@ -67,6 +67,7 @@ public final class Haunt {
             Lull.forget();
             Helpers.forget();
             Others.forget();
+            Monsters.forget();
         });
         ServerTickEvents.END_SERVER_TICK.register(Haunt::tick);
     }
@@ -90,6 +91,7 @@ public final class Haunt {
             Signs.tick(player, state);
             Hunt.tick(player, state);
             Scares.tick(player);
+            Monsters.tick(player);
         }
         Lull.tick(server);
         Doors.tick(server);

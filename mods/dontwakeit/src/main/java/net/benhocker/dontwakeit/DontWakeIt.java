@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.benhocker.dontwakeit.entity.HelperEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.PitEntity;
 import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.minecraft.resources.Identifier;
 
@@ -30,6 +31,7 @@ public class DontWakeIt implements ModInitializer {
         FabricDefaultAttributeRegistry.register(Things.MINER, MinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(Things.TOWNSFOLK, TownsfolkEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(Things.HELPER, HelperEntity.createAttributes());
+        for (PitEntity.Kind kind : PitEntity.Kind.values()) FabricDefaultAttributeRegistry.register(Monsters.type(kind), PitEntity.createAttributes(kind));
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Reveal.TYPE, Reveal.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);

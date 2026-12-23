@@ -5,6 +5,7 @@ import java.util.function.Function;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.PitEntity;
 import net.benhocker.dontwakeit.item.KeepsakeItem;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -78,11 +79,16 @@ final class Orders {
             Hunt.begin(player);
             return "He's coming.";
         }));
+        LiteralArgumentBuilder<CommandSourceStack> monster = cheat("monster");
+        for (PitEntity.Kind kind : PitEntity.Kind.values()) monster.then(Commands.literal(kind.name().toLowerCase(java.util.Locale.ROOT)).executes(c -> run(c.getSource(), player ->
+                !Config.get().monsters() ? "Switched off: monsters is false in config/dontwakeit.json." : place(player) ? Monsters.spawn(player, kind) == null ? "Nowhere for it to stand." : "Listen." : "They only come down the mine, or in the dark.")));
+        root.then(monster);
         root.then(test("watch", player -> Hunt.spawn(player, MinerEntity.Mode.WATCH, 14, 24, 40, false) == null ? "Nowhere for him to stand." : "He's watching."));
         root.then(test("still", player -> Hunt.spawn(player, MinerEntity.Mode.STILL, 4, 6, 10, false) == null ? "Nowhere for him to stand." : "He won't move. /dontwakeit clear sends him away."));
         root.then(test("clear", player -> {
             Hunt.clear(server(player));
-            return "He's gone.";
+            Monsters.clear(server(player));
+            return "He's gone, and so is anything else.";
         }));
         root.then(test("mine", player -> {
             if (Mine.in(player)) Mine.leave(player, null);
@@ -156,6 +162,10 @@ final class Orders {
             state.save(server(player));
             return on ? "Somebody may turn up." : "You'll be on your own. Anything they were carrying comes back to you.";
         });
+    }
+
+    private static boolean place(ServerPlayer player) {
+        return Mine.in(player) || Haunt.inOverworld(player) && Lull.cult(player.level());
     }
 
     private static HauntState state(ServerPlayer player) {

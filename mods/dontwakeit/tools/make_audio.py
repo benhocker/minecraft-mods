@@ -374,6 +374,39 @@ def sting_crowd():
     return np.tanh(2.8 * (1.1 * voices + boom(t, 40) + 0.3 * shape_noise(rng, len(t), low(1800)) * np.exp(-t * 9)))
 
 
+def drag(seed):
+    """A pick head pulled over rock by somebody who isn't in a hurry: scrape, catch, scrape."""
+    rng = np.random.default_rng(seed)
+    t = seconds(1.7)
+    ring = [(rng.uniform(1700, 2300), 60, 1), (rng.uniform(3100, 3900), 90, .7), (rng.uniform(5200, 6200), 160, .4)]
+    scrape = shape_noise(rng, len(t), lambda f: formants(f, ring) + 0.25 * low(900)(f))
+    judder = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(17 + 5 * np.sin(2 * np.pi * 1.3 * t)) / SR)
+    return room(rng, scrape * judder * swell(np.minimum(1, t / 1.3), 0.7), 1.6, 0.6)
+
+
+def chitter(seed):
+    """Small hard teeth, very fast, and then a pause to listen."""
+    rng = np.random.default_rng(seed)
+    out, at = np.zeros(int(0.9 * SR)), 0.02
+    while at < 0.55:
+        t = seconds(0.03)
+        f = rng.uniform(2300, 3400)
+        mix_at(out, at, (np.sin(2 * np.pi * f * t) + 0.6 * rng.normal(size=len(t))) * np.exp(-t * 220) * rng.uniform(0.5, 1))
+        at += rng.uniform(0.028, 0.06) if rng.random() < 0.9 else 0.14
+    return room(rng, out, 0.6, 0.35)
+
+
+def whistle():
+    """A pea whistle, two notes, blown by somebody with no breath left."""
+    rng = np.random.default_rng(92)
+    t = seconds(1.5)
+    on = np.where(t < 0.32, swell(np.minimum(1, t / 0.32), 0.3), np.where(t > 0.42, swell(np.clip((t - 0.42) / 1.05, 0, 1), 0.4), 0))
+    f = np.where(t < 0.4, 2050, 2280 - 240 * np.clip((t - 0.8) / 0.6, 0, 1)) * (1 + 0.035 * np.sign(np.sin(2 * np.pi * 27 * t)))
+    tone = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    air = shape_noise(rng, len(t), lambda f: formants(f, [(2200, 500, 1)]))
+    return room(rng, on * (0.8 * tone + 0.5 * air), 2.2, 0.8)
+
+
 # Vorbis overshoots a little on anything harsh, so nothing is written louder than 0.85.
 write_sound("groan", groan(), 0.8)
 for i in range(3):
@@ -397,3 +430,8 @@ encode("sleeping", s / np.abs(s).max() * 0.45)          # no fades: the ends hav
 for name, make in (("runs", sting_runs), ("behind", sting_behind), ("cave_in", sting_cave_in), ("hands", sting_hands), ("eye", sting_eye), ("crowd", sting_crowd)):
     write_sound(f"sting/{name}", make(), 0.85)
 write_sound("singing", singing(), 0.6)
+for i in range(2):
+    write_sound(f"drag_{i + 1}", drag(90 + i), 0.6)
+for i in range(3):
+    write_sound(f"chitter_{i + 1}", chitter(94 + i), 0.6)
+write_sound("whistle", whistle(), 0.6)

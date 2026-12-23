@@ -10,6 +10,7 @@ import net.benhocker.dontwakeit.block.WallMarkBlock;
 import net.benhocker.dontwakeit.entity.EyeEntity;
 import net.benhocker.dontwakeit.entity.HelperEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.benhocker.dontwakeit.entity.PitEntity;
 import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.benhocker.dontwakeit.item.ChalkItem;
 import net.benhocker.dontwakeit.item.CursedToolItem;
@@ -103,10 +104,18 @@ public final class Things {
     public static final EntityType<HelperEntity> HELPER = entity("helper",
             EntityType.Builder.<HelperEntity>of(HelperEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).noSave());
 
+    /** The ones that can be killed. MISC, so no peaceful world sweeps them away. */
+    public static final EntityType<PitEntity> GIVEN = pit("given", 0.6f, 1.95f, 1.62f), SNUFFER = pit("snuffer", 0.75f, 0.5f, 0.35f), FOREMAN = pit("foreman", 0.75f, 2.3f, 2f);
+
+    private static EntityType<PitEntity> pit(String name, float wide, float high, float eyes) {
+        return entity(name, EntityType.Builder.<PitEntity>of(PitEntity::new, MobCategory.MISC).sized(wide, high).eyeHeight(eyes).clientTrackingRange(8).noSave());
+    }
+
     // ---- sounds
     public static final SoundEvent GROAN = sound("groan"), PICK = sound("pick"), HEARTBEAT = sound("heartbeat"), BREATH = sound("breath"),
             SOB = sound("sob"), CAUGHT = sound("caught"), STEP = sound("step"), DUST = sound("dust"),
-            LAMP_POP = sound("lamp_pop"), ROCK_SHIFT = sound("rock_shift"), LIFT_BELL_RING = sound("lift_bell"), SLAP = sound("slap"), TOOL_HUM = sound("tool_hum"), SINGING = sound("singing");
+            LAMP_POP = sound("lamp_pop"), ROCK_SHIFT = sound("rock_shift"), LIFT_BELL_RING = sound("lift_bell"), SLAP = sound("slap"), TOOL_HUM = sound("tool_hum"), SINGING = sound("singing"),
+            DRAG = sound("drag"), CHITTER = sound("chitter"), WHISTLE = sound("whistle");
     public static final Holder<SoundEvent> SLEEPING = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound("sleeping"));
     static final SoundEvent STING_FACE = sound("sting.face"), STING_RUNS = sound("sting.runs"), STING_BEHIND = sound("sting.behind"), STING_CAVE_IN = sound("sting.cave_in"),
             STING_HANDS = sound("sting.hands"), STING_EYE = sound("sting.eye"), STING_CROWD = sound("sting.crowd");

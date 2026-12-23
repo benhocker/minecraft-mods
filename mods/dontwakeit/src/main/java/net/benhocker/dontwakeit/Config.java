@@ -22,12 +22,13 @@ import org.slf4j.Logger;
  * @param spread      whether the evil may reach other villages, yours included
  * @param pace        how fast everything comes
  * @param turning     whether helpers who've had enough of you may fight you
+ * @param monsters    whether the ones that can be killed come at all
  */
-public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread, Pace pace, boolean turning) {
+public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread, Pace pace, boolean turning, boolean monsters) {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final Config DEFAULT = new Config(ScareClock.Level.HIGH, 1f, true, true,
-            Pace.valueOf(System.getProperty("dontwakeit.pace", "ACTION")), true);       // most of the tests need the slow one
+            Pace.valueOf(System.getProperty("dontwakeit.pace", "ACTION")), true, !Boolean.getBoolean("dontwakeit.empty"));       // most of the tests need the slow one, and to be left alone
     private static volatile Config current = DEFAULT;
 
     public static Config get() {
@@ -60,13 +61,14 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         o.addProperty("flashing", current.flashing);
         o.addProperty("spread", current.spread);
         o.addProperty("helpersCanTurnOnYou", current.turning);
+        o.addProperty("monsters", current.monsters);
         Files.createDirectories(path().getParent());
         Files.writeString(path(), GSON.toJson(o) + "\n");
     }
 
     /** From now on, and saved if it can be. */
     static void setPace(Pace pace, boolean save) {
-        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, pace, current.turning);
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, pace, current.turning, current.monsters);
         if (save) try {
             write();
         } catch (IOException e) {
@@ -76,7 +78,12 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
 
     /** For the tests. */
     static void setTurning(boolean turning) {
-        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, current.pace, turning);
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, current.pace, turning, current.monsters);
+    }
+
+    /** For the tests. */
+    static void setMonsters(boolean monsters) {
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, current.pace, current.turning, monsters);
     }
 
     static Config parse(String json) {
@@ -92,7 +99,7 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         }
         ScareClock.Level level = DEFAULT.scareLevel;
         float volume = DEFAULT.scareVolume;
-        boolean flashing = DEFAULT.flashing, spread = DEFAULT.spread, turning = DEFAULT.turning;
+        boolean flashing = DEFAULT.flashing, spread = DEFAULT.spread, turning = DEFAULT.turning, monsters = DEFAULT.monsters;
         Pace pace = DEFAULT.pace;
         try {
             if (o.has("pace")) pace = Pace.valueOf(o.get("pace").getAsString().toUpperCase(Locale.ROOT));
@@ -124,6 +131,11 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         } catch (RuntimeException e) {
             LOGGER.warn("dontwakeit.json: helpersCanTurnOnYou should be true or false");
         }
-        return new Config(level, volume, flashing, spread, pace, turning);
+        try {
+            if (o.has("monsters")) monsters = o.get("monsters").getAsBoolean();
+        } catch (RuntimeException e) {
+            LOGGER.warn("dontwakeit.json: monsters should be true or false");
+        }
+        return new Config(level, volume, flashing, spread, pace, turning, monsters);
     }
 }

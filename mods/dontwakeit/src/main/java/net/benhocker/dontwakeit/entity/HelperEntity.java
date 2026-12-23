@@ -194,7 +194,7 @@ public class HelperEntity extends PathfinderMob {
         if (target instanceof HelperEntity other) return target != this && (angry > 0 || other.angry > 0) && target.isAlive();
         if (angry > 0) return false;
         return super.canAttack(target) && target instanceof Mob && !(target instanceof Creeper) && lead == null && target.getMaxHealth() <= 100
-                && BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getNamespace().equals("minecraft");
+                && BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getNamespace().equals("minecraft") || target instanceof PitEntity && lead == null && super.canAttack(target);
     }
 
     /** After you, not on top of you, and never left behind. */

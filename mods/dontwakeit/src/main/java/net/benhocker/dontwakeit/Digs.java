@@ -145,7 +145,7 @@ public final class Digs {
         return false;
     }
 
-    private static boolean made(ServerLevel level, BlockPos pos) {
+    static boolean made(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
         return state.hasBlockEntity() || state.is(BlockTags.PLANKS) || state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.BEDS) || state.is(BlockTags.WOOL) || state.is(BlockTags.FENCES)

@@ -148,6 +148,25 @@ few days apart.
 
 ![What you can ask one of them, and how hungry they are](docs/screenshots/helper-hunger.png)
 
+## Things you can kill
+
+Not him. But he isn't alone down there. They come in the mine, in Lull after dark, and now and then outside your house at night while it's awake. You hear each
+one before you see it. **They come on Peaceful too**, and hit half as hard there.
+
+| | You'll hear | It's weak to | Worth it for |
+|---|---|---|---|
+| **The Given**: the people Lull gave away, still carrying their picks | iron dragged over stone | **Light.** By a torch or a lit lamp, or with a torch in your hand, they slow down and take double | coal, raw iron, sometimes gold or something of his |
+| **The Snuffer**: small, quick, and eats light, the mine's lamps first | small teeth clicking | **A torch thrown on the ground.** It stops to eat it, and takes triple. It never touches a torch you've put up | glowstone dust, torches |
+| **The Foreman**: big, with a sack over his head | a whistle | **He can't see.** Stand still or sneak and he loses you, and a blow he didn't hear coming does triple | diamonds, gold, sometimes a golden apple |
+
+- When the miner himself comes for you, they stop and wait. There's one hunter at a time.
+- Your helpers fight them. By day, or while it's quiet, they're gone. They never break anything you've built.
+- `monsters: false` in the settings switches them off.
+
+![A Snuffer with a torch to eat](docs/screenshots/monster-snuffer-torch.png)
+
+![The Foreman, having heard you](docs/screenshots/monster-foreman-near.png)
+
 ## With Tallman and The Mimic
 
 It works on its own. With either of the others switched on in the same world, they hunt together:
@@ -169,11 +188,12 @@ It works on its own. With either of the others switched on in the same world, th
 | `flashing` | `true`, `false` | `false` makes the lights fade out instead of snapping off |
 | `spread` | `true`, `false` | Whether it may reach villages other than Lull, yours included |
 | `helpersCanTurnOnYou` | `true`, `false` | Whether a helper you've treated badly may fight you |
+| `monsters` | `true`, `false` | Whether the ones you can kill come at all |
 
 ## Trying it out
 
 With cheats on, `/dontwakeit` also has: `info`, `rouse` (wake it), `wake <0-1000>` (set how close the sleeper is to waking),
-`calm <days>`, `mine` (in and out), `village` (takes you to Lull), `chalk`, `spread`, `midnight` (every marked door is due), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch`, `keepsakes`, `nightmare`, `helper` (one
+`calm <days>`, `mine` (in and out), `village` (takes you to Lull), `chalk`, `spread`, `midnight` (every marked door is due), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `monster <given, snuffer or foreman>`, `watch`, `still`, `clear`, `catch`, `keepsakes`, `nightmare`, `helper` (one
 turns up now) and `fake` (makes one of them a fake; again, and it leads you off).
 
 ## Developing

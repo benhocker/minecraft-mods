@@ -17,8 +17,11 @@
   "death.attack.dontwakeit.hurt": "%1$s was killed by %2$s",
   "death.attack.dontwakeit.hurt.item": "%1$s was killed by %2$s using %3$s",
   "entity.dontwakeit.eye": "The Sleeper",
+  "entity.dontwakeit.foreman": "The Foreman",
+  "entity.dontwakeit.given": "One of the Given",
   "entity.dontwakeit.helper": "Another player",
   "entity.dontwakeit.miner": "The Lost Miner",
+  "entity.dontwakeit.snuffer": "Snuffer",
   "entity.dontwakeit.townsfolk": "Somebody from Lull",
   "item.dontwakeit.black_chalk": "Black Chalk",
   "item.dontwakeit.brass_tally": "Brass Tally",
@@ -31,6 +34,8 @@
   "item.dontwakeit.tin_whistle": "Tin Whistle",
   "subtitles.dontwakeit.breath": "Somebody breathes out dust",
   "subtitles.dontwakeit.caught": "You are carried down",
+  "subtitles.dontwakeit.chitter": "Something small clicks its teeth",
+  "subtitles.dontwakeit.drag": "Iron drags over stone",
   "subtitles.dontwakeit.dust": "Dust settles",
   "subtitles.dontwakeit.groan": "Something shifts, far below",
   "subtitles.dontwakeit.heartbeat": "Your heart pounds",
@@ -51,5 +56,6 @@
   "subtitles.dontwakeit.sting.hands": "EVERY HAND AT ONCE",
   "subtitles.dontwakeit.sting.runs": "HE'S RUNNING",
   "subtitles.dontwakeit.tool_hum": "The tool hums",
+  "subtitles.dontwakeit.whistle": "A foreman's whistle",
   "tag.item.dontwakeit.keepsakes": "The Miner's Keepsakes"
 }

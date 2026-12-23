@@ -682,7 +682,8 @@ SOUNDS = {"groan": ("hostile", 1, "Something shifts, far below"), "pick": ("host
           "tool_hum": ("player", 1, "The tool hums"), "sleeping": ("ambient", 1, "Something breathes, very slowly"),
           "sting.face": ("hostile", 1, "HE HAS YOU"), "sting.runs": ("hostile", 1, "HE'S RUNNING"), "sting.behind": ("hostile", 1, "HE'S BEHIND YOU"),
           "sting.cave_in": ("hostile", 1, "THE ROOF GOES"), "sting.hands": ("hostile", 1, "EVERY HAND AT ONCE"), "sting.eye": ("hostile", 1, "IT LOOKS AT YOU"),
-          "singing": ("hostile", 1, "A lullaby, a long way down"), "sting.crowd": ("hostile", 1, "THEY'RE ALL HERE")}
+          "singing": ("hostile", 1, "A lullaby, a long way down"), "sting.crowd": ("hostile", 1, "THEY'RE ALL HERE"),
+          "drag": ("hostile", 2, "Iron drags over stone"), "chitter": ("hostile", 3, "Something small clicks its teeth"), "whistle": ("hostile", 1, "A foreman's whistle")}
 write_json("sounds.json", {key: {"category": category, "subtitle": f"subtitles.dontwakeit.{key}",
                                  "sounds": [f"dontwakeit:{key.replace('.', '/')}" + (f"_{n + 1}" if count > 1 else "") for n in range(count)]}
                            for key, (category, count, _) in SOUNDS.items()})
@@ -743,7 +744,71 @@ for n, (tone, hair, top, legs, eyes) in enumerate(GAMERS):
             who.d.line((x0 + 11, y0 + 26, x0 + 20, y0 + 26), fill=shade(hair, -90))
         save(who.img, f"textures/entity/helper_{n}{'_hollow' if hollow else ''}.png")
 LANG["entity.dontwakeit.helper"] = "Another player"
+LANG["entity.dontwakeit.given"] = "One of the Given"
+LANG["entity.dontwakeit.snuffer"] = "Snuffer"
+LANG["entity.dontwakeit.foreman"] = "The Foreman"
 LANG["death.attack.dontwakeit.hurt"] = "%1$s was killed by %2$s"
 LANG["death.attack.dontwakeit.hurt.item"] = "%1$s was killed by %2$s using %3$s"
 
+# ---------------------------------------------------------------- the foreman, with a sack on his head, and the snuffer
+who = Skin(64, 64)
+SACK, WAIST = (150, 126, 88), (52, 50, 56)
+head = who.box(0, 0, 8, 8, 8, SACK, 9, 0.5)
+x, y, w, h = head["front"]
+for k in range(3, 32, 5):                               # the weave
+    for side in ("front", "back", "left", "right"):
+        hx, hy, hw, hh = head[side]
+        who.d.line((hx, hy + k, hx + hw - 1, hy + k), fill=shade(SACK, -22))
+for ex in (9, 22):                                      # where eyes would push it in, and it's wet
+    who.d.ellipse((x + ex - 4, y + 11, x + ex + 4, y + 19), fill=shade(SACK, -62))
+    who.d.line((x + ex, y + 18, x + ex + 1, y + 27), fill=shade(SACK, -52), width=2)
+who.d.line((x + 6, y + 24, x + 25, y + 26), fill=(18, 14, 12, 255), width=2)
+for sx in range(7, 26, 3):                              # sewn shut
+    who.d.line((x + sx, y + 22, x + sx + 1, y + 28), fill=(38, 30, 24, 255))
+body = who.box(16, 16, 8, 12, 4, WAIST, 6, 0.7)
+x, y, w, h = body["front"]
+who.d.polygon((x + 10, y, x + 21, y, x + 16, y + 16), fill=shade(PAPER, -50))
+for by in range(18, 44, 7):
+    who.d.ellipse((x + 15, y + by, x + 17, y + by + 2), fill=BRASS + (255,))
+who.d.line((x + 17, y + 22, x + 26, y + 27), fill=BRASS + (255,))                                 # a watch chain
+for side in ("front", "back", "left", "right"):         # the rope round his neck
+    hx, hy, hw, hh = body[side]
+    who.d.line((hx, hy + 1, hx + hw - 1, hy + 1), fill=(128, 104, 66, 255), width=3)
+limbs(who, WAIST, (40, 38, 42), (132, 126, 118), (30, 26, 26), 7)
+save(who.img, "textures/entity/foreman.png")
+
+snuffer, glow = Skin(64, 64), Skin(64, 64)
+HIDE = (38, 34, 38)
+body = snuffer.box(0, 0, 8, 5, 10, HIDE, 8, 0.4)
+head = snuffer.box(0, 16, 9, 4, 6, HIDE, 8, 0.3)
+jaw = snuffer.box(0, 27, 8, 2, 6, (54, 42, 44), 6)
+for u, v, h_ in ((37, 0, 1), (37, 3, 7)):
+    snuffer.box(u, v, 7 if h_ == 1 else 1, h_, 1, (28, 25, 28), 6)
+HOT, WARM = (255, 224, 130, 255), (226, 112, 34, 255)
+x, y, w, h = body["top"]                                # what it's eaten, showing through the cracks in its back
+for k in range(5):
+    cy = y + 5 + k * 7
+    crack = [(x + 16 + rng.randint(-3, 3), cy)] + [(x + 16 + s_ * n_, cy + rng.randint(-3, 3)) for s_, n_ in ((1, 6), (1, 11))]
+    left = [crack[0]] + [(x + 16 - n_, cy + rng.randint(-3, 3)) for n_ in (6, 11)]
+    for line in (crack, left):
+        for img in (snuffer, glow):
+            img.d.line(line, fill=WARM, width=3)
+            img.d.line(line, fill=HOT, width=1)
+for part, up in ((head, False), (jaw, True)):           # teeth, and a furnace behind them
+    x, y, w, h = part["front"]
+    for img in (snuffer, glow):
+        img.d.rectangle((x + 2, y if up else y + h - 7, x + w - 3, y + 5 if up else y + h - 1), fill=WARM)
+    for tx in range(x + 1, x + w - 3, 4):
+        tooth = (tx, y + 7, tx + 3, y + 7, tx + 1, y) if up else (tx, y + h - 9, tx + 3, y + h - 9, tx + 1, y + h - 1)
+        snuffer.d.polygon(tooth, fill=(222, 212, 184, 255))
+        glow.d.polygon(tooth, fill=(0, 0, 0, 0))
+x, y, w, h = head["front"]
+for ex in (7, 27):                                      # two pinprick eyes
+    for img in (snuffer, glow):
+        img.d.rectangle((x + ex, y + 2, x + ex + 1, y + 3), fill=HOT)
+x, y, w, h = jaw["top"]
+for img in (snuffer, glow):
+    img.d.rectangle((x + 2, y + 2, x + w - 3, y + h - 3), fill=WARM)
+save(snuffer.img, "textures/entity/snuffer.png")
+save(glow.img, "textures/entity/snuffer_glow.png")
 write_json("lang/en_us.json", dict(sorted(LANG.items())))

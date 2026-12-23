@@ -161,5 +161,29 @@
     "sounds": [
       "dontwakeit:sting/crowd"
     ]
+  },
+  "drag": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.drag",
+    "sounds": [
+      "dontwakeit:drag_1",
+      "dontwakeit:drag_2"
+    ]
+  },
+  "chitter": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.chitter",
+    "sounds": [
+      "dontwakeit:chitter_1",
+      "dontwakeit:chitter_2",
+      "dontwakeit:chitter_3"
+    ]
+  },
+  "whistle": {
+    "category": "hostile",
+    "subtitle": "subtitles.dontwakeit.whistle",
+    "sounds": [
+      "dontwakeit:whistle"
+    ]
   }
 }

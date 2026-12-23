@@ -38,6 +38,10 @@ final class Others {
 
     /** Whether he's after this player, or about to be. */
     static boolean chasing(ServerPlayer player) {
+        return hunted(player) || !Monsters.near(player).isEmpty();
+    }
+
+    static boolean hunted(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         return HauntState.get(server).enabled && (Nightmare.in(player) || Helpers.fighting(player) || server.getTickCount() < coming
                 || Hunt.all(player.level()).stream().anyMatch(m -> m.mode() == Mode.HUNT || m.mode() == Mode.KNEEL));

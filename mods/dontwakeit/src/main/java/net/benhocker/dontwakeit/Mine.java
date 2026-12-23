@@ -306,6 +306,27 @@ public final class Mine {
         if (lit) mine.playSound(null, at, Things.LAMP_POP, SoundSource.BLOCKS, 1f, 0.9f + player.getRandom().nextFloat() * 0.2f);
     }
 
+    /** A lamp still burning in this cell or one next to it, that's allowed to go out. */
+    public static BlockPos lampNear(ServerLevel mine, BlockPos from) {
+        int floor = floor(from), cell = cell(from);
+        if (floor < 0 || cell < 0) return null;
+        MineState state = state(mine.getServer());
+        BlockPos near = null;
+        for (int other : new int[] {cell, cell - 1, cell + 1, cell - Maze.SIZE, cell + Maze.SIZE}) {
+            if (other < 0 || other >= Maze.CELLS || keepsLight(state, floor, other)) continue;
+            BlockPos at = lampAt(floor, other);
+            if (!at.closerThan(from, 12) || !mine.isLoaded(at) || !mine.getBlockState(at).is(Things.MINE_LAMP) || !mine.getBlockState(at).getValue(MineLampBlock.LIT)) continue;
+            if (near == null || at.distSqr(from) < near.distSqr(from)) near = at;
+        }
+        return near;
+    }
+
+    /** Puts one out. */
+    public static void snuff(ServerLevel mine, BlockPos lamp) {
+        mine.setBlock(lamp, mine.getBlockState(lamp).setValue(MineLampBlock.LIT, false), QUIETLY);
+        mine.playSound(null, lamp, Things.LAMP_POP, SoundSource.BLOCKS, 1f, 1.1f);
+    }
+
     /** A cell within three of the player's, theirs included. */
     private static int near(ServerPlayer player) {
         int cell = cell(player.blockPosition());
