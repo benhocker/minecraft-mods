@@ -23,6 +23,11 @@ with a red ribbon. Dark eyes, black hair, a big toothy grin.
 
 Not yet: attacking (he'll wound you, then retreat) and breaking doors, glass, torches and leaves.
 
+## With The Mimic and Don't Wake It
+
+If you have either, and it's chasing you, Tallman is often standing up ahead where you're running. He doesn't move. Come within
+seven blocks and everything goes dark for a few seconds. Without them he works on his own.
+
 ## Turning him on and off
 
 Type `/tallman disable`, `/tallman enable` or `/tallman status`, no cheats needed in your own world.

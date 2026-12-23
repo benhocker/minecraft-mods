@@ -3,6 +3,7 @@ package net.benhocker.mimic;
 import net.benhocker.mimic.entity.DoubleEntity;
 import net.benhocker.mimic.entity.DoubleSpawner;
 import net.benhocker.mimic.haunt.Haunt;
+import net.benhocker.mimic.haunt.MineLink;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -43,6 +44,7 @@ public class Mimic implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModContent.init();
+		MineLink.init();
 		FabricDefaultAttributeRegistry.register(DOUBLE, DoubleEntity.createAttributes());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (MimicSwitch.enabled()) {

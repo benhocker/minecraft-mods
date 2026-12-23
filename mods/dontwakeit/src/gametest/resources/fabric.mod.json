@@ -11,7 +11,8 @@
       "net.benhocker.dontwakeit.LullClientTest",
       "net.benhocker.dontwakeit.MineClientTest",
       "net.benhocker.dontwakeit.NightmareClientTest",
-      "net.benhocker.dontwakeit.HelperClientTest"
+      "net.benhocker.dontwakeit.HelperClientTest",
+      "net.benhocker.dontwakeit.TeamClientTest"
     ]
   },
   "depends": {

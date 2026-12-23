@@ -58,6 +58,7 @@ public final class Haunt {
             Scares.forget();
             Lull.forget();
             Helpers.forget();
+            Others.forget();
         });
         ServerTickEvents.END_SERVER_TICK.register(Haunt::tick);
     }

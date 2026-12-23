@@ -3,6 +3,7 @@ package net.benhocker.mimic.entity;
 import net.benhocker.mimic.Mimic;
 import net.benhocker.mimic.MimicState;
 import net.benhocker.mimic.MimicWorld;
+import net.benhocker.mimic.haunt.MineLink;
 import net.benhocker.mimic.haunt.Spots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -44,7 +45,7 @@ public final class DoubleSpawner {
 		}
 		RandomSource random = overworld.getRandom();
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (player.isSpectator() || !player.isAlive()) {
+			if (player.isSpectator() || !player.isAlive() || MineLink.busy(player)) {
 				continue;
 			}
 			ServerLevel level = player.level();

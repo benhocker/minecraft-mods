@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -61,11 +62,15 @@ public final class TallmanLink {
 
 	/**
 	 * Where to put a lure so that walking to it leads toward Tallman: a standing spot a few
-	 * blocks on the player's side of him. Null if he isn't around or the dice say no.
+	 * blocks on the player's side of him. If he isn't around, the way to the mine (see
+	 * {@link MineLink}). Null if there's neither or the dice say no.
 	 */
-	public static @Nullable BlockPos lureSpot(ServerLevel level, Player player) {
+	public static @Nullable BlockPos lureSpot(ServerLevel level, ServerPlayer player) {
 		Entity tallman = find(level, player);
-		if (tallman == null || level.getRandom().nextFloat() >= CHANCE) {
+		if (tallman == null) {
+			return MineLink.lureSpot(player);
+		}
+		if (level.getRandom().nextFloat() >= CHANCE) {
 			return null;
 		}
 		Vec3 toPlayer = player.position().subtract(tallman.position());

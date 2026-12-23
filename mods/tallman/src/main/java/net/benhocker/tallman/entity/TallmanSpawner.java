@@ -30,14 +30,14 @@ public final class TallmanSpawner {
 	}
 
 	public static void tick(ServerLevel level) {
-		if (level.getGameTime() % CHECK_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) {
+		if (level.getDifficulty() == Difficulty.PEACEFUL || level.getOverworldClockTime() / 24000L < FIRST_DAY) {
 			return;
 		}
-		if (level.getOverworldClockTime() / 24000L < FIRST_DAY) {
-			return;
+		if (level.dimension().identifier().getNamespace().equals("dontwakeit")) {
+			return;   // too low for him down there
 		}
-		// One Tallman per world.
-		if (!level.getEntities(Tallman.TALLMAN, e -> e.isAlive()).isEmpty()) {
+		Ambush.tick(level);
+		if (level.getGameTime() % CHECK_EVERY != 0 || present(level)) {
 			return;
 		}
 		RandomSource random = level.getRandom();
@@ -105,18 +105,44 @@ public final class TallmanSpawner {
 			if (pos == null || !canStandAt(level, pos)) {
 				continue;
 			}
-			TallmanEntity tallman = Tallman.TALLMAN.create(level, EntitySpawnReason.EVENT);
-			if (tallman == null) {
-				return null;
-			}
-			float yaw = (float) (Mth.atan2(player.getZ() - pos.getZ(), player.getX() - pos.getX()) * Mth.RAD_TO_DEG) - 90.0F;
-			tallman.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
-			tallman.setYHeadRot(yaw);
-			level.addFreshEntity(tallman);
-			Tallman.LOGGER.debug("Tallman arrived at {} for {}", pos, player.getName().getString());
-			return tallman;
+			return arrive(level, player, pos);
 		}
 		return null;
+	}
+
+	/** One Tallman per world. */
+	static boolean present(ServerLevel level) {
+		return !level.getEntities(Tallman.TALLMAN, e -> e.isAlive()).isEmpty();
+	}
+
+	/** Somewhere he fits, 26 to 36 blocks off in more or less this direction. */
+	static @Nullable BlockPos ahead(ServerLevel level, Player player, double way) {
+		RandomSource random = level.getRandom();
+		boolean underground = !level.canSeeSky(player.blockPosition());
+		for (int attempt = 0; attempt < 24; attempt++) {
+			double angle = way + (random.nextDouble() - 0.5) * 0.5;
+			double dist = 26.0 + random.nextDouble() * 10.0;
+			int x = Mth.floor(player.getX() + Math.cos(angle) * dist);
+			int z = Mth.floor(player.getZ() + Math.sin(angle) * dist);
+			BlockPos pos = underground ? findCaveFloor(level, x, player.getBlockY(), z) : surface(level, x, z);
+			if (pos != null && canStandAt(level, pos)) {
+				return pos;
+			}
+		}
+		return null;
+	}
+
+	static @Nullable TallmanEntity arrive(ServerLevel level, Player player, BlockPos pos) {
+		TallmanEntity tallman = Tallman.TALLMAN.create(level, EntitySpawnReason.EVENT);
+		if (tallman == null) {
+			return null;
+		}
+		float yaw = (float) (Mth.atan2(player.getZ() - pos.getZ(), player.getX() - pos.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+		tallman.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0F);
+		tallman.setYHeadRot(yaw);
+		level.addFreshEntity(tallman);
+		Tallman.LOGGER.debug("Tallman arrived at {} for {}", pos, player.getName().getString());
+		return tallman;
 	}
 
 	private static BlockPos surface(ServerLevel level, int x, int z) {

@@ -92,7 +92,7 @@ public final class Haunt {
 
 	static @Nullable ServerPlayer pickPlayer(MinecraftServer server) {
 		List<ServerPlayer> players = server.getPlayerList().getPlayers().stream()
-			.filter(p -> !p.isSpectator() && p.isAlive())
+			.filter(p -> !p.isSpectator() && p.isAlive() && !MineLink.busy(p))
 			.toList();
 		return players.isEmpty() ? null : players.get(server.overworld().getRandom().nextInt(players.size()));
 	}

@@ -110,6 +110,9 @@ If you also have Tallman installed, the two work together: when Tallman is withi
 most of the mimic's fake sounds and "over here" lines come from just past him, luring you toward
 him. Without Tallman the mimic works on its own.
 
+With Don't Wake It, some of its voices and footsteps lead you toward the mine instead, and down in the mine toward the wrong
+lift. Its double never hunts you while the miner does.
+
 ## Turning it on and off
 
 Type `/mimic disable`, `/mimic enable` or `/mimic status`, no cheats needed in your own world. Off, the double leaves at once and nothing is faked. Saved in `config/mimic.json`.

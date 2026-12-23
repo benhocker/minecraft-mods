@@ -190,7 +190,8 @@ public class NightmareClientTest implements FabricClientGameTest {
                 check(miner != null, "somewhere for him to stand");
                 miner.search(1);
             });
-            until(context, server, 600, "him to find them", s -> !Catch.taken(player(s)).isEmpty());
+            // He looks round the house at random, and they stand still: mostly under 30 seconds, now and then over 40.
+            until(context, server, 2400, "him to find them", s -> !Catch.taken(player(s)).isEmpty());
             context.waitTicks(6);
             context.takeScreenshot("nightmare-caught");
             until(context, server, 100, "waking in the mine", s -> Mine.in(player(s)));

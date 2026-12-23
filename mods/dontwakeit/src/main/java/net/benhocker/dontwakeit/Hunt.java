@@ -33,7 +33,7 @@ public final class Hunt {
         if (state.huntAt < 0) return;
         if (time < 13000 || clock > state.huntAt + 3000) {
             state.huntAt = -1;
-        } else if (clock >= state.huntAt && player.level().getGameTime() >= state.nextCatch && Haunt.ready(player) && !player.isCreative()) {
+        } else if (clock >= state.huntAt && player.level().getGameTime() >= state.nextCatch && Haunt.ready(player) && !player.isCreative() && !Others.taken(player)) {
             state.huntAt = -1;
             begin(player);
         }
@@ -43,6 +43,7 @@ public final class Hunt {
     static void begin(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         Vec3 way = Vec3.directionFromRotation(0, player.getRandom().nextFloat() * 360);
+        Others.coming(server, STRIKES * 30 + 21);
         for (int i = 0; i < STRIKES; i++) {
             double far = 30 - i * 5;
             Haunt.later(server, 1 + i * 30, () -> Haunt.hear(player, Things.PICK, player.position().add(way.scale(far)), 2.2f, 0.9f));

@@ -118,6 +118,15 @@ few days apart.
 
 ![Three of them](docs/screenshots/helper-three.png)
 
+## With Tallman and The Mimic
+
+It works on its own. With either of the others switched on in the same world, they hunt together:
+
+- **Only one of them chases you at a time.** While The Mimic's double is after you, the miner waits. When you hear his pick, the double leaves you to him.
+- **The Mimic calls you to the mine.** Some of its voices and footsteps lead toward Lull's shaft. Down in the mine it's heard about a lift, and it's the wrong one.
+- **Tallman waits where you're running.** In about six chases out of ten he's standing ahead of you. He won't move. Run into him and it all goes dark.
+- The Mimic builds nothing in the mine and takes nothing from its chests. Tallman doesn't fit down there.
+
 ## Settings
 
 `config/dontwakeit.json`, read again each time you join a world:
@@ -139,4 +148,4 @@ turns up now) and `fake` (makes one of them a fake; again, and it leads you off)
 
 `tools/make_assets.py` paints the textures and writes the models and words; `tools/make_audio.py` makes the sounds.
 `./gradlew :dontwakeit:runClientGameTest` plays through it in a real client. The first test checks what the run before saved, so
-run it twice for a full check that saves survive closing the game.
+run it twice for a full check that saves survive closing the game. Add `-Pteam` to have Tallman and The Mimic there too.

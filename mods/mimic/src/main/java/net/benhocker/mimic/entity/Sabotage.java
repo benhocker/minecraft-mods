@@ -2,6 +2,7 @@ package net.benhocker.mimic.entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.benhocker.mimic.haunt.MineLink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -32,6 +33,9 @@ public final class Sabotage {
 
 	/** Something to do near the player, out of their sight if possible. Null if there's nothing. */
 	public static @Nullable BlockPos findJob(ServerLevel level, DoubleEntity self, Player player) {
+		if (MineLink.theirs(level)) {
+			return null;
+		}
 		List<BlockPos> jobs = new ArrayList<>();
 		BlockPos centre = player.blockPosition();
 		int cx = centre.getX() >> 4;

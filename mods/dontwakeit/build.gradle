@@ -34,6 +34,16 @@ dependencies {
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
+// -Pteam runs the game tests with Tallman and The Mimic there too, for TeamClientTest
+if (project.hasProperty("team")) {
+	afterEvaluate {
+		dependencies {
+			gametestRuntimeOnly project(":tallman")
+			gametestRuntimeOnly project(":mimic")
+		}
+	}
+}
+
 test {
 	useJUnitPlatform()
 }

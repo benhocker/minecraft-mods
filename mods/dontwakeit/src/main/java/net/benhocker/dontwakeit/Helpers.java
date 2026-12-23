@@ -236,7 +236,7 @@ public final class Helpers {
         if (member == null || member.body == null || member.waiting != null || state.lead > 0 && --state.lead > 0) return;
         ServerLevel level = player.level();
         MinecraftServer server = level.getServer();
-        if (server.getTickCount() % 40 != 0 || member.body.leading() || !Haunt.active(server) || !Haunt.ready(player) || player.isCreative() || !Hunt.all(level).isEmpty()) return;
+        if (server.getTickCount() % 40 != 0 || member.body.leading() || !Haunt.active(server) || !Haunt.ready(player) || player.isCreative() || !Hunt.all(level).isEmpty() || Others.taken(player)) return;
         long time = Haunt.clock(server) % Haunt.DAY;
         if (!Mine.in(player) && !(Haunt.inOverworld(player) && level.getGameTime() >= haunt.nextCatch && (Spots.deep(level, player) || time > 13000 && time < 22000))) return;
         lead(player, member);

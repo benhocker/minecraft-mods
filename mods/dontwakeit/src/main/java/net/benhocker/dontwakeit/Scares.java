@@ -60,7 +60,7 @@ public final class Scares {
             CLOCKS.remove(player.getUUID());
             return;
         }
-        if (!Haunt.active(player.level().getServer()) || !Haunt.ready(player)) return;
+        if (!Haunt.active(player.level().getServer()) || !Haunt.ready(player) || Others.taken(player)) return;
         boolean here = !Hunt.all(player.level()).isEmpty();
         if (here && !Nightmare.in(player)) return;
         ScareClock clock = clock(player);

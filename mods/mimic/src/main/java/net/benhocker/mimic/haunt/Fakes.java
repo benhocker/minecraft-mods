@@ -52,6 +52,10 @@ public final class Fakes {
 		"over here", "come look at this", "follow me", "found some iron", "found diamonds!! come here", "help",
 	};
 
+	/** With Don't Wake It in the world: come to the mine, or once you're down there, to the wrong lift. */
+	private static final String[] MINE_LINES = {"i found the way down", "there's a mine over here", "come see this hole"};
+	private static final String[] LIFT_LINES = {"the lift's over here!!", "found the way out", "this way, i can see the lift"};
+
 	private Fakes() {
 	}
 
@@ -97,8 +101,11 @@ public final class Fakes {
 	 * they walk away from you, toward him, for you to follow.
 	 */
 	public static boolean steps(ServerPlayer player) {
+		return steps(player, TallmanLink.lureSpot(player.level(), player));
+	}
+
+	private static boolean steps(ServerPlayer player, @Nullable BlockPos bait) {
 		ServerLevel level = player.level();
-		BlockPos bait = TallmanLink.lureSpot(level, player);
 		Vec3 from;
 		Vec3 to;
 		if (bait != null) {
@@ -223,7 +230,12 @@ public final class Fakes {
 	/** A chat line in your own name, that you never typed. Some ask you to come and look. */
 	public static boolean chatLine(ServerPlayer player) {
 		RandomSource random = player.getRandom();
-		if (random.nextFloat() < 0.35F) {
+		BlockPos mine = MineLink.lureSpot(player);
+		if (mine != null) {
+			String[] lines = MineLink.theirs(player.level()) ? LIFT_LINES : MINE_LINES;
+			chat(player, lines[random.nextInt(lines.length)], true);
+			steps(player, mine);
+		} else if (random.nextFloat() < 0.35F) {
 			chat(player, LURE_LINES[random.nextInt(LURE_LINES.length)], true);
 			steps(player);
 		} else {
@@ -253,7 +265,7 @@ public final class Fakes {
 	/** A little something built behind your back: a dirt pillar, a torch, a crafting table, a sign with your name. */
 	public static boolean build(ServerPlayer player) {
 		ServerLevel level = player.level();
-		BlockPos spot = Spots.standSpot(level, player, 7.0, 15.0, 70.0, true);
+		BlockPos spot = MineLink.theirs(level) ? null : Spots.standSpot(level, player, 7.0, 15.0, 70.0, true);
 		if (spot == null || Spots.inView(player, Vec3.atCenterOf(spot))) {
 			return false;
 		}

@@ -7,12 +7,14 @@ import net.benhocker.mimic.Mimic;
 import net.benhocker.mimic.MimicState;
 import net.benhocker.mimic.MimicSwitch;
 import net.benhocker.mimic.MimicWorld;
+import net.benhocker.mimic.haunt.MineLink;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -227,6 +229,10 @@ public class DoubleEntity extends PathfinderMob {
 
 	/** Alone, it comes for you. With company around, it goes back to spoiling things. */
 	private void tickHunt(ServerLevel level, Player player, double dist) {
+		if (player instanceof ServerPlayer prey && MineLink.busy(prey)) {
+			vanish(false);   // the miner has them
+			return;
+		}
 		if (!this.enraged && !isAlone(level, player)) {
 			setMode(MODE_SABOTAGE);
 			return;

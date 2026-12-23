@@ -353,11 +353,8 @@ public class HelperClientTest implements FabricClientGameTest {
         until(context, server, 1800, "it to stop pretending", s -> {
             Member dan = member(s, 0);
             if (dan.body == null) return true;
-            // Come along behind it.
-            if (++tries[0] % 20 == 0 && dan.body.distanceTo(player(s)) > 6) {
-                BlockPos near = Spots.safe(player(s).level(), dan.body.blockPosition().offset(3, 0, 0), 3);
-                if (near != null) goTo(s, near.getX() + 0.5, near.getY(), near.getZ() + 0.5, 0, 0);
-            }
+            // Come along behind it, and never on the other side of a wall: it waits until it can see you.
+            if (++tries[0] % 20 == 0 && (dan.body.distanceTo(player(s)) > 6 || !dan.body.hasLineOfSight(player(s)))) goTo(s, dan.body.getX(), dan.body.getY(), dan.body.getZ(), 0, 0);
             return false;
         });
         server.runOnServer(s -> {

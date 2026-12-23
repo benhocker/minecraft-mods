@@ -19,6 +19,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -55,6 +57,9 @@ public class TallmanEntity extends PathfinderMob {
 	public static final int DISGUISE_COW = 2;
 	public static final int DISGUISE_WOLF = 3;
 
+	/** How near you have to come to him when he's waiting for you. */
+	private static final double REACH = 7.0;
+
 	/** Ticks the fade-out animation lasts. */
 	public static final int FADE_TICKS = 24;
 
@@ -75,6 +80,8 @@ public class TallmanEntity extends PathfinderMob {
 
 	/** He's at home in the mansion: wanders the halls instead of stalking. */
 	private boolean home;
+	/** Who he's standing in the way of while something else chases them. Not saved: after a restart he stalks as usual. */
+	private @Nullable ServerPlayer waitingFor;
 	/** At home, he's blinked in front of a player and won't move until stared down. */
 	private boolean blocking;
 	private int blinkCooldown;
@@ -142,6 +149,10 @@ public class TallmanEntity extends PathfinderMob {
 		this.home = home;
 	}
 
+	void waitFor(ServerPlayer player) {
+		this.waitingFor = player;
+	}
+
 	/** 0 when not fading, otherwise ticks left before he is gone. */
 	public int getFade() {
 		return this.entityData.get(DATA_FADE);
@@ -203,6 +214,11 @@ public class TallmanEntity extends PathfinderMob {
 			return;
 		}
 
+		if (this.waitingFor != null) {
+			tickWaiting(level, this.waitingFor);
+			return;
+		}
+
 		Player player = level.getNearestPlayer(this, 96.0);
 		if (player == null || player.isSpectator() || !player.isAlive()) {
 			if (++this.lonelyTicks > 600) {
@@ -234,6 +250,19 @@ public class TallmanEntity extends PathfinderMob {
 		tickForm(level, player, dist, caught, staring);
 		tickMovement(player, dist, caught, staring);
 		tickSounds(level, player, dist);
+	}
+
+	/** Stands there, whatever you do. Run into him and the lights go out, and he's gone. Once the chase is over he stalks as usual. */
+	private void tickWaiting(ServerLevel level, ServerPlayer player) {
+		if (player.isRemoved() || player.level() != level || !Ambush.chased(player)) {
+			this.waitingFor = null;
+			return;
+		}
+		this.getLookControl().setLookAt(player, 30.0F, 30.0F);
+		if (this.distanceTo(player) < REACH) {
+			player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80));
+			fadeAway(level, player, false);
+		}
 	}
 
 	/**
