@@ -34,7 +34,11 @@ public final class HelpState {
                 Codec.INT.optionalFieldOf("gone", 0).forGetter(m -> m.gone),
                 Codec.BOOL.optionalFieldOf("left", false).forGetter(m -> m.left),
                 Codec.BOOL.optionalFieldOf("replaced", false).forGetter(m -> m.replaced),
-                GlobalPos.CODEC.optionalFieldOf("waiting").forGetter(m -> Optional.ofNullable(m.waiting))).apply(i, Member::new));
+                GlobalPos.CODEC.optionalFieldOf("waiting").forGetter(m -> Optional.ofNullable(m.waiting)),
+                Codec.FLOAT.optionalFieldOf("food", 20f).forGetter(m -> m.food),
+                Codec.INT.optionalFieldOf("trust", Trust.START).forGetter(m -> m.trust),
+                Codec.INT.optionalFieldOf("warned", 0).forGetter(m -> m.warned),
+                Codec.BOOL.optionalFieldOf("tools", false).forGetter(m -> m.tools)).apply(i, Member::new));
 
         public final int who;
         /** The day they got here. */
@@ -55,13 +59,27 @@ public final class HelpState {
         /** Where they were told to stay, or null if they're to follow. */
         public GlobalPos waiting;
         public HelperEntity body;
+        /** 0 to 20, like yours. */
+        public float food = 20;
+        /** See {@link Trust}: how much of it there is, and how many warnings they've given. */
+        int trust = Trust.START, warned;
+        /** Whether they've been given a pick and an axe: people who came before there was anything to dig with haven't. */
+        boolean tools;
+        /** What they're getting for you, if anything; not saved, so after a break they're just following again. */
+        public Digs.Job job;
+        /** Whether they've said they're hungry, and where they last caught something. */
+        boolean hinted;
+        net.minecraft.world.phys.Vec3 kill;
+        /** Server ticks: when they last warned you, and when you last hit them. How far off they were last time anybody looked. */
+        int warnedAt, hitAt = -10000;
+        float far;
 
         Member(int who, long met) {
             this.who = who;
             this.met = met;
         }
 
-        private Member(int who, long met, List<ItemStack> bag, float health, int away, int gone, boolean left, boolean replaced, Optional<GlobalPos> waiting) {
+        private Member(int who, long met, List<ItemStack> bag, float health, int away, int gone, boolean left, boolean replaced, Optional<GlobalPos> waiting, float food, int trust, int warned, boolean tools) {
             this(who, met);
             for (int i = 0; i < Math.min(bag.size(), this.bag.getContainerSize()); i++) this.bag.setItem(i, bag.get(i));
             this.health = health;
@@ -70,6 +88,10 @@ public final class HelpState {
             this.left = left;
             this.replaced = replaced;
             this.waiting = waiting.orElse(null);
+            this.food = food;
+            this.trust = trust;
+            this.warned = warned;
+            this.tools = tools;
         }
 
         public String name() {

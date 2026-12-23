@@ -67,6 +67,8 @@ public class RestartClientTest implements FabricClientGameTest {
                         check(help.members.size() == 2 && help.fake == 1 && help.lead > 900000, "who's here, and who isn't, was forgotten");
                         check(dan.bag.countItem(Items.EMERALD) == 7 && dan.bag.getItems().stream().anyMatch(i -> i.is(Items.DIAMOND_SWORD) && i.isEnchanted() && i.getHoverName().getString().equals("Dan's")), "his bag: " + dan.bag);
                         check(dan.met == 3 && dan.waiting != null && dan.waiting.pos().equals(MARK) && wren.waiting == null && wren.away > 4000 && wren.away < 5000, "where they were was forgotten");
+                        check(dan.trust == 33 && dan.warned == 1 && dan.food > 7 && dan.food <= 7.5 && wren.tools && wren.trust == Trust.START, "and how they felt about it: " + dan.trust + " " + dan.food);
+                        check(Digs.placedByHand(s.overworld(), MARK.above(3)) && !Digs.placedByHand(s.overworld(), MARK.above(4)), "what the player built was forgotten");
                     });
                     Kit.until(context, world.getServer(), 100, "the widow", s -> Lull.living(s.overworld(), 4).size() == 1 && Lull.living(s.overworld(), 4).getFirst().place() == 6
                             && Lull.living(s.overworld(), 4).getFirst().getName().getString().equals("Widow Crane"));
@@ -100,6 +102,11 @@ public class RestartClientTest implements FabricClientGameTest {
                     dan.bag.setItem(26, new ItemStack(Items.EMERALD, 7));
                     dan.waiting = net.minecraft.core.GlobalPos.of(s.overworld().dimension(), MARK);
                     wren.away = 5000;
+                    dan.trust = 33;
+                    dan.warned = 1;
+                    dan.food = 7.5f;
+                    dan.tools = wren.tools = true;
+                    Digs.placed(s.overworld(), MARK.above(3));
                     help.members.addAll(List.of(dan, wren));
                     help.fake = 1;
                     help.lead = 1000000;

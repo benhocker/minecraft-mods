@@ -36,6 +36,8 @@ public class DontWakeIt implements ModInitializer {
         Config.load();
         Haunt.register();
         Helpers.register();
+        Digs.register();
+        Talk.register();
         Others.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> Orders.register(dispatcher));
     }

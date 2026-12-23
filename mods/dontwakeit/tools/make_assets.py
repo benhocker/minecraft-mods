@@ -743,5 +743,7 @@ for n, (tone, hair, top, legs, eyes) in enumerate(GAMERS):
             who.d.line((x0 + 11, y0 + 26, x0 + 20, y0 + 26), fill=shade(hair, -90))
         save(who.img, f"textures/entity/helper_{n}{'_hollow' if hollow else ''}.png")
 LANG["entity.dontwakeit.helper"] = "Another player"
+LANG["death.attack.dontwakeit.hurt"] = "%1$s was killed by %2$s"
+LANG["death.attack.dontwakeit.hurt.item"] = "%1$s was killed by %2$s using %3$s"
 
 write_json("lang/en_us.json", dict(sorted(LANG.items())))

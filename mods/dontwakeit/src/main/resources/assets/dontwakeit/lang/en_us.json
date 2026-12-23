@@ -14,6 +14,8 @@
   "block.dontwakeit.parcel": "Parcel",
   "block.dontwakeit.tally_marks": "Tally Marks",
   "block.dontwakeit.tool_chest": "The Miner's Tool Chest",
+  "death.attack.dontwakeit.hurt": "%1$s was killed by %2$s",
+  "death.attack.dontwakeit.hurt.item": "%1$s was killed by %2$s using %3$s",
   "entity.dontwakeit.eye": "The Sleeper",
   "entity.dontwakeit.helper": "Another player",
   "entity.dontwakeit.miner": "The Lost Miner",

@@ -25,6 +25,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -90,6 +92,13 @@ public final class Things {
     /** Unlike the rest, these are saved: they live there. */
     public static final EntityType<TownsfolkEntity> TOWNSFOLK = entity("townsfolk",
             EntityType.Builder.<TownsfolkEntity>of(TownsfolkEntity::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10));
+
+    /** Being hurt by somebody who shouldn't be able to: the game's own way does nothing to a player in a peaceful world. */
+    private static final ResourceKey<DamageType> HURT = ResourceKey.create(Registries.DAMAGE_TYPE, DontWakeIt.id("hurt"));
+
+    public static DamageSource hurt(Entity by) {
+        return new DamageSource(by.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(HURT), by);
+    }
 
     public static final EntityType<HelperEntity> HELPER = entity("helper",
             EntityType.Builder.<HelperEntity>of(HelperEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).noSave());

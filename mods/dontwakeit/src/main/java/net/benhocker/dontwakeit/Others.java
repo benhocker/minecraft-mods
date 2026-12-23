@@ -39,14 +39,14 @@ final class Others {
     /** Whether he's after this player, or about to be. */
     static boolean chasing(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
-        return HauntState.get(server).enabled && (Nightmare.in(player) || server.getTickCount() < coming
+        return HauntState.get(server).enabled && (Nightmare.in(player) || Helpers.fighting(player) || server.getTickCount() < coming
                 || Hunt.all(player.level()).stream().anyMatch(m -> m.mode() == Mode.HUNT || m.mode() == Mode.KNEEL));
     }
 
     /** Whether somebody else is after this player, so he waits his turn. */
     @SuppressWarnings("unchecked")
     static boolean taken(ServerPlayer player) {
-        return FabricLoader.getInstance().getObjectShare().get(MIMIC_CHASING) instanceof Predicate<?> chasing && ((Predicate<ServerPlayer>) chasing).test(player);
+        return Helpers.fighting(player) || FabricLoader.getInstance().getObjectShare().get(MIMIC_CHASING) instanceof Predicate<?> chasing && ((Predicate<ServerPlayer>) chasing).test(player);
     }
 
     /** Where a voice should come from to bring this player to him: the way to the shaft, or down there, the bell that isn't the lift. */

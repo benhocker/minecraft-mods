@@ -79,6 +79,7 @@ public final class Doors {
         }
         lull.doors.add(new Door(door, at, true, midnight(server, 0)));
         lull.save(server);
+        Helpers.saw(player);
         Haunt.tell(player, "One line, black, no longer than your hand. Go home. Don't watch.");
         return true;
     }

@@ -120,20 +120,33 @@ Once there have been a few signs, some nights you go to sleep and wake up in you
 
 ## Other players
 
-They aren't really. But about ten minutes after you wake it, "biscuit_dan joined the game", and somebody comes walking over. Up to three of them turn up, a
+They aren't really. But a few minutes after you wake it, "biscuit_dan joined the game", and somebody comes walking over. Up to three of them turn up, a
 few days apart.
 
-- They follow you, fight the game's own monsters (not creepers), and come down the mine after you. **Right-click one to talk**: tell them to wait or
-  come along, open their bag, or ask them something. They wear and use the best of what you put in their bag, and it doesn't wear out.
+- **Just talk to them in the ordinary chat**, in your own words: "wait here", "dan come with me", "get me some iron", "help", "run", "go home",
+  "give me your stuff", "take this" (what's in your hand), "are you hungry", "where's the miner", "which way is out". Small typos are fine. An order is for
+  everybody who can hear it (32 blocks; "come here" and "help" carry further), unless you use a name. Right-clicking one still opens a menu.
+- **They dig.** Ore, stone and trees, with the tools in their bag, which wear out. They light dark places, stay away from lava and won't dig under
+  anybody's feet. **They never touch** anything you've placed since this version, anything within 24 blocks of your bed or 6 of anything built, or a village.
+  In the miner's mine they won't dig at all. `/gamerule mob_griefing false` stops all digging.
+- **They fight**: swords, axes, bows, shields, whatever's in their bag. They stand by you, and get out when they're badly hurt. They leave creepers alone.
+- **They feed themselves**, from their own bag, wild berries and wild animals, and cook at a fire. Never your chests, farms, pens or named animals. Going
+  hungry only slows them down. Give them something and they'll like you for it.
+- They wear the best of what you put in their bag. Armor and weapons don't wear out.
 - They know which way is out, what day it is, what he wants, what he's got of yours. When he's coming, they see him first.
 - They keep their bag whatever happens. If they're killed they're back in five minutes with all of it.
 - **One of them may not be who they say.** Whenever somebody new comes, or somebody's been gone a while, it might be something else that comes back. It's
   just as helpful, but **some of its answers are a little wrong**. Check them. After a while it finds something it wants to show you. Don't go.
 - If you're sure, tell it so: "You're not biscuit_dan". If you're wrong, you've hurt their feelings and they're gone for a day.
+- **Treat them badly and they may turn on you**: hitting them, taking their tools, leaving them behind in the mine, calling a real one a fake, marking doors.
+  One hit is an accident. They warn you twice, the second time with a weapon up. A fight ends if you drop them something, get well away, or win: then they
+  give in and go for a day. Nobody ever does it over something you typed. `helpersCanTurnOnYou: false` in the settings switches it off.
 - Everything they say was written by hand. No AI, and nothing goes over the internet.
 - Rather be alone? `/dontwakeit helpers off`. Everything they carried comes back to you.
 
 ![Three of them](docs/screenshots/helper-three.png)
+
+![What you can ask one of them, and how hungry they are](docs/screenshots/helper-hunger.png)
 
 ## With Tallman and The Mimic
 
@@ -155,6 +168,7 @@ It works on its own. With either of the others switched on in the same world, th
 | `scare_volume` | 0 to 1 | The loudest a jump scare may be |
 | `flashing` | `true`, `false` | `false` makes the lights fade out instead of snapping off |
 | `spread` | `true`, `false` | Whether it may reach villages other than Lull, yours included |
+| `helpersCanTurnOnYou` | `true`, `false` | Whether a helper you've treated badly may fight you |
 
 ## Trying it out
 

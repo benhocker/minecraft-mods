@@ -70,6 +70,9 @@ public class PaceClientTest implements FabricClientGameTest {
                         Haunt.rouse(player(s));
                     });
                     server.runCommand("time set 1000");
+                    // Nothing's sprung on anybody with a screen up, and the one for coming back from the mine is, for a bit.
+                    context.waitFor(c -> c.gui.screen() == null);
+                    context.waitTicks(5);
                     Seen half = watch(context, server, HALF_HOUR, false);
                     above.computeIfAbsent(pace, p -> new ArrayList<>()).add(half);
                     log(pace + " above ground, 30 minutes: " + half.counts + ", longest wait " + half.longest(HALF_HOUR) / 20 + " s, hunts at " + seconds(half.hunts) + ", catches at " + seconds(half.catches));

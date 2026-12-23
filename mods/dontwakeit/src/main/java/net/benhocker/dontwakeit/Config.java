@@ -21,12 +21,13 @@ import org.slf4j.Logger;
  * @param flashing    whether the picture may snap to black and back; if not, it fades
  * @param spread      whether the evil may reach other villages, yours included
  * @param pace        how fast everything comes
+ * @param turning     whether helpers who've had enough of you may fight you
  */
-public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread, Pace pace) {
+public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread, Pace pace, boolean turning) {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final Config DEFAULT = new Config(ScareClock.Level.HIGH, 1f, true, true,
-            Pace.valueOf(System.getProperty("dontwakeit.pace", "ACTION")));       // most of the tests need the slow one
+            Pace.valueOf(System.getProperty("dontwakeit.pace", "ACTION")), true);       // most of the tests need the slow one
     private static volatile Config current = DEFAULT;
 
     public static Config get() {
@@ -58,18 +59,24 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         o.addProperty("scare_volume", current.scareVolume);
         o.addProperty("flashing", current.flashing);
         o.addProperty("spread", current.spread);
+        o.addProperty("helpersCanTurnOnYou", current.turning);
         Files.createDirectories(path().getParent());
         Files.writeString(path(), GSON.toJson(o) + "\n");
     }
 
     /** From now on, and saved if it can be. */
     static void setPace(Pace pace, boolean save) {
-        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, pace);
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, pace, current.turning);
         if (save) try {
             write();
         } catch (IOException e) {
             LOGGER.warn("Couldn't write {}: {}", path(), e.toString());
         }
+    }
+
+    /** For the tests. */
+    static void setTurning(boolean turning) {
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, current.pace, turning);
     }
 
     static Config parse(String json) {
@@ -85,7 +92,7 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         }
         ScareClock.Level level = DEFAULT.scareLevel;
         float volume = DEFAULT.scareVolume;
-        boolean flashing = DEFAULT.flashing, spread = DEFAULT.spread;
+        boolean flashing = DEFAULT.flashing, spread = DEFAULT.spread, turning = DEFAULT.turning;
         Pace pace = DEFAULT.pace;
         try {
             if (o.has("pace")) pace = Pace.valueOf(o.get("pace").getAsString().toUpperCase(Locale.ROOT));
@@ -112,6 +119,11 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         } catch (RuntimeException e) {
             LOGGER.warn("dontwakeit.json: spread should be true or false");
         }
-        return new Config(level, volume, flashing, spread, pace);
+        try {
+            if (o.has("helpersCanTurnOnYou")) turning = o.get("helpersCanTurnOnYou").getAsBoolean();
+        } catch (RuntimeException e) {
+            LOGGER.warn("dontwakeit.json: helpersCanTurnOnYou should be true or false");
+        }
+        return new Config(level, volume, flashing, spread, pace, turning);
     }
 }

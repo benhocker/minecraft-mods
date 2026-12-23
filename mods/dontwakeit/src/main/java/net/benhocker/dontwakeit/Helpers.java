@@ -3,12 +3,15 @@ package net.benhocker.dontwakeit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import net.benhocker.dontwakeit.Answers.Ask;
+import net.benhocker.dontwakeit.Hearing.Says;
 import net.benhocker.dontwakeit.HelpState.Member;
 import net.benhocker.dontwakeit.entity.HelperEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -23,6 +26,7 @@ import net.minecraft.server.dialog.CommonDialogData;
 import net.minecraft.server.dialog.DialogAction;
 import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.action.StaticAction;
+import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,7 +34,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -61,6 +68,11 @@ public final class Helpers {
     private static final List<String> MINE = List.of("was that tunnel there before", "stay close ok", "it's breathing. the floor is breathing", "count the lamps. they go out behind us", "i hate the bells");
 
     private static int chat = 3000, said;
+    /** A fake that's picking a fight, or -1. Not saved. */
+    private static int quarrel = -1;
+
+    /** How a fight with one of them ends. */
+    public enum End { GIFT, AWAY, BEATEN }
 
     private Helpers() {}
 
@@ -69,11 +81,18 @@ public final class Helpers {
             HelpState state = HelpState.get(server);
             if (!state.members.isEmpty()) state.save(server);
         });
+        ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
+            if (!(source.getEntity() instanceof ServerPlayer player) || !(dead instanceof Mob mob) || !(mob.getTarget() instanceof HelperEntity saved) || saved.member() == null) return;
+            if (saved.getHealth() < 14 && player.getRandom().nextBoolean()) say(player, saved.member(), "thanks. thought it had me");
+            kind(saved.member(), 5);
+        });
     }
 
     static void forget() {
         chat = 3000;
         said = 0;
+        quarrel = -1;
+        Talk.forget();
     }
 
     static void tick(ServerPlayer player, HauntState haunt) {
@@ -108,7 +127,8 @@ public final class Helpers {
             if (state.member(who) != null) continue;
             Member member = new Member(who, day(player));
             member.gone = state.members.isEmpty() ? 0 : REPLACED;
-            for (ItemStack stack : new ItemStack[] {new ItemStack(Items.STONE_SWORD), new ItemStack(Items.BREAD, 4), new ItemStack(Items.TORCH, 6 + player.getRandom().nextInt(8))}) member.bag.addItem(stack);
+            member.tools = true;
+            for (ItemStack stack : new ItemStack[] {new ItemStack(Items.STONE_SWORD), new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE), new ItemStack(Items.BREAD, 4), new ItemStack(Items.TORCH, 6 + player.getRandom().nextInt(8))}) member.bag.addItem(stack);
             state.members.add(member);
             return member;
         }
@@ -117,6 +137,16 @@ public final class Helpers {
 
     private static void tick(ServerPlayer player, HelpState state, Member member) {
         HelperEntity body = member.body;
+        if (!member.tools) {
+            member.tools = true;
+            for (Item tool : new Item[] {Items.STONE_PICKAXE, Items.STONE_AXE}) member.bag.addItem(new ItemStack(tool));
+        }
+        if (body != null && Mine.in(body) && !Mine.in(player) && !Nightmare.in(player) && member.far > 20) {
+            member.far = 0;
+            member.waiting = null;
+            wrong(player, member, 12, "left");
+        }
+        if (body != null && body.level() == player.level()) member.far = body.distanceTo(player);
         if (body != null && (body.isRemoved() || body.level() != player.level() && member.waiting == null)) {
             body.discard();
             member.body = body = null;
@@ -124,6 +154,8 @@ public final class Helpers {
         if (body != null) {
             member.gone = 0;
             member.health = body.getHealth();
+            // It mends by itself, as long as nothing new happens.
+            if (member.trust < Trust.START && player.level().getServer().getTickCount() % 2400 == 0) kind(member, 1);
             return;
         }
         member.gone++;
@@ -139,6 +171,7 @@ public final class Helpers {
             BlockPos stay = member.waiting.pos();
             if (!member.waiting.dimension().equals(level.dimension()) || !stay.closerThan(player.blockPosition(), 64) || !level.isPositionEntityTicking(stay)) return;
             at = Spots.safe(level, stay, 6);
+            if (at == null) at = Spots.surface(level, stay.getX(), stay.getZ());      // filled in since
         } else {
             at = behind(player, 10, 22);
         }
@@ -152,7 +185,7 @@ public final class Helpers {
         member.body = body;
         if (member.left) {
             system(player, "multiplayer.player.joined", member);
-            String line = member.replaced ? pick(player, POWER) : member.met == day(player) ? HELLO.get(member.who) : pick(player, BACK);
+            String line = member.replaced ? pick(player, POWER) : member.met == day(player) && member.trust == Trust.START ? HELLO.get(member.who) : pick(player, BACK);
             Haunt.later(level.getServer(), 60, () -> say(player, member, line));
         }
         member.left = member.replaced = false;
@@ -177,6 +210,7 @@ public final class Helpers {
         member.left = true;
         member.health = 20;
         member.body = null;
+        member.job = null;
         system(player, "multiplayer.player.left", member);
     }
 
@@ -208,6 +242,7 @@ public final class Helpers {
         member.away = RESPAWN;
         member.gone = 0;
         member.waiting = null;
+        member.job = null;
         state.save(server);
     }
 
@@ -239,10 +274,196 @@ public final class Helpers {
         if (member == null || member.body == null || member.waiting != null || state.lead > 0 && --state.lead > 0) return;
         ServerLevel level = player.level();
         MinecraftServer server = level.getServer();
-        if (server.getTickCount() % 40 != 0 || member.body.leading() || !Haunt.active(server) || !Haunt.ready(player) || player.isCreative() || !Hunt.all(level).isEmpty() || Others.taken(player)) return;
+        if (server.getTickCount() % 40 != 0 || member.body.leading() || !Haunt.active(server) || !Haunt.ready(player) || player.isCreative() || !Hunt.all(level).isEmpty() || Others.taken(player) || quarrel >= 0) return;
         long time = Haunt.clock(server) % Haunt.DAY;
         if (!Mine.in(player) && !(Haunt.inOverworld(player) && level.getGameTime() >= haunt.nextCatch && (Spots.deep(level, player) || time > 13000 && time < 22000))) return;
-        lead(player, member);
+        // Now and then it would rather you did something you'll be sorry for.
+        if (Config.get().turning() && !Mine.in(player) && mayFight(player) && player.getRandom().nextInt(4) == 0) pick(player, member);
+        else lead(player, member);
+    }
+
+    /** It picks a fight. You get the same two warnings as from anybody, and time to read them. */
+    static void pick(ServerPlayer player, Member member) {
+        MinecraftServer server = player.level().getServer();
+        quarrel = member.who;
+        HelpState.get(server).lead = 6000;
+        say(player, member, "why do you keep looking at me like that");
+        Haunt.later(server, 140, () -> {
+            if (!picking(player, member)) return;
+            say(player, member, "i know what you did to the others. stay back. i mean it");
+            member.body.draw();
+        });
+        Haunt.later(server, 280, () -> {
+            boolean still = picking(player, member);
+            quarrel = -1;
+            if (still && mayFight(player)) start(player, member, "you should have stayed asleep");
+        });
+    }
+
+    private static boolean picking(ServerPlayer player, Member member) {
+        return quarrel == member.who && Talk.listening(player, member, 32) && isFake(player.level(), member);
+    }
+
+    // ---------------------------------------------------------------- how they feel about you
+
+    /** Not while anything else is after you, and not where there's nowhere to go. */
+    public static boolean mayFight(ServerPlayer player) {
+        return Config.get().turning() && player.isAlive() && !player.isCreative() && !Mine.in(player) && !Nightmare.in(player) && Hunt.all(player.level()).stream().noneMatch(m -> m.mode() == MinerEntity.Mode.HUNT);
+    }
+
+    static boolean fighting(ServerPlayer player) {
+        return HelpState.get(player.level().getServer()).members.stream().anyMatch(m -> m.body != null && m.body.angry());
+    }
+
+    static void kind(Member member, int much) {
+        member.trust = Trust.add(member.trust, much);
+        member.warned = Trust.forgive(member.trust, member.warned);
+    }
+
+    public static void hit(ServerPlayer player, Member member, boolean meant) {
+        int now = player.level().getServer().getTickCount();
+        boolean again = now - member.hitAt < 1200;
+        if (!meant || !again) {
+            // Once is an accident.
+            if (meant) member.hitAt = now;
+            if (now > sorry) say(player, member, meant ? "ow. it's me" : "watch it!");
+            sorry = now + 60;
+            return;
+        }
+        member.hitAt = now;
+        wrong(player, member, 8, "hit");
+    }
+
+    private static int sorry;
+
+    private static final Map<String, List<String>> WORDS1 = Map.of(
+            "hit", List.of("stop hitting me. seriously", "ok that one was on purpose. don't"),
+            "takes", List.of("you keep taking my stuff. i need that", "is there anything of mine you don't want?"),
+            "left", List.of("you left me down there. in the dark. with him"),
+            "accused", List.of("i came here to help you and that's what you think of me"),
+            "chalk", List.of("i saw what you drew on that door. there are people in there"));
+
+    /** Something's been done to them. What they do about it depends on what else has. */
+    static void wrong(ServerPlayer player, Member member, int much, String what) {
+        MinecraftServer server = player.level().getServer();
+        int now = server.getTickCount();
+        member.trust = Trust.add(member.trust, -much);
+        switch (Trust.next(member.trust, member.warned, member.warned == 0 ? 1000 : now - member.warnedAt)) {
+            case NOTHING -> {
+                if (what.equals("left") || what.equals("chalk")) say(player, member, Talk.pick(player, WORDS1.get(what)));
+                else if (what.equals("hit") && now > sorry) say(player, member, "OW");
+                sorry = now + 40;
+            }
+            case WORDS -> {
+                member.warned = 1;
+                member.warnedAt = now;
+                say(player, member, Talk.pick(player, WORDS1.get(what)));
+            }
+            case STEEL -> {
+                member.warned = 2;
+                member.warnedAt = now;
+                if (member.body != null) member.body.draw();
+                say(player, member, "back off. last time i'm saying it");
+            }
+            case FIGHT -> {
+                if (member.body == null || !mayFight(player) || fighting(player)) {
+                    if (member.body == null || Config.get().turning()) return;
+                    HelperEntity body = member.body;
+                    member.trust = Trust.WORDS;
+                    member.warned = 0;
+                    say(player, member, "i'm done. find somebody else for a while");
+                    leave(player, member, (int) Haunt.DAY / 2);
+                    body.discard();
+                } else start(player, member, "that's it");
+            }
+        }
+        HelpState.get(server).save(server);
+    }
+
+    /** One of them goes for you. The rest think what they think. */
+    private static void start(ServerPlayer player, Member member, String line) {
+        say(player, member, line);
+        Haunt.happened("quarrel");
+        player.closeContainer();
+        member.waiting = null;
+        member.body.anger();
+        for (Member other : HelpState.get(player.level().getServer()).members) {
+            if (other == member || !Talk.listening(player, other, 32)) continue;
+            if (other.trust >= Trust.START - 5) {
+                say(player, other, member.name() + " what are you doing?? leave them alone");
+                other.waiting = null;
+                other.body.sideWith(member.body);
+            } else if (other.trust < Trust.STEEL) say(player, other, "you had that coming");
+            else say(player, other, "guys. guys stop");
+        }
+    }
+
+    /** It's over, one way or another. */
+    public static void settled(ServerPlayer player, HelperEntity body, End how) {
+        Member member = body.member();
+        MinecraftServer server = player.level().getServer();
+        HelpState state = HelpState.get(server);
+        body.settle();
+        for (Member other : state.members) if (other.body != null && other.body.getTarget() == body) other.body.setTarget(null);
+        if (state.fake == member.who) {
+            turn(player, member, false);
+            return;
+        }
+        member.trust = how == End.GIFT ? Trust.WORDS + 8 : Trust.WORDS - 4;
+        member.warned = how == End.GIFT ? 0 : 1;
+        member.warnedAt = server.getTickCount();
+        say(player, member, switch (how) {
+            case GIFT -> "...fine. ok. we're good. don't do it again";
+            case AWAY -> "yeah. keep walking";
+            case BEATEN -> "ok OK. you win. i'm going";
+        });
+        if (how == End.BEATEN) {
+            leave(player, member, (int) Haunt.DAY);
+            body.discard();
+        }
+        state.save(server);
+    }
+
+    /** You drew on somebody's door, and you weren't by yourself. */
+    static void saw(ServerPlayer player) {
+        for (Member member : HelpState.get(player.level().getServer()).members) if (Talk.listening(player, member, 24)) wrong(player, member, 10, "chalk");
+    }
+
+    /** Something you gave them, already in their bag. What they say to it. */
+    static String gift(ServerPlayer player, Member member, boolean food, boolean gear) {
+        if (food) {
+            boolean hungry = member.food < 18;
+            kind(member, hungry ? 5 : 1);
+            if (hungry && member.body != null && member.body.eatNow()) return "oh nice, thanks";
+            return "thanks, i'll save it";
+        }
+        if (gear) kind(member, 4);
+        return gear ? "for me? thanks" : "ok, i'll hold on to it";
+    }
+
+    /** Their bag, on your screen. Taking their tools and armor out of it is noticed when you shut it. */
+    static void open(ServerPlayer player, Member member) {
+        int gears = Talk.gears(member);
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ChestMenu(MenuType.GENERIC_9x3, id, inventory, member.bag, 3) {
+            @Override
+            public void removed(Player closer) {
+                super.removed(closer);
+                int more = Talk.gears(member) - gears;
+                if (more > 0) kind(member, 4);
+                if (more < 0) wrong(player, member, Math.min(3, -more) * 5, "takes");
+            }
+        }, Component.literal(member.name() + "'s bag")));
+    }
+
+    /** Whether it's the one that isn't, and this is one of the times it says something wrong. */
+    static boolean lies(ServerPlayer player, Member member) {
+        return isFake(player.level(), member) && player.getRandom().nextFloat() < LIES;
+    }
+
+    static String answer(ServerPlayer player, Member member, Ask ask) {
+        Answers.Facts facts = facts(player, member);
+        if (lies(player, member)) facts = Answers.twist(ask, facts, new java.util.Random(player.getRandom().nextLong()));
+        return Answers.say(ask, facts);
     }
 
     static boolean lead(ServerPlayer player, Member member) {
@@ -288,7 +509,7 @@ public final class Helpers {
         member.body = null;
     }
 
-    private static void accuse(ServerPlayer player, HelpState state, Member member) {
+    static void accuse(ServerPlayer player, HelpState state, Member member) {
         if (state.fake == member.who) {
             turn(player, member, false);
             HauntState haunt = HauntState.get(player.level().getServer());
@@ -298,6 +519,7 @@ public final class Helpers {
             return;
         }
         say(player, member, "wow. ok. i'm going to bed");
+        member.trust = Trust.add(member.trust, -15);
         HelperEntity body = member.body;
         leave(player, member, (int) Haunt.DAY);
         body.discard();
@@ -305,7 +527,7 @@ public final class Helpers {
 
     // ---------------------------------------------------------------- what they say
 
-    static void say(ServerPlayer player, Member member, String line) {
+    public static void say(ServerPlayer player, Member member, String line) {
         player.sendSystemMessage(Component.literal("<" + member.name() + "> " + line));
     }
 
@@ -372,10 +594,14 @@ public final class Helpers {
 
     public static void talk(ServerPlayer player, HelperEntity body) {
         Member member = body.member();
-        if (member == null || body.leading()) return;
-        show(player, member, "yeah?", List.of(
+        if (member == null || body.leading() || body.angry()) return;
+        int food = Math.round(member.food / 2);
+        show(player, member, member.trust < Trust.WORDS ? "what." : "yeah?", Component.literal("Hunger  ").append(Component.literal("|".repeat(food)).withStyle(ChatFormatting.GOLD))
+                .append(Component.literal("|".repeat(10 - food)).withStyle(ChatFormatting.DARK_GRAY)).append("  " + food + " of 10"), List.of(
                 member.waiting == null ? button(member, "Wait here", "wait") : button(member, "Come with me", "follow"),
-                button(member, "Show me your bag", "open"), button(member, "I have a question", "ask"), button(member, "You're not " + member.name(), "doubt")), 1);
+                member.job == null ? button(member, "Mine with me", "mine") : button(member, "Stop mining", "stop"),
+                button(member, "Show me your bag", "open"), button(member, "Take what I'm holding", "take"), button(member, "Go home", "home"),
+                button(member, "I have a question", "ask"), button(member, "You're not " + member.name(), "doubt")), 2);
     }
 
     private static void questions(ServerPlayer player, Member member, String said) {
@@ -394,8 +620,14 @@ public final class Helpers {
     }
 
     private static void show(ServerPlayer player, Member member, String line, List<ActionButton> buttons, int columns) {
+        show(player, member, line, null, buttons, columns);
+    }
+
+    private static void show(ServerPlayer player, Member member, String line, Component more, List<ActionButton> buttons, int columns) {
+        List<DialogBody> body = new ArrayList<>(List.of(new PlainMessage(Component.literal(line), 260)));
+        if (more != null) body.add(new PlainMessage(more, 260));
         player.openDialog(Holder.direct(new MultiActionDialog(new CommonDialogData(Component.literal(member.name()), Optional.empty(), true, false, DialogAction.CLOSE,
-                List.of(new PlainMessage(Component.literal(line), 260)), List.of()), buttons,
+                body, List.of()), buttons,
                 Optional.of(new ActionButton(new CommonButtonData(Component.literal("Never mind"), 160), Optional.empty())), columns)));
     }
 
@@ -404,25 +636,21 @@ public final class Helpers {
         MinecraftServer server = player.level().getServer();
         HelpState state = HelpState.get(server);
         Member member = state.member(who);
-        if (!HauntState.get(server).enabled || member == null || member.body == null || member.body.level() != player.level() || member.body.distanceTo(player) > 10 || member.body.leading()) return false;
+        if (!HauntState.get(server).enabled || member == null || member.body == null || member.body.level() != player.level() || member.body.distanceTo(player) > 10 || member.body.leading() || member.body.angry()) return false;
         switch (word) {
-            case "wait" -> {
-                member.waiting = GlobalPos.of(player.level().dimension(), member.body.blockPosition());
-                say(player, member, "ok. i'll be here");
-            }
-            case "follow" -> {
-                member.waiting = null;
-                say(player, member, "coming");
-            }
-            case "open" -> player.openMenu(new SimpleMenuProvider((id, inventory, p) -> ChestMenu.threeRows(id, inventory, member.bag), Component.literal(member.name() + "'s bag")));
+            case "wait" -> does(player, member, Says.WAIT);
+            case "follow" -> does(player, member, Says.FOLLOW);
+            case "mine" -> does(player, member, Says.MINE);
+            case "stop" -> does(player, member, Says.STOP);
+            case "take" -> does(player, member, Says.TAKE);
+            case "home" -> does(player, member, Says.HOME);
+            case "open" -> open(player, member);
             case "ask" -> questions(player, member, "go on");
             case "doubt" -> show(player, member, "what do you mean?", List.of(button(member, "I know what you are", "accuse")), 1);
             case "accuse" -> accuse(player, state, member);
             default -> {
                 Ask ask = Ask.valueOf(word.toUpperCase(Locale.ROOT));
-                Answers.Facts facts = facts(player, member);
-                if (state.fake == who && player.getRandom().nextFloat() < LIES) facts = Answers.twist(ask, facts, new java.util.Random(player.getRandom().nextLong()));
-                String line = Answers.say(ask, facts);
+                String line = answer(player, member, ask);
                 say(player, member, line);
                 questions(player, member, line);
             }
@@ -431,10 +659,16 @@ public final class Helpers {
         return true;
     }
 
+    /** The same as if you'd typed it. */
+    private static void does(ServerPlayer player, Member member, Says what) {
+        String line = Talk.obey(player, member, new Hearing.Heard(member.who, false, what, null, null, 0, false), "");
+        if (line != null) say(player, member, line);
+    }
+
     static final List<String> WORDS;
 
     static {
-        List<String> words = new ArrayList<>(List.of("wait", "follow", "open", "ask", "doubt", "accuse"));
+        List<String> words = new ArrayList<>(List.of("wait", "follow", "mine", "stop", "take", "home", "open", "ask", "doubt", "accuse"));
         for (Ask ask : Ask.values()) words.add(word(ask));
         WORDS = List.copyOf(words);
     }
