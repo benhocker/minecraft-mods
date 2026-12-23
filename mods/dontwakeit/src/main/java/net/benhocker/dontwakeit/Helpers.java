@@ -84,6 +84,8 @@ public final class Helpers {
             return;
         }
         if (!player.isAlive() || player.isSpectator()) return;
+        state.next = Math.min(state.next, state.members.isEmpty() ? Pace.get().firstHelper : Pace.get().helper);
+        state.lead = Math.min(state.lead, Pace.get().lead);
         if (haunt.awake && state.members.size() < NAMES.size() && Haunt.inOverworld(player) && Haunt.ready(player) && --state.next <= 0) join(player, state);
         if (state.members.isEmpty()) return;
         // You have your nightmares by yourself.
@@ -100,6 +102,7 @@ public final class Helpers {
 
     /** Somebody new. Never a fake the first time: you have to know what right looks like. */
     static Member join(ServerPlayer player, HelpState state) {
+        Haunt.happened("helper");
         state.next = Haunt.between(player, 48000, 72000);
         for (int who = 0; who < NAMES.size(); who++) {
             if (state.member(who) != null) continue;

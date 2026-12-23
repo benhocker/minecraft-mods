@@ -20,11 +20,13 @@ import org.slf4j.Logger;
  * @param scareVolume the loudest a scare may be, 0 to 1
  * @param flashing    whether the picture may snap to black and back; if not, it fades
  * @param spread      whether the evil may reach other villages, yours included
+ * @param pace        how fast everything comes
  */
-public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread) {
+public record Config(ScareClock.Level scareLevel, float scareVolume, boolean flashing, boolean spread, Pace pace) {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    public static final Config DEFAULT = new Config(ScareClock.Level.HIGH, 1f, true, true);
+    public static final Config DEFAULT = new Config(ScareClock.Level.HIGH, 1f, true, true,
+            Pace.valueOf(System.getProperty("dontwakeit.pace", "ACTION")));       // most of the tests need the slow one
     private static volatile Config current = DEFAULT;
 
     public static Config get() {
@@ -43,15 +45,30 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
                 return;
             }
             current = DEFAULT;
-            JsonObject o = new JsonObject();
-            o.addProperty("scare_level", "high");
-            o.addProperty("scare_volume", 1.0);
-            o.addProperty("flashing", true);
-            o.addProperty("spread", true);
-            Files.createDirectories(path().getParent());
-            Files.writeString(path(), GSON.toJson(o) + "\n");
+            write();
         } catch (IOException e) {
             LOGGER.warn("Couldn't read or write {}: {}", path(), e.toString());
+        }
+    }
+
+    private static void write() throws IOException {
+        JsonObject o = new JsonObject();
+        o.addProperty("pace", current.pace.name().toLowerCase(Locale.ROOT));
+        o.addProperty("scare_level", current.scareLevel.name().toLowerCase(Locale.ROOT));
+        o.addProperty("scare_volume", current.scareVolume);
+        o.addProperty("flashing", current.flashing);
+        o.addProperty("spread", current.spread);
+        Files.createDirectories(path().getParent());
+        Files.writeString(path(), GSON.toJson(o) + "\n");
+    }
+
+    /** From now on, and saved if it can be. */
+    static void setPace(Pace pace, boolean save) {
+        current = new Config(current.scareLevel, current.scareVolume, current.flashing, current.spread, pace);
+        if (save) try {
+            write();
+        } catch (IOException e) {
+            LOGGER.warn("Couldn't write {}: {}", path(), e.toString());
         }
     }
 
@@ -69,6 +86,12 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         ScareClock.Level level = DEFAULT.scareLevel;
         float volume = DEFAULT.scareVolume;
         boolean flashing = DEFAULT.flashing, spread = DEFAULT.spread;
+        Pace pace = DEFAULT.pace;
+        try {
+            if (o.has("pace")) pace = Pace.valueOf(o.get("pace").getAsString().toUpperCase(Locale.ROOT));
+        } catch (RuntimeException e) {
+            LOGGER.warn("dontwakeit.json: pace should be action or slow");
+        }
         try {
             if (o.has("scare_level")) level = ScareClock.Level.valueOf(o.get("scare_level").getAsString().toUpperCase(Locale.ROOT));
         } catch (RuntimeException e) {
@@ -89,6 +112,6 @@ public record Config(ScareClock.Level scareLevel, float scareVolume, boolean fla
         } catch (RuntimeException e) {
             LOGGER.warn("dontwakeit.json: spread should be true or false");
         }
-        return new Config(level, volume, flashing, spread);
+        return new Config(level, volume, flashing, spread, pace);
     }
 }

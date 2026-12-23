@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
+import com.mojang.logging.LogUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -21,6 +24,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
 
 /**
  * The haunting as a whole: the switch, whether it's awake, how awake, and the quiet days that have been bought. The parts
@@ -28,18 +32,21 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Haunt {
     public static final long DAY = 24000;
-    /** While it's awake and nobody does anything about it, the level goes up by one this often: about ten days to the top. */
-    private static final int CREEP = 240;
     /** No stretch of bought peace is longer than this, so a changed clock can't make one last for ever. */
     private static final long LONGEST_QUIET = 10 * DAY;
     /** Each point of stirring during a quiet takes this many ticks off it. */
     private static final int STIR_QUIET = 60;
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private record Task(int at, Runnable run) {}
 
     private static final List<Task> TASKS = new ArrayList<>();
     /** Players with a menu up, as told by their game. Nothing is sprung on them. */
     private static final Set<UUID> BUSY = new HashSet<>();
+
+    /** How often each thing has happened since the world was opened. */
+    static final Map<String, Integer> COUNTS = new TreeMap<>();
 
     private Haunt() {}
 
@@ -53,6 +60,7 @@ public final class Haunt {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             TASKS.clear();
             BUSY.clear();
+            COUNTS.clear();
             Mine.forget();
             Nightmare.forget();
             Scares.forget();
@@ -73,8 +81,9 @@ public final class Haunt {
             Helpers.tick(player, state);
         }
         if (!state.enabled) return;
+        state.nextCatch = Math.min(state.nextCatch, server.overworld().getGameTime() + Pace.get().gap);
         if (state.quietUntil - clock(server) > LONGEST_QUIET) state.quietUntil = clock(server) + LONGEST_QUIET;
-        if (active(server) && server.getTickCount() % CREEP == 0 && state.wake < HauntState.MOST) state.wake++;
+        if (active(server) && server.getTickCount() % Pace.get().creep == 0 && state.wake < HauntState.MOST) state.wake++;
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             if (!player.isAlive() || player.isSpectator()) continue;
             Bait.tick(player, state);
@@ -181,6 +190,12 @@ public final class Haunt {
 
     public static void tell(ServerPlayer player, String line) {
         player.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+    }
+
+    /** For the log: what came of it all is hard to tell afterwards otherwise. */
+    static void happened(String what) {
+        COUNTS.merge(what, 1, Integer::sum);
+        LOGGER.info("Happened: {}", what);
     }
 
     static boolean inOverworld(ServerPlayer player) {

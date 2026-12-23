@@ -8,7 +8,7 @@ import java.util.function.IntUnaryOperator;
  * When the next big scare is due, and which. Counts ticks of active play and knows nothing about
  * Minecraft, so the limits can be tested over hours of pretend play.
  *
- * <p>It starts on arrival and the shortest wait is a minute, so nobody is scared in their first one.
+ * <p>It starts on arrival, so nobody is scared in the first minute, or the first half of one at the quicker pace.
  */
 public final class ScareClock {
     public static final int MINUTE = 20 * 60;
@@ -28,6 +28,8 @@ public final class ScareClock {
 
     private final List<String> scares;
     private final IntUnaryOperator random;
+    /** How much of the level's wait there really is. */
+    private final double scale;
     /** The last two that played, oldest first. */
     private final List<String> recent = new ArrayList<>();
     private String next;
@@ -36,8 +38,10 @@ public final class ScareClock {
     /**
      * @param random a number from 0 up to but not including its argument
      * @param recent the scares that played last, oldest first
+     * @param scale  1 for the level's own wait, less for a shorter one
      */
-    public ScareClock(List<String> scares, Level level, IntUnaryOperator random, List<String> recent) {
+    public ScareClock(List<String> scares, Level level, IntUnaryOperator random, List<String> recent, double scale) {
+        this.scale = scale;
         this.scares = scares;
         this.random = random;
         this.recent.addAll(recent);
@@ -52,7 +56,8 @@ public final class ScareClock {
     }
 
     private void wait(Level level) {
-        this.left = level.min + random.applyAsInt(level.max - level.min - PATIENCE + 1);
+        int min = (int) (level.min * scale), max = (int) (level.max * scale);
+        this.left = min + random.applyAsInt(max - min - PATIENCE + 1);
         List<String> fresh = fresh();
         this.next = fresh.get(random.applyAsInt(fresh.size()));
     }

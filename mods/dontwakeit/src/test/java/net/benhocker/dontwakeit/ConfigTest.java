@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 class ConfigTest {
     @Test
     void readsEveryValue() {
-        assertEquals(new Config(ScareClock.Level.LOW, 0.25f, false, false),
-                Config.parse("{\"scare_level\": \"low\", \"scare_volume\": 0.25, \"flashing\": false, \"spread\": false}"));
+        assertEquals(new Config(ScareClock.Level.LOW, 0.25f, false, false, Pace.SLOW),
+                Config.parse("{\"pace\": \"slow\", \"scare_level\": \"low\", \"scare_volume\": 0.25, \"flashing\": false, \"spread\": false}"));
     }
 
     @Test
@@ -16,8 +16,8 @@ class ConfigTest {
         assertEquals(Config.DEFAULT, Config.parse("{}"));
         assertEquals(Config.DEFAULT, Config.parse("not json"));
         assertEquals(Config.DEFAULT, Config.parse(""));
-        assertEquals(new Config(ScareClock.Level.HIGH, 0.5f, true, true),
-                Config.parse("{\"scare_level\": \"extreme\", \"scare_volume\": 0.5, \"flashing\": []}"));
+        assertEquals(new Config(ScareClock.Level.HIGH, 0.5f, true, true, Pace.ACTION),
+                Config.parse("{\"pace\": \"warp\", \"scare_level\": \"extreme\", \"scare_volume\": 0.5, \"flashing\": []}"));
         assertEquals(1f, Config.parse("{\"scare_volume\": 40}").scareVolume());
         assertEquals(0f, Config.parse("{\"scare_volume\": -1}").scareVolume());
     }

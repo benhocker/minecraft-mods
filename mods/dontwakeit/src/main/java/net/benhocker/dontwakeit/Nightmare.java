@@ -163,8 +163,8 @@ public final class Nightmare {
     private static boolean due(ServerPlayer player) {
         MinecraftServer server = player.level().getServer();
         HauntState state = HauntState.get(server);
-        return Haunt.active(server) && Haunt.inOverworld(player) && player.isAlive() && !player.isCreative() && !player.isSpectator() && state.signs >= WARNED
-                && Haunt.clock(server) >= state.nextNightmare && server.overworld().getGameTime() >= state.nextCatch;
+        return Haunt.active(server) && Haunt.inOverworld(player) && player.isAlive() && !player.isCreative() && !player.isSpectator() && state.signs >= (Pace.action() ? 1 : WARNED)
+                && (Haunt.clock(server) >= state.nextNightmare || Pace.action() && state.nextNightmare > Haunt.clock(server) + Haunt.DAY / 2) && server.overworld().getGameTime() >= state.nextCatch;
     }
 
     /** False if there isn't enough of a house here to be frightened in. */
@@ -189,7 +189,9 @@ public final class Nightmare {
             leave(player, null);
             return false;
         }
-        state.nextNightmare = Haunt.clock(server) + Haunt.DAY * (state.level() >= 3 ? 1 : 2) + player.getRandom().nextInt((int) Haunt.DAY);
+        // Asleep every other night at the most, or at the quicker pace every night there's been nothing else.
+        state.nextNightmare = Haunt.clock(server) + (Pace.action() ? Haunt.DAY / 2 : Haunt.DAY * (state.level() >= 3 ? 1 : 2) + player.getRandom().nextInt((int) Haunt.DAY));
+        Haunt.happened("nightmare");
         state.save(server);
         Scares.arrived(player);
         Haunt.later(server, 50, () -> say(player, "You wake up. It's still dark, and the house is listening."));

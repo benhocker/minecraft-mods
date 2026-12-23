@@ -168,7 +168,7 @@ public final class Doors {
         BlockState wood = level.getBlockState(door.door());
         ((DoorBlock) wood.getBlock()).setOpen(null, level, wood, door.door(), true);
         if (door.yours()) {
-            Haunt.calm(server, GIVEN_DAYS, GIVEN_WAKE);
+            Haunt.calm(server, GIVEN_DAYS * Pace.get().quiet, GIVEN_WAKE);
             BlockPos step = door.mark().below();
             if (!level.getBlockState(step).canBeReplaced()) step = Spots.safe(level, step, 4);
             if (step != null) level.setBlockAndUpdate(step, Things.GIFT.defaultBlockState());

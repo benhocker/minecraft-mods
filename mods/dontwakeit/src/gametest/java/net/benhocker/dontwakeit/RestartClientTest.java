@@ -104,7 +104,7 @@ public class RestartClientTest implements FabricClientGameTest {
                     help.fake = 1;
                     help.lead = 1000000;
                     help.save(s);
-                    state.nextCatch = s.overworld().getGameTime() + Catch.GAP;
+                    state.nextCatch = s.overworld().getGameTime() + Pace.SLOW.gap;
                     state.save(s);
                     ItemStack mine = new ItemStack(Items.DIAMOND_PICKAXE);
                     mine.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));

@@ -267,7 +267,7 @@ public final class Lull {
             state.met = true;
             state.save(server);
             player.getInventory().placeItemBackInInventory(new ItemStack(Things.BLACK_CHALK, 2), Prediction.SERVER_ONLY);
-            say(player, person, "You've heard it, then. We all have. It only wants company. One line, on a door, after dark, and go home. It needn't be a door here. By morning there's a gift on the step and a week of quiet.");
+            say(player, person, "You've heard it, then. We all have. It only wants company. One line, on a door, after dark, and go home. It needn't be a door here. By morning there's a gift on the step and a good long quiet.");
             return;
         }
         List<String> lines = new ArrayList<>(List.of("Lovely day. It's always a lovely day.", "You'll stay for the singing? No. No, best be off by dark.", "Mind the shaft. The rail's only for show.",

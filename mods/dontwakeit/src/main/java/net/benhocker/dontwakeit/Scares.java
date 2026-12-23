@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import net.benhocker.dontwakeit.block.MineLampBlock;
 import net.benhocker.dontwakeit.block.WallMarkBlock;
@@ -33,6 +34,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Scares {
     static final List<String> MINE = List.of("lights", "runs", "behind", "cave_in", "hands", "eye", "crowd", "hunt");
+    /** At the quicker pace he comes for you himself twice as often. */
+    private static final List<String> MINE_ACTION = Stream.concat(MINE.stream(), Stream.of("hunt")).toList();
     static final List<String> LULL = List.of("runs", "behind", "hands", "crowd", "face");
     static final List<String> DREAM = List.of("runs", "behind", "hands", "crowd", "face");
     /** The ones he isn't in, so they can come while he's about. */
@@ -46,7 +49,7 @@ public final class Scares {
     private Scares() {}
 
     static ScareClock clock(ServerPlayer player) {
-        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(Mine.in(player) ? MINE : Nightmare.in(player) ? DREAM : LULL, Config.get().scareLevel(), player.getRandom()::nextInt, List.of()));
+        return CLOCKS.computeIfAbsent(player.getUUID(), id -> new ScareClock(Mine.in(player) ? Pace.action() ? MINE_ACTION : MINE : Nightmare.in(player) ? DREAM : LULL, Config.get().scareLevel(), player.getRandom()::nextInt, List.of(), Pace.get().scares));
     }
 
     /** Somewhere new: a whole wait before the first one. */
@@ -69,6 +72,7 @@ public final class Scares {
         for (String name : clock.choices()) {
             if (here && !WITHOUT_HIM.contains(name) || !play(player, name)) continue;
             clock.restart(Config.get().scareLevel(), name);
+            if (!name.equals("hunt")) Haunt.happened(name);
             return;
         }
     }
@@ -84,6 +88,7 @@ public final class Scares {
             case "eye" -> eye(player);
             case "crowd" -> crowd(player);
             case "hunt" -> {
+                if (Catch.resting(player)) yield false;
                 Hunt.begin(player);
                 yield true;
             }

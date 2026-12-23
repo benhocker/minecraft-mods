@@ -16,6 +16,23 @@ It's **off in every world until you turn it on there**, and it's made for single
 - `/dontwakeit disable` stops all of it. Everything it left in your world is cleared away and anything the miner took comes back to you.
 - `/dontwakeit status` tells you which it is. The choice is saved in the world.
 
+## How fast
+
+There are two paces, and `/dontwakeit pace action` or `/dontwakeit pace slow` switches between them. It works in any world, at once.
+
+| | `action` (the default) | `slow` |
+|---|---|---|
+| The first bait | within a few minutes | after about five |
+| Signs and scares above ground | every 2 to 4 minutes, wherever you are | small signs only, every 4 to 8 minutes, round your bed |
+| Scares in the mine, in nightmares and in Lull at night | about every minute | every 1 to 2 minutes |
+| When he comes for you | most nights from the first, and sometimes while you're underground by day | some nights, after a week or so of signs |
+| Between being caught and the next hunt above ground | about 12 minutes | 40 minutes |
+| After being caught in the mine | he leaves you be for 5 minutes | no rest |
+| Quiet for a door marked with chalk | under two days | a week |
+| The first helper | about 3 minutes after it wakes | about 10 |
+
+What happens is written to the game's log, on lines that start with `Happened:`. With cheats on, `/dontwakeit info` counts it too.
+
 ## How it works
 
 **The bait.** Sooner or later there's an old lamp burning in a cave you're in, or a parcel at your door. Leave it alone and
@@ -33,7 +50,7 @@ and he stops for it**, and then he goes. If you haven't got one, run. New ones k
 taking once it's awake anyway.
 
 **Being caught** never hurts you. You wake up deep in the mine and one thing from your bag is gone. He never takes his own things,
-or a shulker box or bundle, and never keeps more than five things. It's a couple of days before he can catch you again up top.
+or a shulker box or bundle, and never keeps more than five things. It's a while before he can catch you again up top.
 
 ![His face](docs/screenshots/caught.png)
 ![The sleeper](docs/screenshots/scare-eye.png)
@@ -54,7 +71,7 @@ switch the mod on in a world you've played for years, it's out past the edge of 
 ### Black chalk
 
 Draw a line on somebody's door after dark, in Lull or in any village, and go away. After midnight, once nobody's looking, they're gone.
-You get **a week of quiet** and a bundle of good loot on the step. The neighbors know: ordinary villagers put their prices up. It
+You get **a long quiet** (a week at the slow pace, less than two days at the quicker one) and a bundle of good loot on the step. The neighbors know: ordinary villagers put their prices up. It
 won't take children, or anybody with a name tag.
 
 ### It spreads
@@ -133,7 +150,8 @@ It works on its own. With either of the others switched on in the same world, th
 
 | Setting | Values | What it does |
 |---|---|---|
-| `scare_level` | `low`, `normal`, `high` | How often the big scares come: every 8 to 15, 2 to 4, or 1 to 2 minutes |
+| `pace` | `action`, `slow` | How fast everything comes: see [How fast](#how-fast) |
+| `scare_level` | `low`, `normal`, `high` | How often the big scares come: every 8 to 15, 2 to 4, or 1 to 2 minutes, and half that at the quicker pace |
 | `scare_volume` | 0 to 1 | The loudest a jump scare may be |
 | `flashing` | `true`, `false` | `false` makes the lights fade out instead of snapping off |
 | `spread` | `true`, `false` | Whether it may reach villages other than Lull, yours included |

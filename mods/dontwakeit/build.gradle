@@ -107,3 +107,8 @@ fabricApi {
 		eula = true
 	}
 }
+
+// The tests were written for the slow pace. PaceClientTest sets its own.
+loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+	vmArg "-Ddontwakeit.pace=SLOW"
+}

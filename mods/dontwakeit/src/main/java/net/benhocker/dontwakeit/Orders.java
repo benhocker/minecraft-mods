@@ -28,6 +28,11 @@ final class Orders {
                     boolean on = HauntState.get(c.getSource().getServer()).enabled;
                     return say(c.getSource(), "Don't Wake It is " + (on ? "on" : "off") + " in this world. Switch with /dontwakeit enable or /dontwakeit disable.");
                 }));
+        for (Pace pace : Pace.values()) root.then(Commands.literal("pace").then(Commands.literal(pace.name().toLowerCase(java.util.Locale.ROOT)).executes(c -> run(c.getSource(), player -> {
+            Config.setPace(pace, true);
+            Scares.forget();
+            return pace == Pace.ACTION ? "Something every few minutes, from now on, in every world." : "Slow and quiet, from now on, in every world.";
+        }))));
         root.then(Commands.literal("helpers").then(Commands.literal("on").executes(c -> helpers(c.getSource(), true))).then(Commands.literal("off").executes(c -> helpers(c.getSource(), false))));
         // What the buttons do when you talk to one of them.
         var who = Commands.argument("who", IntegerArgument.integer(1, Helpers.NAMES.size()));
@@ -166,7 +171,7 @@ final class Orders {
         long quiet = s.quietUntil - Haunt.clock(server(player));
         return (s.awake ? "Awake" : "Not woken yet") + ", wakefulness " + s.wake + " of " + HauntState.MOST + " (level " + s.level() + "), "
                 + (quiet > 0 ? String.format(java.util.Locale.ROOT, "quiet for %.1f more days", quiet / (double) Haunt.DAY) : "no quiet") + ", signs so far " + s.signs
-                + ", things he has of yours " + Catch.taken(player).size() + ".";
+                + ", things he has of yours " + Catch.taken(player).size() + ", pace " + Pace.get().name().toLowerCase(java.util.Locale.ROOT) + ". Since you opened the world: " + Haunt.COUNTS + ".";
     }
 
     /** Works without cheats in your own single-player world, or for ops. */

@@ -18,10 +18,10 @@ class ScareClockTest {
     @ParameterizedTest
     @EnumSource(ScareClock.Level.class)
     void gapsStayWithinTheLimitsAndNothingRepeats(ScareClock.Level level) {
-        for (boolean patient : new boolean[] {false, true}) {
+        for (double scale : new double[] {1, 0.6}) for (boolean patient : new boolean[] {false, true}) {
             Random random = new Random(7);
             String last = null, before = null;
-            ScareClock clock = new ScareClock(SCARES, level, random::nextInt, List.of());
+            ScareClock clock = new ScareClock(SCARES, level, random::nextInt, List.of(), scale);
             int shortest = Integer.MAX_VALUE, longest = 0;
             for (int i = 0; i < 1000; i++) {
                 int gap = 0;
@@ -29,7 +29,7 @@ class ScareClockTest {
                     clock.advance(1);
                     gap++;
                 }
-                assertTrue(gap >= level.min && gap <= level.max, level + " gap of " + gap + " ticks");
+                assertTrue(gap >= (int) (level.min * scale) && gap <= level.max * scale, level + " gap of " + gap + " ticks");
                 for (String choice : clock.choices()) {
                     assertNotEquals(last, choice);
                     assertNotEquals(before, choice);
@@ -42,7 +42,7 @@ class ScareClockTest {
                 shortest = Math.min(shortest, gap);
                 longest = Math.max(longest, gap);
             }
-            assertTrue(longest - shortest > (level.max - level.min) / 2, "the gaps should vary");
+            assertTrue(longest - shortest > (level.max - level.min) * scale - ScareClock.PATIENCE - 30, "the gaps should vary");
         }
     }
 
@@ -58,7 +58,7 @@ class ScareClockTest {
     @Test
     void scaresRememberedFromLastTimeAreNotRepeated() {
         for (int seed = 0; seed < 50; seed++) {
-            assertEquals("c", new ScareClock(List.of("a", "b", "c"), ScareClock.Level.HIGH, new Random(seed)::nextInt, List.of("b", "a")).next());
+            assertEquals("c", new ScareClock(List.of("a", "b", "c"), ScareClock.Level.HIGH, new Random(seed)::nextInt, List.of("b", "a"), 1).next());
         }
     }
 }

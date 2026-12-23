@@ -27,6 +27,7 @@ public final class Bait {
 
     static void tick(ServerPlayer player, HauntState state) {
         ServerLevel level = player.level();
+        state.baitIn = Math.min(state.baitIn, state.awake ? Pace.get().baitAwake : Pace.get().bait);
         if (!Haunt.inOverworld(player) || --state.baitIn > 0) return;
         if (state.bait != null) {
             if (level.isLoaded(state.bait) && isBait(level.getBlockState(state.bait)) && state.bait.closerThan(player.blockPosition(), 40)) {
@@ -48,12 +49,15 @@ public final class Bait {
             what = Things.OLD_LAMP.defaultBlockState();
         } else {
             at = doorstep(level, player);
+            if (at == null && Pace.action()) at = Spots.stand(level, player, 6, 14, 180, false);      // no house yet: by the way, then
             what = Things.PARCEL.defaultBlockState();
         }
         if (at == null || !level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)
                 || Spots.seen(player, Vec3.atCenterOf(at))) return false;
         level.setBlockAndUpdate(at, what);
         state.bait = at;
+        Haunt.happened("bait");
+        if (Pace.action()) Haunt.hear(player, Things.STEP, Vec3.atCenterOf(at), 1f, 0.8f);
         state.save(level.getServer());
         return true;
     }

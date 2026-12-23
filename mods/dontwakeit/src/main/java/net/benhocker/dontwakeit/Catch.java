@@ -22,8 +22,6 @@ import net.minecraft.world.item.Rarity;
 public final class Catch {
     static final AttachmentType<List<ItemStack>> TAKEN = AttachmentRegistry.create(DontWakeIt.id("taken"),
             b -> b.persistent(ItemStack.CODEC.listOf()).copyOnDeath());
-    /** Two in-game days of play between catches, so he doesn't keep getting in the way of building. */
-    static final long GAP = 2 * Haunt.DAY;
     /** He stops taking things once he has this many, however often you're caught. */
     private static final int MOST = 5;
 
@@ -44,8 +42,9 @@ public final class Catch {
         if (player.isSleeping()) player.stopSleepInBed(true, true);
         steal(player);
         Nightmare.caught(player);
-        state.nextCatch = server.overworld().getGameTime() + GAP;
+        state.nextCatch = server.overworld().getGameTime() + Pace.get().gap;
         state.save(server);
+        Haunt.happened("catch");
         Hunt.clear(server);
         Hunt.spawnAt(player, MinerEntity.Mode.FACE, player.position());
         Cue.send(player, Cue.Kind.STING, 0);
@@ -54,6 +53,12 @@ public final class Catch {
             Haunt.hear(player, Things.CAUGHT, player.position(), 1f, 1f);
         });
         Haunt.later(server, 36, () -> wake(player));
+    }
+
+    /** Whether he had this player only a moment ago. Then he doesn't come again, even in the mine. */
+    static boolean resting(ServerPlayer player) {
+        Pace pace = Pace.get();
+        return player.level().getServer().overworld().getGameTime() < HauntState.get(player.level().getServer()).nextCatch - pace.gap + pace.rest;
     }
 
     /** One thing goes from the bag into his keeping: the best of three at random. */

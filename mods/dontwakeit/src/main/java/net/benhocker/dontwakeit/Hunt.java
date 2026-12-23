@@ -21,14 +21,20 @@ public final class Hunt {
 
     private Hunt() {}
 
+    /** At the quicker pace, whether he may come any time you're deep underground. */
+    static boolean may(ServerPlayer player, HauntState state) {
+        return player.level().getGameTime() >= state.nextCatch && !player.isCreative();
+    }
+
     static void tick(ServerPlayer player, HauntState state) {
         MinecraftServer server = player.level().getServer();
         if (server.getTickCount() % 20 != 0 || !Haunt.inOverworld(player) || !Haunt.active(server)) return;
         long clock = Haunt.clock(server), day = clock / Haunt.DAY, time = clock % Haunt.DAY;
+        boolean action = Pace.action();
         if (time >= 13000 && state.rolledNight != day) {
             state.rolledNight = day;
-            state.huntAt = state.signs >= WARNED && player.getRandom().nextFloat() < 0.3f + 0.1f * state.level()
-                    ? day * Haunt.DAY + 14000 + player.getRandom().nextInt(6000) : -1;
+            state.huntAt = state.signs >= (action ? 1 : WARNED) && player.getRandom().nextFloat() < (action ? 0.85f : 0.3f + 0.1f * state.level())
+                    ? day * Haunt.DAY + 14000 + player.getRandom().nextInt(action ? 3000 : 6000) : -1;
         }
         if (state.huntAt < 0) return;
         if (time < 13000 || clock > state.huntAt + 3000) {
@@ -44,6 +50,7 @@ public final class Hunt {
         MinecraftServer server = player.level().getServer();
         Vec3 way = Vec3.directionFromRotation(0, player.getRandom().nextFloat() * 360);
         Others.coming(server, STRIKES * 30 + 21);
+        Haunt.happened("hunt");
         for (int i = 0; i < STRIKES; i++) {
             double far = 30 - i * 5;
             Haunt.later(server, 1 + i * 30, () -> Haunt.hear(player, Things.PICK, player.position().add(way.scale(far)), 2.2f, 0.9f));

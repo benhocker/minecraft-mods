@@ -186,6 +186,10 @@ public final class Mine {
             return;
         }
         if (fake) {
+            if (Catch.resting(player)) {
+                Haunt.tell(player, "The bell rings. Nothing comes down.");
+                return;
+            }
             Haunt.tell(player, "The bell rings. Nothing comes down. Something starts walking.");
             Haunt.later(level.getServer(), 40, () -> {
                 if (in(player) && Hunt.all(player.level()).isEmpty()) Hunt.begin(player);
@@ -225,10 +229,11 @@ public final class Mine {
             return false;
         }
         keepsake.shrink(1);
-        Haunt.calm(server, 1, 60);
+        Haunt.calm(server, Pace.get().quiet, 60);
         player.level().playSound(null, player.blockPosition(), Things.SOB, SoundSource.HOSTILE, 1f, 1f);
-        long days = Math.round((haunt.quietUntil - Haunt.clock(server)) / (double) Haunt.DAY);
-        Haunt.tell(player, "You set it down where he fell. The breathing under the floor slows. " + (days <= 1 ? "A quiet day." : days + " quiet days."));
+        double left = (haunt.quietUntil - Haunt.clock(server)) / (double) Haunt.DAY;
+        long days = Math.round(left);
+        Haunt.tell(player, "You set it down where he fell. The breathing under the floor slows. " + (left < 0.75 ? "It won't last." : days <= 1 ? "A quiet day." : days + " quiet days."));
         return true;
     }
 
