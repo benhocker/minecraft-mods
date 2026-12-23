@@ -101,6 +101,23 @@ Once there have been a few signs, some nights you go to sleep and wake up in you
 
 ![A nightmare](docs/screenshots/nightmare-wrong-1.png)
 
+## Other players
+
+They aren't really. But about ten minutes after you wake it, "biscuit_dan joined the game", and somebody comes walking over. Up to three of them turn up, a
+few days apart.
+
+- They follow you, fight the game's own monsters (not creepers), and come down the mine after you. **Right-click one to talk**: tell them to wait or
+  come along, open their bag, or ask them something. They wear and use the best of what you put in their bag, and it doesn't wear out.
+- They know which way is out, what day it is, what he wants, what he's got of yours. When he's coming, they see him first.
+- They keep their bag whatever happens. If they're killed they're back in five minutes with all of it.
+- **One of them may not be who they say.** Whenever somebody new comes, or somebody's been gone a while, it might be something else that comes back. It's
+  just as helpful, but **some of its answers are a little wrong**. Check them. After a while it finds something it wants to show you. Don't go.
+- If you're sure, tell it so: "You're not biscuit_dan". If you're wrong, you've hurt their feelings and they're gone for a day.
+- Everything they say was written by hand. No AI, and nothing goes over the internet.
+- Rather be alone? `/dontwakeit helpers off`. Everything they carried comes back to you.
+
+![Three of them](docs/screenshots/helper-three.png)
+
 ## Settings
 
 `config/dontwakeit.json`, read again each time you join a world:
@@ -115,7 +132,8 @@ Once there have been a few signs, some nights you go to sleep and wake up in you
 ## Trying it out
 
 With cheats on, `/dontwakeit` also has: `info`, `rouse` (wake it), `wake <0-1000>` (set how close the sleeper is to waking),
-`calm <days>`, `mine` (in and out), `village` (takes you to Lull), `chalk`, `spread`, `midnight` (every marked door is due), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch` and `keepsakes`.
+`calm <days>`, `mine` (in and out), `village` (takes you to Lull), `chalk`, `spread`, `midnight` (every marked door is due), `tools`, `scare <name>`, `bait`, `sign <kind>`, `hunt`, `watch`, `still`, `clear`, `catch`, `keepsakes`, `nightmare`, `helper` (one
+turns up now) and `fake` (makes one of them a fake; again, and it leads you off).
 
 ## Developing
 

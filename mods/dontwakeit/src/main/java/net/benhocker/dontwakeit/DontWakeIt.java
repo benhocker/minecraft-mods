@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.benhocker.dontwakeit.entity.HelperEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
 import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.minecraft.resources.Identifier;
@@ -23,15 +24,18 @@ public class DontWakeIt implements ModInitializer {
         Catch.register();
         MineState.register();
         LullState.register();
+        HelpState.register();
         Mine.register();
         Nightmare.register();
         FabricDefaultAttributeRegistry.register(Things.MINER, MinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(Things.TOWNSFOLK, TownsfolkEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(Things.HELPER, HelperEntity.createAttributes());
         PayloadTypeRegistry.clientboundPlay().register(Cue.TYPE, Cue.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Reveal.TYPE, Reveal.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Busy.TYPE, Busy.CODEC);
         Config.load();
         Haunt.register();
+        Helpers.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> Orders.register(dispatcher));
     }
 }

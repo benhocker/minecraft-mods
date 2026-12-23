@@ -688,4 +688,60 @@ write_json("sounds.json", {key: {"category": category, "subtitle": f"subtitles.d
                            for key, (category, count, _) in SOUNDS.items()})
 LANG.update({f"subtitles.dontwakeit.{key}": words for key, (_, _, words) in SOUNDS.items()})
 LANG["tag.item.dontwakeit.keepsakes"] = "The Miner's Keepsakes"
+# ---------------------------------------------------------------- the helpers: other players, and what one of them looks like when it stops trying
+GAMERS = [((214, 176, 146), (92, 60, 36), (206, 104, 38), (58, 74, 110), (70, 100, 60)),          # skin, hair, top, legs, eyes
+          ((228, 190, 166), (150, 58, 34), (44, 132, 128), (44, 42, 52), (58, 96, 140)),
+          ((188, 146, 118), (176, 176, 178), (128, 40, 40), (84, 72, 54), (90, 70, 50))]
+for n, (tone, hair, top, legs, eyes) in enumerate(GAMERS):
+    for hollow in (False, True):
+        who = Skin(64, 64)
+        skin_ = (150, 146, 138) if hollow else tone
+        head = who.box(0, 0, 8, 8, 8, skin_, 5, 0.6 if hollow else 0)
+        x0, y0, w, h = head["front"]
+        for side, rows in (("top", 32), ("back", 28), ("left", 16), ("right", 16), ("front", 8)):
+            x, y, bw, bh = head[side]
+            grain(who.img, (x, y, bw, min(bh, rows)), hair, 9)
+        if hollow:                                      # nearly the same face
+            for x in (5, 19):
+                who.d.rectangle((x0 + x, y0 + 12, x0 + x + 7, y0 + 19), fill=(3, 2, 3, 255))
+                who.d.point((x0 + x + 3, y0 + 16), fill=(230, 226, 214, 255))
+            who.d.rectangle((x0 + 3, y0 + 23, x0 + 28, y0 + 28), fill=(6, 3, 4, 255))
+            for x in range(4, 28, 3):
+                who.d.line((x0 + x, y0 + 23, x0 + x, y0 + 28), fill=(196, 186, 160, 255))
+        else:
+            face(who, x0, y0, tone, eyes, False)
+        body = who.box(16, 16, 8, 12, 4, top, 6)
+        x, y, bw, bh = body["front"]
+        if n == 0:                                      # a hoodie: strings and a pocket
+            who.d.line((x + 12, y, x + 12, y + 12), fill=(236, 230, 220, 255))
+            who.d.line((x + 19, y, x + 19, y + 14), fill=(236, 230, 220, 255))
+            who.d.rectangle((x + 6, y + 28, x + 25, y + 40), outline=shade(top, -40))
+        elif n == 1:                                    # a jacket: a zip, and a band across
+            who.d.line((x + 16, y, x + 16, y + bh - 1), fill=shade(top, -60), width=2)
+            who.d.rectangle((x, y + 16, x + bw - 1, y + 20), fill=(236, 216, 120, 255))
+        else:                                           # a checked shirt
+            for part in ("front", "back", "left", "right"):
+                px, py, pw, ph = body[part]
+                for k in range(2, ph, 8):
+                    who.d.line((px, py + k, px + pw - 1, py + k), fill=shade(top, -44), width=2)
+                for k in range(2, pw, 8):
+                    who.d.line((px + k, py, px + k, py + ph - 1), fill=shade(top, 34))
+        limbs(who, top, legs, skin_, (224, 224, 226) if n == 0 else (52, 44, 40), 6)
+        hat = who.box(32, 0, 8, 8, 8, hair, 9)          # the hat layer: a fringe, long hair, or a beanie and a beard
+        for side, (x, y, bw, bh) in hat.items():
+            keep = {0: 6, 1: 32, 2: 10}[n] if side in ("back", "left", "right") else 32 if side == "top" else {0: 5, 1: 9, 2: 10}[n] if side == "front" else 0
+            if keep < bh:
+                who.img.paste((0, 0, 0, 0), (x, y + keep, x + bw, y + bh))
+            if n == 2 and keep:
+                grain(who.img, (x, y, bw, min(keep, bh)), (52, 60, 84), 7)
+        if n == 1:
+            x, y, bw, bh = hat["front"]
+            for left in (x, x + bw - 4):
+                grain(who.img, (left, y, 4, bh), hair, 9)
+        if n == 2 and not hollow:
+            grain(who.img, (x0 + 4, y0 + 23, 24, 9), hair, 9)
+            who.d.line((x0 + 11, y0 + 26, x0 + 20, y0 + 26), fill=shade(hair, -90))
+        save(who.img, f"textures/entity/helper_{n}{'_hollow' if hollow else ''}.png")
+LANG["entity.dontwakeit.helper"] = "Another player"
+
 write_json("lang/en_us.json", dict(sorted(LANG.items())))

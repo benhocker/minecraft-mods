@@ -8,6 +8,7 @@ import net.benhocker.dontwakeit.block.MineLampBlock;
 import net.benhocker.dontwakeit.block.UsableBlock;
 import net.benhocker.dontwakeit.block.WallMarkBlock;
 import net.benhocker.dontwakeit.entity.EyeEntity;
+import net.benhocker.dontwakeit.entity.HelperEntity;
 import net.benhocker.dontwakeit.entity.MinerEntity;
 import net.benhocker.dontwakeit.entity.TownsfolkEntity;
 import net.benhocker.dontwakeit.item.ChalkItem;
@@ -89,6 +90,9 @@ public final class Things {
     /** Unlike the rest, these are saved: they live there. */
     public static final EntityType<TownsfolkEntity> TOWNSFOLK = entity("townsfolk",
             EntityType.Builder.<TownsfolkEntity>of(TownsfolkEntity::new, MobCategory.MISC).sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10));
+
+    public static final EntityType<HelperEntity> HELPER = entity("helper",
+            EntityType.Builder.<HelperEntity>of(HelperEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).noSave());
 
     // ---- sounds
     public static final SoundEvent GROAN = sound("groan"), PICK = sound("pick"), HEARTBEAT = sound("heartbeat"), BREATH = sound("breath"),

@@ -57,6 +57,7 @@ public final class Haunt {
             Nightmare.forget();
             Scares.forget();
             Lull.forget();
+            Helpers.forget();
         });
         ServerTickEvents.END_SERVER_TICK.register(Haunt::tick);
     }
@@ -68,6 +69,7 @@ public final class Haunt {
             Catch.tick(player, state);
             Mine.tick(player, state);
             Nightmare.tick(player, state);
+            Helpers.tick(player, state);
         }
         if (!state.enabled) return;
         if (state.quietUntil - clock(server) > LONGEST_QUIET) state.quietUntil = clock(server) + LONGEST_QUIET;

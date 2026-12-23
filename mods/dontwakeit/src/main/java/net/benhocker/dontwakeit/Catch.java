@@ -100,6 +100,7 @@ public final class Catch {
         player.resetFallDistance();
         player.clearFire();
         if (Nightmare.in(player)) Nightmare.leave(player, null);       // so the way out of the mine is the real bed
+        Helpers.lost(player);
         Mine.drag(player);
         Haunt.tell(player, taken(player).isEmpty() ? "You wake up on cold rock, a long way down. He found nothing he wanted. There's a lift somewhere."
                 : "You wake up on cold rock, a long way down. Your " + taken(player).getLast().getHoverName().getString() + " is gone. He keeps things at the bottom. There's a lift somewhere.");

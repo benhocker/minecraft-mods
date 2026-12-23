@@ -28,6 +28,18 @@ final class Orders {
                     boolean on = HauntState.get(c.getSource().getServer()).enabled;
                     return say(c.getSource(), "Don't Wake It is " + (on ? "on" : "off") + " in this world. Switch with /dontwakeit enable or /dontwakeit disable.");
                 }));
+        root.then(Commands.literal("helpers").then(Commands.literal("on").executes(c -> helpers(c.getSource(), true))).then(Commands.literal("off").executes(c -> helpers(c.getSource(), false))));
+        // What the buttons do when you talk to one of them.
+        var who = Commands.argument("who", IntegerArgument.integer(1, Helpers.NAMES.size()));
+        for (String word : Helpers.WORDS) who.then(Commands.literal(word).executes(c -> {
+            ServerPlayer player = c.getSource().getPlayer();
+            if (player != null && Helpers.told(player, IntegerArgument.getInteger(c, "who") - 1, word)) return 1;
+            c.getSource().sendFailure(Component.literal("They can't hear you."));
+            return 0;
+        }));
+        root.then(Commands.literal("talk").then(who));
+        root.then(test("helper", Helpers::hurry));
+        root.then(test("fake", Helpers::fake));
         root.then(test("info", Orders::info));
         root.then(test("rouse", player -> {
             Haunt.rouse(player);
@@ -129,6 +141,16 @@ final class Orders {
     private static int say(CommandSourceStack source, String line) {
         source.sendSuccess(() -> Component.literal(line), false);
         return 1;
+    }
+
+    /** Needs no cheats: it's only whether you want the company. */
+    private static int helpers(CommandSourceStack source, boolean on) {
+        return run(source, player -> {
+            HelpState state = HelpState.get(server(player));
+            state.off = !on;
+            state.save(server(player));
+            return on ? "Somebody may turn up." : "You'll be on your own. Anything they were carrying comes back to you.";
+        });
     }
 
     private static HauntState state(ServerPlayer player) {

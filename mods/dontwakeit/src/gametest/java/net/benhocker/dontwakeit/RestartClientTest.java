@@ -61,6 +61,13 @@ public class RestartClientTest implements FabricClientGameTest {
                         check(lull.site.equals(new BlockPos(5000, 70, 5000)) && lull.built && lull.met && lull.gone.equals(List.of(3)) && lull.reached.getFirst().drawAt() == 77
                                 && lull.doors.equals(List.of(new LullState.Door(lull.site, lull.site.above(), true, 99999))), "what Lull remembers should be the same");
                     });
+                    world.getServer().runOnServer(s -> {
+                        HelpState help = HelpState.get(s);
+                        HelpState.Member dan = help.member(0), wren = help.member(1);
+                        check(help.members.size() == 2 && help.fake == 1 && help.lead > 900000, "who's here, and who isn't, was forgotten");
+                        check(dan.bag.countItem(Items.EMERALD) == 7 && dan.bag.getItems().stream().anyMatch(i -> i.is(Items.DIAMOND_SWORD) && i.isEnchanted() && i.getHoverName().getString().equals("Dan's")), "his bag: " + dan.bag);
+                        check(dan.met == 3 && dan.waiting != null && dan.waiting.pos().equals(MARK) && wren.waiting == null && wren.away > 4000 && wren.away < 5000, "where they were was forgotten");
+                    });
                     Kit.until(context, world.getServer(), 100, "the widow", s -> Lull.living(s.overworld(), 4).size() == 1 && Lull.living(s.overworld(), 4).getFirst().place() == 6
                             && Lull.living(s.overworld(), 4).getFirst().getName().getString().equals("Widow Crane"));
                 }
@@ -83,6 +90,20 @@ public class RestartClientTest implements FabricClientGameTest {
                     state.signIn = state.baitIn = 100000;
                     state.marks.add(MARK);
                     state.quietUntil = Haunt.clock(s) + Haunt.DAY;      // so the mine keeps still
+                    HelpState help = HelpState.get(s);
+                    help.next = 1000000;
+                    HelpState.Member dan = new HelpState.Member(0, 3), wren = new HelpState.Member(1, 4);
+                    ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                    sword.set(DataComponents.CUSTOM_NAME, Component.literal("Dan's"));
+                    sword.enchant(s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 3);
+                    dan.bag.setItem(5, sword);
+                    dan.bag.setItem(26, new ItemStack(Items.EMERALD, 7));
+                    dan.waiting = net.minecraft.core.GlobalPos.of(s.overworld().dimension(), MARK);
+                    wren.away = 5000;
+                    help.members.addAll(List.of(dan, wren));
+                    help.fake = 1;
+                    help.lead = 1000000;
+                    help.save(s);
                     state.nextCatch = s.overworld().getGameTime() + Catch.GAP;
                     state.save(s);
                     ItemStack mine = new ItemStack(Items.DIAMOND_PICKAXE);

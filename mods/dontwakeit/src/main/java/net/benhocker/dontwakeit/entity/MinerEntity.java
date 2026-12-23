@@ -61,6 +61,10 @@ public class MinerEntity extends PathfinderMob {
     public MinerEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         getNavigation().setCanOpenDoors(true);
+        // The mine is a maze: the way round to someone ten blocks off can be a hundred, and an ordinary search gives up long before.
+        // If it's longer still he does what he does with a wall in the way, and slips: see hunt().
+        getNavigation().setRequiredPathLength(160);
+        getNavigation().setMaxVisitedNodesMultiplier(4);
         setPersistenceRequired();
     }
 
