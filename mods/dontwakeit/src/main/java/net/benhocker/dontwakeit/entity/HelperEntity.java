@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import net.benhocker.dontwakeit.Crafts;
 import net.benhocker.dontwakeit.Digs;
 import net.benhocker.dontwakeit.Haunt;
 import net.benhocker.dontwakeit.HelpState.Member;
@@ -87,7 +88,7 @@ public class HelperEntity extends PathfinderMob {
     private int angry, back, eating;
     /** Whether they're only keeping back until they've got over it. */
     private boolean mending;
-    private int hurtSaid, forage;
+    private int hurtSaid, forage, crafted;
     /** What's in their hand if it isn't what they'd fight with. Only ever a copy. */
     private ItemStack holding = ItemStack.EMPTY;
 
@@ -125,11 +126,12 @@ public class HelperEntity extends PathfinderMob {
             }
         });
         goalSelector.addGoal(6, new Forage());
-        goalSelector.addGoal(7, new Dig());
-        goalSelector.addGoal(8, new Follow());
-        goalSelector.addGoal(8, new Stay());
-        goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8, 0.04f));
-        goalSelector.addGoal(10, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(7, new Craft());
+        goalSelector.addGoal(8, new Dig());
+        goalSelector.addGoal(9, new Follow());
+        goalSelector.addGoal(9, new Stay());
+        goalSelector.addGoal(10, new LookAtPlayerGoal(this, Player.class, 8, 0.04f));
+        goalSelector.addGoal(11, new RandomLookAroundGoal(this));
         targetSelector.addGoal(0, new Defend());
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false, (target, level) -> threatens(target)));
@@ -455,7 +457,7 @@ public class HelperEntity extends PathfinderMob {
         @Override
         public boolean canUse() {
             ServerPlayer player = friend();
-            if (member == null || member.job == null || angry > 0 || eating > 0 || player == null || distanceTo(player) > 24 || Mine.in(HelperEntity.this) || tickCount < look) return false;
+            if (member == null || member.job == null || member.craft != null && member.craft.own || angry > 0 || eating > 0 || player == null || distanceTo(player) > 24 || Mine.in(HelperEntity.this) || tickCount < look) return false;
             look = tickCount + 30;
             if (not.size() > 200) not.clear();
             Digs.Find find = Digs.find(HelperEntity.this, player, member.job.want, not);
@@ -557,6 +559,91 @@ public class HelperEntity extends PathfinderMob {
             at = null;
             tried = Math.min(tried, 100);
         }
+    }
+
+    /** At a table or a furnace, or on their knees with four planks; and then over to you with it. */
+    private final class Craft extends Goal {
+        private Crafts.Task task;
+        private Crafts.Order order;
+        private BlockPos at;
+        private int look, done, tried;
+
+        Craft() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean free() {
+            ServerPlayer player = friend();
+            return member != null && angry == 0 && eating == 0 && back == 0 && player != null && distanceTo(player) < 24 && (getTarget() == null || !getTarget().isAlive());
+        }
+
+        @Override
+        public boolean canUse() {
+            if (tickCount < look || !free()) return false;
+            look = tickCount + 5;
+            task = Crafts.next(HelperEntity.this, friend());
+            return task != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return task != null && member.craft == order && free();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            order = member.craft;
+            done = tried = 0;
+            crafted = tickCount;
+            at = task.step() == null ? null : Crafts.place(HelperEntity.this, friend(), task);
+        }
+
+        @Override
+        public void stop() {
+            task = null;
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            ServerPlayer player = friend();
+            if (task == null || player == null || member.craft != order) return;
+            crafted = tickCount;
+            boolean give = task.step() == null;
+            Vec3 to = give ? player.position() : at == null ? null : Vec3.atCenterOf(at);
+            if (to != null) getLookControl().setLookAt(to.x, to.y + (give ? 1.5 : 0), to.z, 30, 60);
+            if (to != null && !(give && order.own) && position().distanceTo(to) > 3.2) {
+                if (tried++ % 10 == 0) getNavigation().moveTo(to.x, to.y, to.z, 1.1);
+                // It can't be got to after all, so whatever's nearest next time.
+                if (tried > 200) {
+                    task = null;
+                    look = tickCount + 40;
+                }
+                return;
+            }
+            getNavigation().stop();
+            if (give) {
+                Crafts.hand(HelperEntity.this, player);
+                task = null;
+                return;
+            }
+            if (++done % 10 == 0 && done <= 40) swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
+            if (task.step().way().cook() > 0 && done % 30 == 0) playSound(SoundEvents.FURNACE_FIRE_CRACKLE, 0.8f, 1);
+            if (done < Crafts.ticks(task)) return;
+            Crafts.make(HelperEntity.this, player, task);
+            task = null;
+            look = 0;
+        }
+    }
+
+    /** Not in the middle of making anything, nor only just. */
+    public boolean idle() {
+        return tickCount - crafted > 40;
     }
 
     /** Something to eat, that isn't anybody's. */
@@ -722,6 +809,7 @@ public class HelperEntity extends PathfinderMob {
     public void anger() {
         angry = 900;
         member.job = null;
+        member.craft = null;
         back = 0;
         setTarget(friend());
         setAggressive(true);

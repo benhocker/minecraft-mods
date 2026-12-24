@@ -38,7 +38,9 @@ public final class HelpState {
                 Codec.FLOAT.optionalFieldOf("food", 20f).forGetter(m -> m.food),
                 Codec.INT.optionalFieldOf("trust", Trust.START).forGetter(m -> m.trust),
                 Codec.INT.optionalFieldOf("warned", 0).forGetter(m -> m.warned),
-                Codec.BOOL.optionalFieldOf("tools", false).forGetter(m -> m.tools)).apply(i, Member::new));
+                Codec.BOOL.optionalFieldOf("tools", false).forGetter(m -> m.tools),
+                Crafts.Order.CODEC.optionalFieldOf("craft").forGetter(m -> Optional.ofNullable(m.craft)),
+                GlobalPos.CODEC.optionalFieldOf("station").forGetter(m -> Optional.ofNullable(m.station))).apply(i, Member::new));
 
         public final int who;
         /** The day they got here. */
@@ -67,6 +69,13 @@ public final class HelpState {
         boolean tools;
         /** What they're getting for you, if anything; not saved, so after a break they're just following again. */
         public Digs.Job job;
+        /** What they're making, if anything, and where they've put their own table or furnace down to do it, until they pick it up again. */
+        public Crafts.Order craft;
+        GlobalPos station;
+        /** Something they've offered to do if you say yes, and until when; and which kind of tool of theirs has given out. Neither's saved. */
+        Crafts.Order offer;
+        int offered, tryAt;
+        String worn;
         /** Whether they've said they're hungry, and where they last caught something. */
         boolean hinted;
         net.minecraft.world.phys.Vec3 kill;
@@ -79,7 +88,7 @@ public final class HelpState {
             this.met = met;
         }
 
-        private Member(int who, long met, List<ItemStack> bag, float health, int away, int gone, boolean left, boolean replaced, Optional<GlobalPos> waiting, float food, int trust, int warned, boolean tools) {
+        private Member(int who, long met, List<ItemStack> bag, float health, int away, int gone, boolean left, boolean replaced, Optional<GlobalPos> waiting, float food, int trust, int warned, boolean tools, Optional<Crafts.Order> craft, Optional<GlobalPos> station) {
             this(who, met);
             for (int i = 0; i < Math.min(bag.size(), this.bag.getContainerSize()); i++) this.bag.setItem(i, bag.get(i));
             this.health = health;
@@ -92,6 +101,8 @@ public final class HelpState {
             this.trust = trust;
             this.warned = warned;
             this.tools = tools;
+            this.craft = craft.orElse(null);
+            this.station = station.orElse(null);
         }
 
         public String name() {

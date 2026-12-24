@@ -72,6 +72,14 @@ public final class Talk {
                 return;
             }
         }
+        // Yes or no to something one of them offered to do.
+        if (heard.says() == Says.YES || heard.says() == Says.NO) for (Member member : state.members) {
+            if (member.offer == null || heard.who() >= 0 && heard.who() != member.who || !listening(player, member, HEARS) || member.body.angry()) continue;
+            String line2 = Crafts.answered(player, member, heard.says() == Says.YES);
+            if (line2 == null) continue;
+            reply(player, member, 0, line2);
+            return;
+        }
         boolean far = heard.says() == Says.COME;
         List<Member> here = new ArrayList<>(state.members.stream().filter(m -> (heard.who() < 0 || heard.who() == m.who) && (listening(player, m, far ? 10000 : HEARS) || far && asleep(player, m))).toList());
         if (here.isEmpty()) return;
@@ -84,7 +92,8 @@ public final class Talk {
             for (int i = 0; i < here.size(); i++) reply(player, here.get(i), i, obey(player, here.get(i), heard, line));
             return;
         }
-        Member member = here.getFirst();
+        // One of anything's enough, so it's for whoever isn't busy already.
+        Member member = heard.says() != Says.CRAFT ? here.getFirst() : here.stream().filter(m -> m.craft == null).findFirst().orElse(here.getFirst());
         if (heard.says() == Says.NOTHING) {
             // Spoken to by name, they always say something. Otherwise now and then, and never twice running.
             if (heard.who() >= 0) reply(player, member, 0, pick(player, SHRUG));
@@ -135,12 +144,12 @@ public final class Talk {
         switch (heard.says()) {
             case FOLLOW, COME -> {
                 member.waiting = null;
-                member.job = null;
+                dropJob(member);
                 if (body != null) body.calm();
                 return heard.says() == Says.COME ? "on my way" : "coming";
             }
             case WAIT -> {
-                member.job = null;
+                dropJob(member);
                 member.waiting = GlobalPos.of(level.dimension(), body.blockPosition());
                 return "ok. i'll be here";
             }
@@ -148,16 +157,25 @@ public final class Talk {
                 Want want = heard.want() == null ? Want.ORE : heard.want();
                 if (Mine.in(player)) return "not these walls. i'm not touching these walls";
                 if (!Digs.allowed(level)) return "it won't let me break anything here";
-                if (!Digs.equipped(member, want) && !(Digs.makePick(member) && Digs.equipped(member, want))) return member.bag.hasAnyMatching(s -> s.isCorrectToolForDrops(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()))
+                if (!Digs.equipped(member, want) && !Digs.makePick(member, want)) return member.bag.hasAnyMatching(s -> s.isCorrectToolForDrops(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()))
                         ? "my pick's not good enough for that. got a better one?" : "i don't have a pickaxe. got one?";
                 member.waiting = null;
                 member.job = new Digs.Job(want, heard.amount());
                 body.calm();
                 return want == Want.ORE ? "ok, digging" : "ok, i'll get some " + want.name().toLowerCase(Locale.ROOT);
             }
+            case CRAFT -> {
+                String said = Crafts.ask(player, member, heard.thing());
+                // "make me laugh" isn't an order for anything, unless it's to somebody.
+                return said != null ? said : heard.who() >= 0 ? "i don't know how to make that" : null;
+            }
+            case MAKES -> {
+                return Crafts.could(player, member);
+            }
             case STOP -> {
-                boolean busy = member.job != null || body.getTarget() != null;
+                boolean busy = member.job != null || member.craft != null || body.getTarget() != null;
                 member.job = null;
+                member.craft = member.offer = null;
                 body.calm();
                 return busy ? "ok, stopping" : "ok";
             }
@@ -165,7 +183,7 @@ public final class Talk {
                 return body.fight() ? "on it" : "fight what? there's nothing here";
             }
             case RETREAT -> {
-                member.job = null;
+                dropJob(member);
                 member.waiting = null;
                 body.fallBack(200);
                 return "going going";
@@ -174,6 +192,7 @@ public final class Talk {
                 if (Mine.in(player)) return "i would love to. you've got to ring the bell";
                 if (!level.dimension().equals(Level.OVERWORLD)) return "it's a long walk from here";
                 member.job = null;
+                member.craft = null;
                 ServerPlayer.RespawnConfig bed = player.getRespawnConfig();
                 BlockPos home = bed != null && bed.respawnData().dimension().equals(Level.OVERWORLD) ? bed.respawnData().pos() : server.overworld().getRespawnData().pos();
                 // Without a bed it's where the world starts, and the height that's written down for that can be inside a hill.
@@ -227,6 +246,12 @@ public final class Talk {
                 return null;       // a yes or a no to nothing
             }
         }
+    }
+
+    /** Not getting it any more, nor making whatever it was for. */
+    private static void dropJob(Member member) {
+        if (member.job != null) member.craft = null;
+        member.job = null;
     }
 
     /** Being nice counts, a little, and not for saying it over and over. */

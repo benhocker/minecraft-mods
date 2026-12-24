@@ -68,6 +68,12 @@ public class RestartClientTest implements FabricClientGameTest {
                         check(dan.bag.countItem(Items.EMERALD) == 7 && dan.bag.getItems().stream().anyMatch(i -> i.is(Items.DIAMOND_SWORD) && i.isEnchanted() && i.getHoverName().getString().equals("Dan's")), "his bag: " + dan.bag);
                         check(dan.met == 3 && dan.waiting != null && dan.waiting.pos().equals(MARK) && wren.waiting == null && wren.away > 4000 && wren.away < 5000, "where they were was forgotten");
                         check(dan.trust == 33 && dan.warned == 1 && dan.food > 7 && dan.food <= 7.5 && wren.tools && wren.trust == Trust.START, "and how they felt about it: " + dan.trust + " " + dan.food);
+                        // What wren was making, and the table it was being made on: still down, or back in the bag, but one of it.
+                        if (wren.craft != null) {
+                            check(wren.craft.things.equals(List.of(new Crafts.Thing(Items.IRON_PICKAXE, 2), new Crafts.Thing(Items.TORCH, 16))) && wren.craft.made == 1 && wren.craft.heat == 1000 && wren.craft.trips == 2 && !wren.craft.own, "what they were making was forgotten");
+                            check(wren.bag.countItem(Items.CRAFTING_TABLE) + (s.overworld().getBlockState(MARK.above(6)).is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE) ? 1 : 0) == 1, "one table, wherever it is");
+                            log("RestartClientTest: what they were making is still there");
+                        }
                         check(Digs.placedByHand(s.overworld(), MARK.above(3)) && !Digs.placedByHand(s.overworld(), MARK.above(4)), "what the player built was forgotten");
                     });
                     Kit.until(context, world.getServer(), 100, "the widow", s -> Lull.living(s.overworld(), 4).size() == 1 && Lull.living(s.overworld(), 4).getFirst().place() == 6
@@ -107,6 +113,12 @@ public class RestartClientTest implements FabricClientGameTest {
                     dan.food = 7.5f;
                     dan.tools = wren.tools = true;
                     Digs.placed(s.overworld(), MARK.above(3));
+                    wren.craft = new Crafts.Order(List.of(new Crafts.Thing(Items.IRON_PICKAXE, 2), new Crafts.Thing(Items.TORCH, 16)), false);
+                    wren.craft.made = 1;
+                    wren.craft.heat = 1000;
+                    wren.craft.trips = 2;
+                    wren.station = net.minecraft.core.GlobalPos.of(s.overworld().dimension(), MARK.above(6));
+                    s.overworld().setBlockAndUpdate(MARK.above(6), net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState());
                     help.members.addAll(List.of(dan, wren));
                     help.fake = 1;
                     help.lead = 1000000;

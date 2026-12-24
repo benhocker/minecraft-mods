@@ -93,6 +93,7 @@ public final class Helpers {
         said = 0;
         quarrel = -1;
         Talk.forget();
+        Crafts.forget();
     }
 
     static void tick(ServerPlayer player, HauntState haunt) {
@@ -137,6 +138,7 @@ public final class Helpers {
 
     private static void tick(ServerPlayer player, HelpState state, Member member) {
         HelperEntity body = member.body;
+        if (body == null || body.idle()) Crafts.tidy(player.level().getServer(), member, false);
         if (!member.tools) {
             member.tools = true;
             for (Item tool : new Item[] {Items.STONE_PICKAXE, Items.STONE_AXE}) member.bag.addItem(new ItemStack(tool));
@@ -211,6 +213,7 @@ public final class Helpers {
         member.health = 20;
         member.body = null;
         member.job = null;
+        member.craft = null;
         system(player, "multiplayer.player.left", member);
     }
 
@@ -220,6 +223,7 @@ public final class Helpers {
         for (Member member : state.members) {
             if (member.body != null) member.body.discard();
             if (!member.left) system(player, "multiplayer.player.left", member);
+            Crafts.tidy(player.level().getServer(), member, true);
             for (ItemStack stack : member.bag.removeAllItems()) if (!stack.isEmpty()) player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
         }
         state.members.clear();
@@ -243,6 +247,7 @@ public final class Helpers {
         member.gone = 0;
         member.waiting = null;
         member.job = null;
+        member.craft = null;
         state.save(server);
     }
 
@@ -600,7 +605,7 @@ public final class Helpers {
                 .append(Component.literal("|".repeat(10 - food)).withStyle(ChatFormatting.DARK_GRAY)).append("  " + food + " of 10"), List.of(
                 member.waiting == null ? button(member, "Wait here", "wait") : button(member, "Come with me", "follow"),
                 member.job == null ? button(member, "Mine with me", "mine") : button(member, "Stop mining", "stop"),
-                button(member, "Show me your bag", "open"), button(member, "Take what I'm holding", "take"), button(member, "Go home", "home"),
+                button(member, "Make something", "make"), button(member, "Show me your bag", "open"), button(member, "Take what I'm holding", "take"), button(member, "Go home", "home"),
                 button(member, "I have a question", "ask"), button(member, "You're not " + member.name(), "doubt")), 2);
     }
 
@@ -608,6 +613,14 @@ public final class Helpers {
         List<ActionButton> buttons = new ArrayList<>();
         for (Ask ask : Ask.values()) buttons.add(button(member, ask.words, word(ask)));
         show(player, member, said, buttons, 2);
+    }
+
+    /** What they've got the stuff for. Anything else, you only have to say. */
+    private static void makes(ServerPlayer player, Member member) {
+        List<ActionButton> buttons = new ArrayList<>();
+        for (Item item : Crafts.could(member)) buttons.add(button(member, new ItemStack(item).getHoverName().getString(), Crafts.id(item)));
+        if (buttons.isEmpty()) buttons.add(button(member, "Take what I'm holding", "take"));
+        show(player, member, (buttons.size() == 1 ? "not much to make anything out of. " : "") + "tell me in the chat if it's something else, like \"make 16 torches\"", buttons, 2);
     }
 
     private static String word(Ask ask) {
@@ -645,10 +658,15 @@ public final class Helpers {
             case "take" -> does(player, member, Says.TAKE);
             case "home" -> does(player, member, Says.HOME);
             case "open" -> open(player, member);
+            case "make" -> makes(player, member);
             case "ask" -> questions(player, member, "go on");
             case "doubt" -> show(player, member, "what do you mean?", List.of(button(member, "I know what you are", "accuse")), 1);
             case "accuse" -> accuse(player, state, member);
             default -> {
+                if (Crafts.USUAL.contains(word)) {
+                    say(player, member, Crafts.ask(player, member, word.replace('_', ' ')));
+                    break;
+                }
                 Ask ask = Ask.valueOf(word.toUpperCase(Locale.ROOT));
                 String line = answer(player, member, ask);
                 say(player, member, line);
@@ -661,7 +679,7 @@ public final class Helpers {
 
     /** The same as if you'd typed it. */
     private static void does(ServerPlayer player, Member member, Says what) {
-        String line = Talk.obey(player, member, new Hearing.Heard(member.who, false, what, null, null, 0, false), "");
+        String line = Talk.obey(player, member, new Hearing.Heard(member.who, false, what, null, null, 0, false, null), "");
         if (line != null) say(player, member, line);
     }
 
@@ -670,6 +688,8 @@ public final class Helpers {
     static {
         List<String> words = new ArrayList<>(List.of("wait", "follow", "mine", "stop", "take", "home", "open", "ask", "doubt", "accuse"));
         for (Ask ask : Ask.values()) words.add(word(ask));
+        words.add("make");
+        words.addAll(Crafts.USUAL);
         WORDS = List.copyOf(words);
     }
 

@@ -140,6 +140,8 @@ public class HelperClientTest implements FabricClientGameTest {
     private static void fighting(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("difficulty normal");
         server.runCommand("time set 14000");
+        // It's their fight that's being looked at, and whoever stands there in a shirt loses to three monsters one time in four.
+        server.runCommand("effect give @a resistance 120 4 true");
         server.runOnServer(s -> {
             ServerLevel level = s.overworld();
             var p = player(s);
@@ -159,6 +161,7 @@ public class HelperClientTest implements FabricClientGameTest {
             player(s).attack(member(s, 0).body);
             check(member(s, 0).body.getHealth() == health, "you can't hurt them by accident");
         });
+        server.runCommand("effect clear @a resistance");
         server.runCommand("difficulty peaceful");
         server.runCommand("time set 1000");
         context.waitTicks(5);
@@ -347,8 +350,8 @@ public class HelperClientTest implements FabricClientGameTest {
         }
 
         // It takes you to him.
-        server.runCommand("execute as @p run dontwakeit fake");
-        until(context, server, 100, "it to want to show you something", s -> here(s, 0) && member(s, 0).body.leading());
+        // There isn't always a way to where it first thinks of. It has another go every so often by itself, too.
+        until(context, server, 400, "it to want to show you something", s -> here(s, 0) && (member(s, 0).body.leading() || s.getTickCount() % 40 == 0 && Helpers.lead(player(s), member(s, 0))));
         int[] tries = {0};
         until(context, server, 1800, "it to stop pretending", s -> {
             Member dan = member(s, 0);

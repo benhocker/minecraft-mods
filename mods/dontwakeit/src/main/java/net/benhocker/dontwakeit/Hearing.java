@@ -18,7 +18,7 @@ import net.benhocker.dontwakeit.Answers.Ask;
  * NOTHING: better to be asked twice than to do the wrong thing. Knows nothing about the game, so it can be tested without it.
  */
 public final class Hearing {
-    enum Says { FOLLOW, WAIT, COME, MINE, FIGHT, RETREAT, HOME, GIVE, TAKE, SHOW, EAT, HUNGRY, WHERE_HE_IS, ASK, ACCUSE, YES, NO, THANKS, SORRY, HELLO, STOP, INSULT, NOTHING }
+    enum Says { FOLLOW, WAIT, COME, MINE, FIGHT, RETREAT, HOME, GIVE, TAKE, SHOW, EAT, HUNGRY, WHERE_HE_IS, ASK, ACCUSE, YES, NO, THANKS, SORRY, HELLO, STOP, INSULT, CRAFT, MAKES, NOTHING }
 
     /** What to mine. ORE is anything worth having. */
     public enum Want { ORE, COAL, IRON, COPPER, GOLD, REDSTONE, LAPIS, DIAMOND, EMERALD, STONE, WOOD }
@@ -30,8 +30,9 @@ public final class Hearing {
      * @param want   for MINE, what
      * @param amount for MINE, how many, or 0
      * @param gear   for GIVE, their weapons and armor as well
+     * @param thing  for CRAFT, what to make, in the words it was asked for in; see {@link Wares}
      */
-    record Heard(int who, boolean all, Says says, Ask ask, Want want, int amount, boolean gear) {}
+    record Heard(int who, boolean all, Says says, Ask ask, Want want, int amount, boolean gear, String thing) {}
 
     private static final Map<String, Integer> NAMES = Map.ofEntries(Map.entry("dan", 0), Map.entry("biscuit", 0), Map.entry("biscuitdan", 0), Map.entry("danny", 0), Map.entry("wren", 1), Map.entry("wrenlet", 1),
             Map.entry("fog", 2), Map.entry("oldman", 2), Map.entry("oldmanfog", 2), Map.entry("foggy", 2));
@@ -50,9 +51,9 @@ public final class Hearing {
             "gold", "diamond", "diamonds", "redstone", "lapis", "emerald", "emeralds", "coal", "carrying", "holding", "what", "which", "exit", "waking", "awake",
             "asleep", "taken", "steal", "stolen", "arrive", "join", "fake", "imposter", "impostor", "wrenlet", "everyone", "everybody", "guys", "with", "leave",
             "careful", "behind", "chop", "trees", "dig", "collect", "gather", "want", "wants", "close", "please", "monster", "monsters", "zombie", "ores",
-            "backpack", "sword");
+            "backpack", "sword", "craft");
     /** Ordinary words that must stay as they are, however like one of those they look. */
-    private static final Set<String> ORDINARY = Set.of("there", "were", "her", "hers", "hero", "mind", "mines", "line", "nine", "fine", "mint", "store", "stove", "some", "same", "home", "good", "god",
+    static final Set<String> ORDINARY = Set.of("there", "were", "her", "hers", "hero", "mind", "mines", "line", "nine", "fine", "mint", "store", "stove", "some", "same", "home", "good", "god",
             "goal", "coat", "goat", "boat", "cold", "gods", "wall", "want", "went", "wants", "wand", "waits", "wit", "say", "stays", "star", "stand", "start",
             "step", "shop", "top", "stops", "stopped", "help", "held", "hell", "helps", "helped", "kelp", "live", "gives", "gave", "given", "five", "dive",
             "eats", "ate", "east", "ear", "hat", "that", "wheat", "chat", "when", "then", "them", "they", "these", "those", "whale", "white", "while", "witch",
@@ -63,7 +64,7 @@ public final class Hearing {
             "real", "really", "ready", "fall", "false", "face", "lake", "wake", "wakes", "bake", "cake", "like", "hike", "side", "alone", "along", "clone",
             "chose", "closed", "closer", "house", "mouse", "hold", "told", "sold", "old", "lied", "lies", "point", "joke", "jokes", "minor", "miner", "mining",
             "fighting", "attacked", "attacking", "followed", "following", "hungry", "angry", "hurry", "sorry", "worry", "story", "sworn", "without", "guy", "gun",
-            "guns", "buys", "this", "thing", "things", "think", "thanks", "tanks", "banks", "bag", "back", "pack", "black", "block", "blocks");
+            "guns", "buys", "this", "thing", "things", "think", "thanks", "tanks", "banks", "bag", "back", "pack", "black", "block", "blocks", "crafts", "crafty", "raft");
 
     private static final Pattern NUMBER = Pattern.compile("\\b(\\d{1,3})\\b");
 
@@ -81,12 +82,21 @@ public final class Hearing {
 
     private static final String ORES = "(ores?|coal|iron|copper|gold|redstone|lapis|diamonds?|emeralds?|cobblestone|cobble|stone|rocks?|wood|logs?|trees?)";
 
+    private static final String MAKES = "(?:craft|make|build|smelt|forge|construct|whip up|put together)";
+    /** Things nobody finds lying about, so wanting one means wanting it made. */
+    private static final String MADE = "(?:pickaxes?|pick axe|pick|axes?|swords?|shovels?|hoes?|helmets?|chestplates?|leggings|boots|armou?r|shields?|bows?|arrows?|torch|torches|planks|sticks?|chests?|crafting table|workbench|furnaces?|ladders?|doors?|beds?|boats?|buckets?)";
+
     static {
         rule(Says.NOTHING, "^why\\b(?!.* (he|it|him) )", "\\byou (hit|killed|left|broke|lied)\\b");
         // What they aren't to do.
         rule(Says.WAIT, "\\b(do not|stop) (follow|come|coming|move|moving)", "\\bstop following");
         rule(Says.STOP, "\\b(do not|stop|quit|no more) (mine|mining|dig|digging|chop|chopping|fight|fighting|attack|attacking|hit|hitting|shoot|that|it|collect)", "\\bleave (it|him|them|that|her) alone", "^(ok )?(stop|enough|cancel|never mind|nevermind|forget it|quit it|cut it out)( it| that| now)?$", "^stop\\b(?!.*(him|he))");
         rule(Says.NOTHING, "\\bdo not (eat|give|go|leave|wait|stay)\\b", "\\bnot (hungry)\\b");
+        // Making things, before anything that shares the names of what they're made of.
+        rule(Says.YES, "^((yes|ok|sure) )*(go )(and )?(get|grab|find|fetch|do) (it|some|that|those|this|the stuff)( then)?$", "^((yes|ok|sure) )*(go ahead|go for it|do that|that is (fine|ok)|use (it|them)|go on|go then)( then)?$");
+        rule(Says.NOTHING, "^(how|where|when) (do|did|can|to|does)\\b.* " + MAKES + "\\b", "\\bdo not " + MAKES + "\\b", "\\bmake (it|him|them|that|this) (stop|go|leave|work|die)\\b", "\\bmake (sure|sense|fun|friends|noise|a (run|mess|noise))\\b");
+        rule(Says.MAKES, "\\bwhat (can|could|do) you " + MAKES + "\\b", "^(can )?you " + MAKES + " (things|stuff|anything|something)$", "^(can you |you )" + MAKES + "$");
+        rule(Says.CRAFT, "(?:^|\\b(?:me|us|you|to|and|go|should|can|could|please) )" + MAKES + " (?<thing>.+)", "\\b(?:i|we) (?:need|want|could use) (?<thing>(?:a |an |some |another |new |more |\\d+ |\\w+ )*" + MADE + "\\b.*)", "\\b(?:get|bring|find) (?:me|us) (?<thing>(?:a |an |some |another |new |\\d+ |\\w+ )*" + MADE + "\\b.*)");
         // Who they are.
         rule(Says.ACCUSE, "\\byou are not (NAME|real|human|one of us|who you)", "\\b(you are|NAME is) (a |an |the )?(fake|imposter|impostor|liar|not real|miner|not NAME)\\b", "\\bNAME is not (NAME|real)", "\\bi know what you are", "\\bwho are you really", "\\bwhat are you really", "\\byou are (the|a) miner", "\\bi do not (think|believe) you are");
         // Questions, before the orders that share their words.
@@ -123,8 +133,8 @@ public final class Hearing {
 
     /** Statements about somebody or something. They aren't orders unless one of these says so. */
     private static final Pattern TELLING = Pattern.compile("^(i (am|was|have|will|think|thought|saw|heard|got|found|like|love|died|lost|can|might|should|made|built|do not|used|could|did|would|hope|guess|killed|hit|went|remember)|my|he|she|the|there|that|this|we (are|were|have|got|should|need|could|will|found)|it|they|if|when i|wish|maybe|yesterday|tomorrow|so|then|because|and then)\\b");
-    private static final Set<Says> ORDERS = Set.of(Says.FOLLOW, Says.WAIT, Says.COME, Says.MINE, Says.FIGHT, Says.RETREAT, Says.HOME, Says.GIVE, Says.TAKE, Says.SHOW, Says.EAT, Says.STOP, Says.HUNGRY);
-    private static final Pattern MEANT = Pattern.compile("\\b(i am lost|we are lost|i will be right back|this is for you|the way out|this way|he is (chasing|after)|it is (chasing|after)|we should (go|run|leave|mine|dig|fight)|we need (to |some |more |\\w+ )*(go|run|mine|dig|" + ORES.substring(1) + ")\\b");
+    private static final Set<Says> ORDERS = Set.of(Says.FOLLOW, Says.WAIT, Says.COME, Says.MINE, Says.FIGHT, Says.RETREAT, Says.HOME, Says.GIVE, Says.TAKE, Says.SHOW, Says.EAT, Says.STOP, Says.HUNGRY, Says.CRAFT);
+    private static final Pattern MEANT = Pattern.compile("\\b(i am lost|we are lost|i will be right back|this is for you|the way out|this way|he is (chasing|after)|it is (chasing|after)|we should (go|run|leave|mine|dig|fight|craft|make|build)|we (need|want) (to (craft|make|build)|(a |an |some |more |new |\\d+ |\\w+ )*" + MADE + ")\\b|we need (to |some |more |\\w+ )*(go|run|mine|dig|" + ORES.substring(1) + ")\\b");
 
     private Hearing() {}
 
@@ -135,7 +145,7 @@ public final class Hearing {
             String full = SHORT.getOrDefault(word, word);
             for (String part : full.split(" ")) if (!part.isEmpty()) words.add(right(part));
         }
-        if (words.isEmpty()) return new Heard(-1, false, Says.NOTHING, null, null, 0, false);
+        if (words.isEmpty()) return new Heard(-1, false, Says.NOTHING, null, null, 0, false, null);
 
         // Who it's to: a name at either end. In the middle it's only talk about them, except in an accusation.
         int who = -1, named = -1;
@@ -149,7 +159,7 @@ public final class Hearing {
         boolean all = words.removeIf(w -> w.equals("everyone") || w.equals("everybody") || w.equals("guys")) | String.join(" ", words).matches("(.* )?(you all|all of you|both of you)( .*)?");
         String full = String.join(" ", words);
         String bare = full.replaceAll("^((hey|hi|yo|ok|so|well|um|oh|oi|and|now) )*NAME( |$)", "").replaceAll(" NAME$", "").replaceAll("^(ok|well|um|oh|oi|hey|yo|now|so) (?=.+)", "").replaceAll("^(can|could|will|would) you (please )?", "you ").trim();
-        if (bare.isEmpty()) return new Heard(who, all, Says.HELLO, null, null, 0, false);
+        if (bare.isEmpty()) return new Heard(who, all, Says.HELLO, null, null, 0, false, null);
 
         boolean telling = TELLING.matcher(bare).find() && !MEANT.matcher(bare).find();
         for (Rule rule : RULES) {
@@ -161,9 +171,9 @@ public final class Hearing {
             // A long story with an order's words somewhere in it probably isn't one.
             if (ORDERS.contains(says) && words.size() > 14) continue;
             if (says == Says.ACCUSE) who = named >= 0 ? named : who;
-            return new Heard(who, all, says, rule.ask, says == Says.MINE ? want(bare) : null, says == Says.MINE ? amount(bare) : 0, says == Says.GIVE && bare.matches(".*\\b(everything|all|sword|armor|weapons?|gear)\\b.*"));
+            return new Heard(who, all, says, rule.ask, says == Says.MINE ? want(bare) : null, says == Says.MINE ? amount(bare) : 0, says == Says.GIVE && bare.matches(".*\\b(everything|all|sword|armor|weapons?|gear)\\b.*"), says == Says.CRAFT ? (bare.contains("smelt") ? "smelt " : "") + matcher.group("thing") : null);
         }
-        return new Heard(who, all, Says.NOTHING, null, null, 0, false);
+        return new Heard(who, all, Says.NOTHING, null, null, 0, false, null);
     }
 
     private static Want want(String line) {
@@ -219,7 +229,7 @@ public final class Hearing {
     }
 
     /** Letters missing, added, changed or swapped with the next. */
-    private static int apart(String a, String b) {
+    static int apart(String a, String b) {
         if (Math.abs(a.length() - b.length()) > 2) return 9;
         int[][] d = new int[a.length() + 1][b.length() + 1];
         for (int i = 0; i <= a.length(); i++) Arrays.setAll(d[i], j -> j);

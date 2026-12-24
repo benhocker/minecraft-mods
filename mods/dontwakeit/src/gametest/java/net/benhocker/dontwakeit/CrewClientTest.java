@@ -377,11 +377,12 @@ public class CrewClientTest implements FabricClientGameTest {
         server.runOnServer(s -> {
             check(dan(s).body != null, "alive");
             for (Item item : new Item[] {Items.BOW, Items.COOKED_BEEF}) for (int i = 0; i < 27; i++) if (dan(s).bag.getItem(i).is(item)) dan(s).bag.setItem(i, ItemStack.EMPTY);
-            dan(s).body.setHealth(6);
             var p = dan(s).body;
             put(s.overworld(), EntityTypes.HUSK, p.getX() + 1.5, p.getY(), p.getZ());
+            // As if it had just hit them. Left to itself it may never get to: they back off from a low health as it is.
+            p.setLastHurtByMob((net.minecraft.world.entity.LivingEntity) husks(s).getFirst());
+            p.setHealth(5);
         });
-        until(context, server, 200, "them to be hit", s -> dan(s).body.getHealth() < 5.5);
         context.waitTicks(50);
         server.runOnServer(s -> {
             double far = monsters(s) == 0 ? 99 : husks(s).getFirst().distanceTo(dan(s).body);
@@ -480,19 +481,22 @@ public class CrewClientTest implements FabricClientGameTest {
         check(annoy(context, server, 30) > 0, "and again");
         server.runOnServer(s -> player(s).getInventory().setItem(player(s).getInventory().getSelectedSlot(), new ItemStack(Items.DIAMOND_SWORD)));
         int gold = server.computeOnServer(s -> dan(s).bag.countItem(Items.RAW_IRON) + dan(s).bag.countItem(Items.GOLD_INGOT));
-        int[] tries = {0};
+        int[] tries = {0}, swings = {0, 0};
         until(context, server, 600, "them to give in", s -> {
             if (dan(s).body == null) return true;
             player(s).setHealth(20);
-            if (++tries[0] % 20 == 0) {
+            // Not every 20 ticks: that's how often the shield goes up, so it would meet every one of them or none.
+            if (++tries[0] % 17 == 0) {
                 goTo(s, dan(s).body.getX() + 1.5, dan(s).body.getY(), dan(s).body.getZ(), 90, 10);
+                swings[0]++;
+                if (dan(s).body.isBlocking()) swings[1]++;
                 player(s).attack(dan(s).body);
             }
             return false;
         });
         server.runOnServer(s -> {
             check(dan(s).left && dan(s).away > 20000 && dan(s).bag.countItem(Items.RAW_IRON) + dan(s).bag.countItem(Items.GOLD_INGOT) == gold, "gone for a day, with everything still theirs");
-            log("beaten: away for " + dan(s).away + " ticks");
+            log("beaten in " + swings[0] + " swings, " + swings[1] + " of them at a raised shield: away for " + dan(s).away + " ticks");
             // Not if it's switched off.
             calm(s);
             dan(s).away = 1;

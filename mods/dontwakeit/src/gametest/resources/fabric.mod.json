@@ -15,7 +15,8 @@
       "net.benhocker.dontwakeit.CrewClientTest",
       "net.benhocker.dontwakeit.TeamClientTest",
       "net.benhocker.dontwakeit.PaceClientTest",
-      "net.benhocker.dontwakeit.MonsterClientTest"
+      "net.benhocker.dontwakeit.MonsterClientTest",
+      "net.benhocker.dontwakeit.CraftClientTest"
     ]
   },
   "depends": {

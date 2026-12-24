@@ -23,7 +23,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -47,6 +46,8 @@ public final class Digs {
     static final AttachmentType<List<Long>> PLACED = AttachmentRegistry.create(DontWakeIt.id("placed"), b -> b.persistent(Codec.LONG.listOf()));
     /** Blocks around a bed, and around anything built, that they leave alone. */
     private static final int HOME = 24, BUILT = 6;
+    /** Uses a tool has left when it's time to think about another. */
+    static final int THIN = 8;
     private static final double REACH = 4.7, TREE = 7.5;
 
     /** Something to get, how many more of it, and whether they've said there's none about. */
@@ -217,14 +218,9 @@ public final class Digs {
         return tool(member, sample(want)) != -2;
     }
 
-    /** Three stones and a log make a pickaxe, if they've none. */
-    static boolean makePick(Member member) {
-        Predicate<ItemStack> stone = s -> s.is(ItemTags.STONE_TOOL_MATERIALS), log = s -> s.is(ItemTags.LOGS);
-        if (member.bag.getItems().stream().filter(stone).mapToInt(ItemStack::getCount).sum() < 3 || member.bag.getItems().stream().noneMatch(log)) return false;
-        for (int i = 0; i < 3; i++) one(member, stone);
-        one(member, log);
-        member.bag.addItem(new ItemStack(Items.STONE_PICKAXE));
-        return true;
+    /** Starts making a pickaxe that would do, if they've the stuff for one. */
+    static boolean makePick(Member member, Want want) {
+        return Crafts.another(member, "pickaxe", stack -> stack.isCorrectToolForDrops(sample(want)));
     }
 
     /** Takes one of these out of their bag. Empty if there's none. */
@@ -299,17 +295,20 @@ public final class Digs {
         }
         if (!tool.isEmpty()) {
             String name = tool.getHoverName().getString().toLowerCase(Locale.ROOT);
+            var kind = tool.getItem();
             tool.hurtAndBreak(1, level, null, item -> Helpers.say(player, member, "there goes my " + name));
+            if (tool.isEmpty() || tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() <= THIN) Crafts.worn(member, kind);
             member.bag.setChanged();
         }
         if (member.job == null) return;
         if (full) {
             member.job = null;
+            member.craft = null;
             Helpers.say(player, member, "my bag's full. want some of this?");
         } else if (member.job.left <= 0) {
             String what = member.job.want.name().toLowerCase(Locale.ROOT);
             member.job = null;
-            Helpers.say(player, member, "got your " + what + ". it's in my bag");
+            Helpers.say(player, member, member.craft != null && !member.craft.own ? "got the " + what : "got your " + what + ". it's in my bag");
         }
     }
 

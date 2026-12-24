@@ -129,6 +129,11 @@ few days apart.
 - **They dig.** Ore, stone and trees, with the tools in their bag, which wear out. They light dark places, stay away from lava and won't dig under
   anybody's feet. **They never touch** anything you've placed since this version, anything within 24 blocks of your bed or 6 of anything built, or a village.
   In the miner's mine they won't dig at all. `/gamerule mob_griefing false` stops all digging.
+- **They make things.** "dan craft me an iron pickaxe", "make 16 torches", "make me iron armor", "smelt the iron", "what can you make", or the "Make something"
+  button. Anything with an ordinary recipe, by the game's own recipes, **out of their own bag and never your chests**. They do the steps in between, use a
+  table or furnace nearby or put down their own and pick it up again, and smelting takes as long as it does. If something's short they say what, and offer to
+  dig it up if they can: say "yes". They ask before using diamonds or anybody's gear, and never use anything named or enchanted. "Stop" stops them, with
+  nothing lost. When a tool they dig with is nearly done for, they make another out of stone, iron or wood.
 - **They fight**: swords, axes, bows, shields, whatever's in their bag. They stand by you, and get out when they're badly hurt. They leave creepers alone.
 - **They feed themselves**, from their own bag, wild berries and wild animals, and cook at a fire. Never your chests, farms, pens or named animals. Going
   hungry only slows them down. Give them something and they'll like you for it.
@@ -145,6 +150,8 @@ few days apart.
 - Rather be alone? `/dontwakeit helpers off`. Everything they carried comes back to you.
 
 ![Three of them](docs/screenshots/helper-three.png)
+
+![What they could make with what they have](docs/screenshots/helper-make.png)
 
 ![What you can ask one of them, and how hungry they are](docs/screenshots/helper-hunger.png)
 
